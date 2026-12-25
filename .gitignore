@@ -2,3 +2,16 @@ node_modules/
 .DS_Store
 *.zip
 .ck-index/
+
+# Local design-system and agent files
+/opendesigner/
+/AGENTS.md
+/CLAUDE.md
+/DESIGN.md
+/PRODUCT.md
+
+# Local npm build tooling
+/package.json
+/package-lock.json
+/tsconfig.json
+/scripts/

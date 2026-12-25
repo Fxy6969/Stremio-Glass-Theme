@@ -63,18 +63,9 @@ The weather widget is off at first; once you type a city, `open-meteo.com` gets 
 2. Optionally, Settings → Plugins → **Open Plugins Folder**, and put `glass-layout.plugin.js` and `glass-engine.plugin.js` there.
 3. Restart Stremio Enhanced, apply the theme and enable the plugins. Their settings are behind the gear on each card.
 
-## Develop
+## Source
 
-Needs Node 20 or later.
-
-```bash
-npm install
-npm run install-local   # build, then copy every file into this computer's Stremio Enhanced
-npm run watch           # rebuild dist/ on every change
-npm run typecheck
-```
-
-Restart Stremio Enhanced after installing to load changed files.
+The files in `dist/` are ready to use. Their source is in `src/`; the build tooling isn't part of this repository.
 
 ```
 src/
@@ -101,7 +92,6 @@ src/
     motion.ts                 press, lens, switch, slider and highlight behaviour
     menu.ts                   a menu growing out of its button
   theme/refract.css           the theme
-scripts/build.mjs             bundles each mod into one file with its metadata header
 ```
 
 Stremio Web's class names end in a build hash (`nav-tab-button-tW6qT`) that changes between releases,
@@ -111,14 +101,14 @@ so the theme and plugins match the stable part only (`[class*="nav-tab-button-"]
 
 Each live glass surface is redrawn whenever the page behind it moves, so only the bar has them all the
 time (`whileUsed` in `motion.ts` lends one to the control in use). The library also kept a hidden box
-scrolling to hold Safari's engine at 120 Hz, which never let the glass sleep; `glassSleeps` in
-`scripts/build.mjs` removes it.
+scrolling to hold Safari's engine at 120 Hz, which never let the glass sleep; the build of
+Glass Engine removes that.
 
 ## Known limits
 
 - **Images under live glass.** Glass can only refract images whose server allows CORS. The app's local
   server adds that to every image; on web.stremio.com itself only Metahub posters get it, and other
-  images show as neutral grey under the glass (see `glassImage` in `scripts/build.mjs`).
+  images show as neutral grey under the glass.
 - **Content stays content.** Posters, episode and stream rows, cards and text inputs on the sign-in page
   are not glass: glass is for the controls above them.
 - **Stremio's Board settings.** Glass Layout draws Home itself, so Stremio's Spotlight options change nothing there.
