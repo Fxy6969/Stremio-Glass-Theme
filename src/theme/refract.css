@@ -1,0 +1,441 @@
+/*
+ * Refract: base theme.
+ *
+ * The material and Stremio's own controls. Glass Layout draws the top bar, the
+ * pages and the sheets. Dark by default; <html data-theme="light"> is light.
+ *
+ * Every colour, size, radius, shadow and timing comes from the design system
+ * (opendesigner/build/css/tokens.css, the --ds-* variables). A value it lacks
+ * is added there with `engine.py set`, never typed here. DESIGN.md explains each.
+ *
+ * Stremio Web's class names end in a build hash (nav-tab-button-tW6qT), so
+ * every selector here matches the stable prefix: [class*="nav-tab-button-"].
+ *
+ * The Glass Engine plugin's library marks an element [data-lg-entered] once its
+ * real liquid glass is on screen, and [data-lg-fallback] if that fails; the CSS
+ * blur glass below steps aside only while the real one shows.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap");
+@import "../../opendesigner/build/css/tokens.css";
+
+/* ---------- Glass material, composed from the system ---------- */
+:root:root {
+    --mg-glass-fill: color-mix(in srgb, var(--ds-color-surface-base) calc(var(--ds-opacity-glass-thin) * 100%), transparent);
+    --mg-glass-fill-dense: var(--ds-color-surface-glass);
+    --mg-glass-blur: blur(var(--ds-material-glass-blur)) saturate(var(--ds-opacity-glass-saturate));
+    --mg-glass-edge: color-mix(in srgb, var(--ds-color-white) calc(var(--ds-opacity-glass-edge) * 100%), transparent);
+    --mg-glass-highlight: inset 0 var(--ds-border-width-default) 0
+        color-mix(in srgb, var(--ds-color-white) calc(var(--ds-opacity-glass-highlight) * 100%), transparent);
+    --mg-tint-hover: color-mix(in srgb, var(--ds-color-text-primary) calc(var(--ds-opacity-state-hover) * 100%), transparent);
+    --mg-tint-selected: color-mix(in srgb, var(--ds-color-text-primary) calc(var(--ds-opacity-state-selected) * 100%), transparent);
+
+    /* The page and what stands on it. */
+    --mg-page: var(--ds-color-surface-sunken);
+    --mg-sheet-fill: var(--ds-color-surface-base);
+    --mg-placeholder: linear-gradient(100deg, var(--mg-tint-hover), var(--mg-tint-selected));
+    --mg-scrim: color-mix(in srgb, var(--ds-color-overlay-scrim) 70%, transparent);
+    --mg-action: var(--ds-color-action-light-9);
+    --mg-action-hover: var(--ds-color-action-light-10);
+    --mg-accent-text: var(--ds-color-action-dark-11);
+    --mg-ambient-strength: 0.6;
+
+    /* The page's grid: gutters, the top bar, four cards and a bit to a row. */
+    --mg-gutter: clamp(var(--ds-space-32), 3.4vw, var(--ds-space-64));
+    --mg-top: var(--ds-space-80);
+    --mg-side: 0px;
+    --mg-hero-height: clamp(22rem, 58vh, 44rem);
+    --mg-card-gap: clamp(var(--ds-space-16), 1.6vw, var(--ds-space-32));
+    --mg-card-width: max(17rem, calc((100vw - var(--mg-side) - 2 * var(--mg-gutter) - 3 * var(--mg-card-gap)) / 4.15));
+    /* The introduction's headline, set like a book's. */
+    --mg-font-story: ui-serif, "New York", Georgia, serif;
+    --mg-sheet-width: min(60rem, calc(100vw - 2 * var(--ds-space-32)));
+
+    /* Stremio's own palette */
+    --background-color-primary: var(--mg-page);
+    --background-color-secondary: var(--ds-color-surface-base);
+    --foreground-color-primary: var(--ds-color-text-primary);
+    --foreground-color-secondary: var(--ds-color-text-secondary);
+    --surface-background-color: var(--mg-tint-hover);
+    --overlay-background-color: var(--mg-glass-fill-dense);
+    --modal-background-color: var(--ds-color-surface-overlay);
+    --modal-backdrop-color: var(--ds-color-overlay-scrim);
+    --accent-background-color: var(--mg-action);
+    --accent-foreground-color: var(--ds-color-white);
+    --action-background-color: var(--mg-action);
+    --action-foreground-color: var(--ds-color-white);
+    --accent-color: var(--mg-action);
+    --primary-accent-color: var(--mg-action);
+    --outer-glow: none;
+    --border-radius: var(--ds-radius-container);
+}
+
+:root:root[data-theme="light"] {
+    --mg-page: var(--ds-color-white);
+    --mg-sheet-fill: var(--ds-color-white);
+    --mg-accent-text: var(--ds-color-action-light-10);
+    --mg-ambient-strength: 0.8;
+    /* A white rim is lost on a light page. */
+    --mg-glass-edge: var(--mg-tint-hover);
+}
+
+/* Room for the top bar in place of Stremio's two; only Glass Layout sets this. */
+:root:root[data-mg-route] {
+    --horizontal-nav-bar-size: var(--mg-top);
+    --vertical-nav-bar-size: 0px;
+    --floating-nav-clearance: var(--ds-space-32);
+}
+
+/* The bar elsewhere leaves the top to the page. */
+:root:root[data-mg-route]:not([data-mg-route="player"], [data-mg-route="intro"]):is([data-mg-bar="bottom"], [data-mg-bar="side"]) {
+    --mg-top: var(--ds-space-32);
+}
+
+:root:root[data-mg-route][data-mg-bar="bottom"] {
+    --floating-nav-clearance: calc(var(--ds-space-96) + var(--ds-space-16));
+}
+
+:root:root[data-mg-bar="side"]:not([data-mg-route="player"], [data-mg-route="intro"], [data-mg-plain]) {
+    --mg-side: calc(var(--ds-space-96) - var(--ds-space-8));
+}
+
+/* Seasonal scenery would sit on the artwork. (Stremio sets these inline.) */
+html[data-seasonal] {
+    --theme-scene: none !important;
+    --theme-lights: none !important;
+    --theme-texture: none !important;
+}
+
+/* ---------- Base ---------- */
+html {
+    background: var(--mg-page);
+}
+
+/* Stremio keeps a gradient on the body with a heavier selector. */
+body {
+    background: none !important;
+}
+
+[class*="main-nav-bars-container-"] {
+    background: none;
+}
+
+body {
+    font-family: var(--ds-font-family-text);
+    -webkit-font-smoothing: antialiased;
+    color: var(--ds-color-text-primary);
+}
+
+::selection {
+    background: var(--mg-tint-selected);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-color-border-default) transparent;
+}
+
+/* ---------- Glass (CSS blur; turned solid for reduced transparency) ---------- */
+[class*="menu-container-"],
+[class*="modal-dialog-container-"],
+[class*="nav-menu-popup-"]:not([class*="nav-menu-popup-label-"]) {
+    background: var(--mg-glass-fill-dense);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    box-shadow: var(--mg-glass-highlight), var(--ds-elevation-floating);
+}
+
+[class*="menu-container-"],
+[class*="modal-dialog-container-"],
+[class*="nav-menu-popup-"]:not([class*="nav-menu-popup-label-"]) {
+    border-radius: var(--ds-radius-24);
+    box-shadow: var(--mg-glass-highlight), var(--ds-elevation-overlay);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root:root {
+        --mg-glass-fill: var(--ds-color-surface-glass-fallback);
+        --mg-glass-fill-dense: var(--ds-color-surface-glass-fallback);
+        --mg-ambient-strength: 0;
+    }
+}
+
+/* ---------- Live liquid glass (Glass Engine) ----------
+ * The library draws the material, edge and shadow, so the element's own go.
+ * !important: this has to beat every component's own hover and state fills. */
+[data-lg-entered]:not([data-lg-fallback], .mg-switch-thumb, [class*="thumb-"]) {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Stremio rings some buttons with an outline; glass has its own edge. Focus keeps its ring. */
+[data-lg-entered]:not([data-lg-fallback], :focus-visible) {
+    outline-color: transparent !important;
+}
+
+/* The lens and the sliding pill show selection and hover inside live glass. */
+[data-lg-entered]:not([data-lg-fallback]) :is([role="option"], [class*="option-container-"], [class*="toggle-button-"]),
+[class*="menu-container-"][data-lg-entered]:not([data-lg-fallback]) > :is([role="listbox"], [class*="nav-menu-container-"]) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* ---------- Page ----------
+ * Glass Layout's bar takes the place of Stremio's two; without that plugin they stay.
+ * Scoped under main-nav-bars-container to outweigh Stremio's two-class rules. */
+[data-mg-route] [class*="main-nav-bars-container-"] > :is([class*="horizontal-nav-bar-container-"], [class*="vertical-nav-bar-container-"]) {
+    display: none;
+}
+
+[data-mg-route] [class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+    left: var(--mg-side);
+    bottom: 0;
+}
+
+[data-mg-route] [class*="main-nav-bars-container-"] > [class*="nav-content-container-"]:has(> [class*="board-content-"]) {
+    top: 0;
+}
+
+[data-mg-route] [class*="main-nav-bars-container-"] [class*="nav-content-container-"] > [class*="board-content-"] {
+    padding: 0;
+    scrollbar-width: none;
+}
+
+/* Stremio insets every other page by 1.5rem; make up the rest of the gutter. */
+[data-mg-route] [class*="main-nav-bars-container-"] > [class*="nav-content-container-"] > :not([class*="board-content-"], [class*="settings-content-"], .mg-settings-head) {
+    box-sizing: border-box;
+    padding-inline: calc(var(--mg-gutter) - 1.5rem);
+}
+
+[data-mg-route] [class*="main-nav-bars-container-"] > [class*="nav-content-container-"] > [class*="search-content-"] {
+    padding-inline: var(--mg-gutter);
+}
+
+/* A dialog covers the bar too. */
+.route-container:has(> .modals-container > *) {
+    z-index: 2 !important;
+}
+
+/* Add-on logos come white, for a dark page. */
+[data-theme="light"] [class*="addon-container-"] img[class*="logo-"] {
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-color-bg-inverse);
+}
+
+/* ---------- Switches ----------
+ * The Glass Engine adds a real thumb (.mg-switch-thumb) that lifts into a
+ * lens; without it Stremio's own ::before thumb is styled the same way. */
+[class*="toggle-container-"][role="switch"][class] > [class*="toggle-"] {
+    --mg-switch-inset: var(--ds-space-2);
+    position: relative;
+    width: calc(var(--ds-space-48) + var(--ds-space-6));
+    height: var(--ds-space-24);
+    overflow: visible;
+    border-radius: var(--ds-radius-full);
+    background: var(--mg-tint-selected);
+    transition: background-color var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+[class*="toggle-container-"][role="switch"][class]:is(.checked:not(:has(.mg-switch-thumb)), [data-mg-on]) > [class*="toggle-"] {
+    background: var(--ds-color-decor-switch-on);
+}
+
+[class*="toggle-container-"][role="switch"][class] > [class*="toggle-"]::before,
+.mg-switch-thumb {
+    content: "";
+    position: absolute;
+    top: var(--mg-switch-inset);
+    left: var(--mg-switch-inset);
+    width: var(--ds-space-32);
+    height: calc(100% - 2 * var(--mg-switch-inset));
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) calc((1 - var(--mg-lift, 0)) * 100%), transparent);
+}
+
+[class*="toggle-container-"][role="switch"][class].checked > [class*="toggle-"]::before {
+    transform: translateX(calc(var(--ds-space-20) - var(--ds-space-2)));
+}
+
+[class*="toggle-container-"][role="switch"][class] > [class*="toggle-"]:has(.mg-switch-thumb)::before {
+    content: none;
+}
+
+/* The lens grows past the switch. */
+[class*="toggle-container-"][role="switch"][class] {
+    overflow: visible;
+}
+
+/* ---------- Sliders ----------
+ * A thin track under a capsule thumb that turns to glass while held. */
+[role="radiogroup"][class*="scale-"] {
+    overflow: visible;
+}
+
+[role="radiogroup"][class*="scale-"] > [class*="track-"] {
+    overflow: visible;
+    background: transparent;
+}
+
+[role="radiogroup"][class*="scale-"] > [class*="track-"]::before,
+[role="radiogroup"][class*="scale-"] [class*="fill-"] {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(50% - var(--ds-space-6) / 2);
+    bottom: auto;
+    height: var(--ds-space-6);
+    border-radius: var(--ds-radius-full);
+}
+
+[role="radiogroup"][class*="scale-"] [class*="fill-"] {
+    background: var(--mg-action);
+}
+
+[role="radiogroup"][class*="scale-"] > [class*="track-"]::before {
+    right: 0;
+    background: var(--mg-tint-selected);
+}
+
+/* Padding widens Stremio's thumb about its own centre, so its position stays Stremio's. */
+[role="radiogroup"][class*="scale-"] [class*="thumb-"] {
+    box-sizing: content-box;
+    height: var(--ds-space-20);
+    top: calc(50% - var(--ds-space-20) / 2);
+    margin-left: calc(-1 * var(--ds-space-8));
+    padding-inline: var(--ds-space-8);
+    border-radius: var(--ds-radius-full);
+}
+
+[class*="slider-container-"] [class*="thumb-"] {
+    width: calc(var(--thumb-size) * 1.6);
+    border-radius: var(--ds-radius-full);
+}
+
+[class*="slider-container-"] [class*="thumb-"]::after {
+    content: none;
+}
+
+[role="radiogroup"][class*="scale-"] [class*="thumb-"],
+[class*="slider-container-"] [class*="thumb-"] {
+    background: color-mix(in srgb, var(--ds-color-white) calc((1 - var(--mg-lift, 0)) * 100%), transparent);
+}
+
+[role="radiogroup"][class*="scale-"]:not(:hover, :active, :focus-within) [class*="thumb-"] {
+    box-shadow: var(--ds-elevation-raised);
+}
+
+/* ---------- Capsule controls, as the glass library shapes them ---------- */
+[class*="nav-menu-popup-label-"],
+[class*="back-button-container-"],
+[class*="close-button-container-"] {
+    border-radius: var(--ds-radius-full) !important;
+}
+
+[class*="menu-container-"] :is([role="option"], [class*="option-container-"]) {
+    border-radius: var(--ds-radius-control);
+}
+
+/* ---------- Rows and posters ---------- */
+[class*="meta-row-container-"] > [class*="header-container-"] {
+    padding-inline: 0;
+}
+
+[class*="meta-row-container-"] [class*="title-container-"] > * {
+    font: var(--ds-text-title-md);
+}
+
+[class*="see-all-container-"] {
+    border-radius: var(--ds-radius-full);
+}
+
+/* Stremio pads each poster; line the first one up with its row's title. */
+[class*="meta-row-container-"] [class*="meta-items-container-"] {
+    margin-inline: calc(-1 * var(--ds-space-8));
+}
+
+[class*="meta-item-container-"] {
+    padding: var(--ds-space-8);
+}
+
+[class*="poster-container-"] {
+    border-radius: var(--ds-radius-container);
+    overflow: hidden;
+    transition: scale var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+[class*="meta-item-container-"]:is(:hover, :focus-within) [class*="poster-container-"] {
+    scale: 1.04;
+    box-shadow: var(--ds-elevation-overlay);
+}
+
+[class*="meta-item-container-"]:active [class*="poster-container-"] {
+    scale: var(--ds-motion-scale-press);
+}
+
+[class*="meta-item-container-"]:focus-within:has(:focus-visible) [class*="poster-container-"] {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+/* The whole poster grows; Stremio's zoom inside the frame would double it. */
+[class*="meta-item-container-"][class] [class*="poster-container-"] [class*="poster-image-layer-"] {
+    transform: none;
+}
+
+[class*="meta-item-container-"] [class*="title-bar-container-"] {
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-sm);
+}
+
+/* ---------- Opening and changing pages ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    [class*="main-nav-bars-container-"]:not([class*="settings-container-"]) > [class*="nav-content-container-"]:not(:has(> [class*="board-content-"])),
+    .mg-page {
+        animation: mg-page-in var(--ds-motion-spring-spatial-slow-duration) var(--ds-motion-spring-spatial-slow-easing);
+    }
+
+    [class*="menu-container-"],
+    [class*="modal-dialog-container-"],
+    [class*="nav-menu-popup-"]:not([class*="nav-menu-popup-label-"]) {
+        animation: mg-pop-in var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+    }
+
+    [class*="menu-container-"],
+    [class*="nav-menu-popup-"] {
+        transform-origin: 50% 0;
+    }
+
+    /* Rows arrive with their page. */
+    .animation-fade-in.animation-fade-in {
+        animation: none;
+    }
+}
+
+@keyframes mg-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--ds-space-20));
+    }
+}
+
+@keyframes mg-pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+/* ---------- Focus ---------- */
+[class*="button-container-"]:focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

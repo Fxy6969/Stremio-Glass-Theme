@@ -1,0 +1,21 @@
+{
+  "name": "refract",
+  "version": "27.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Refract theme and plugins for Stremio Enhanced.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "install-local": "node scripts/build.mjs --install",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@moerat/liquid-glass": "0.1.0"
+  }
+}

@@ -1,204 +1,129 @@
-# Modern Glass – Stremio Theme + QoL Enhancements  
-![Modern Glass Banner](assets/MainPage.png)
+<img src="docs/logo/icon.svg" width="96" alt="">
 
-[![GitHub stars](https://img.shields.io/github/stars/Fxy6969/Stremio-Glass-Theme?style=social)](https://github.com/Fxy6969/Stremio-Glass-Theme/stargazers)
-[![GitHub release](https://img.shields.io/github/v/release/Fxy6969/Stremio-Glass-Theme?style=flat&logo=github)](https://github.com/Fxy6969/Stremio-Glass-Theme/releases)
-[![Discord](https://img.shields.io/discord/1470879221164282064?style=flat&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/qxDpXdq6)
-[![Reddit Community](https://img.shields.io/reddit/subreddit-subscribers/StremioMods?style=social&logo=reddit&label=r/StremioMods)](https://www.reddit.com/r/StremioMods/)  
+# Refract (v27, in progress)
 
-**Modern Glass** is a complete visual overhaul for Stremio Enhanced.  
-It brings a sleek, glass-like aesthetic combined with powerful quality-of-life improvements for a truly modern streaming experience.  
+A liquid glass theme and plugins for [Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced).
+v27 is a rebuild from scratch; the previous version lives on the `v26` branch.
 
----
+[![A glass lens crossing the tabs, bending the letters and splitting their edges into colour](docs/videos/glass.webp)](docs/videos/launch.mp4)
 
-## ✨ Features  
+Watch the [launch video](docs/videos/launch.mp4) or the [short version](docs/videos/launch-short.mp4) (36 and 23 seconds, no sound)
 
-### 🎨 Theme Highlights  
-- 🌟 **Glass-like transparent interface** for a clean, modern look   
-- 🖼️ **High-quality, wide cover art** for movies & series  
-- 🧩 **Refined UI layout** – better spacing, typography, and animations  
+![Home: a featured title in a card, its colours lighting the page, under glass tabs](docs/v27-home.jpg)
 
----
+## See it move
 
-### 🔧 Quality of Life Plugins  
+![Scrolling down Home, row after row of titles](docs/videos/home.webp)
 
-| Plugin | Description |
-|--------|-------------|
-| **horizontal-navigation.plugin.js** | Moves the vertical navigation bar to a **horizontal** position |
-| **enhancedcovers.plugin.js** | Widens and improves cover images in the library with robust DOM handling |
-| **enhancedvideoplayer.plugin.js** | Comprehensive video player enhancement with **subtitle customization UI**, presets, and persistent storage |
-| **enhancedtitlebar.plugin.js** | Displays additional information in the title bar |
-| **dynamichero.plugin.js** | Netflix-style **rotating hero banner** on the homepage |
-| **moveprogressbar.plugin.js** | Moves the watch progress bar inside the title container |
-| **picture-in-picture.plugin.js** | Fully updated and restored Picture-in-Picture functionality |
-| **initializer.plugin.js** | Handles plugin initialization and ensures proper loading order |
-| **data-enrichment.plugin.js** | Enriches metadata with **TMDB→IMDB resolution**, poster click handlers, and enhanced navigation |
-| **context-menu-fix.plugin.js** | Fixes context menu positioning with robust MutationObserver, navigation menu portal, and cleanup logic |
+| | |
+|---|---|
+| ![Dragging the lens along the tabs](docs/videos/tabs.webp)<br>**The tabs** The lens follows the pointer and bends what is under it. | ![The bar at the bottom, with its sliding tooltip](docs/videos/dock.webp)<br>**The dock** The same bar at the bottom, as icons. |
+| ![A glass switch dragged off and on](docs/videos/controls.webp)<br>**Controls** Switches turn to glass while you hold them. | ![A menu growing out of its button, then light mode](docs/videos/light-dark.webp)<br>**Menus, light and dark** Menus grow out of their button. |
+| ![A title rising from its poster](docs/videos/titles.webp)<br>**Titles** They rise from their poster. | ![Settings previewing the two ways to open a title](docs/videos/previews.webp)<br>**Previews** Settings shows what each choice looks like. |
+| ![The clock widget dragged across the player](docs/videos/player.webp)<br>**The player** Glass widgets, wherever you want them. | ![Dragging the seek bar](docs/videos/seek.webp)<br>**Seeking** The film colours the glass. |
+| ![Holding a card until it opens into a preview](docs/videos/quick-look.webp)<br>**Quick Look** Hold a card to see the title without leaving the page. | ![Pausing, and the film's artwork coming up](docs/videos/pause.webp)<br>**The pause screen** The title's artwork, and the time left. |
+| ![The bar moving from the top to the bottom, then the side](docs/videos/bar.webp)<br>**The bar, your way** Top, bottom or side. | ![Home turning from dark to light](docs/videos/light.webp)<br>**Light mode** The whole app, in one go. |
 
----
+![Typing in the command bar, then confetti](docs/videos/command-bar.webp)
 
-## 🆕 Recent Updates  
+The falling drop, the floating switch and the logo in the videos are 3D illustrations; everything else is the theme itself, filmed frame by frame.
 
-### **Latest Enhancements**
-- ✅ **Subtitle Customization UI** – Full control over subtitle appearance with presets and custom styling
-- ✅ **Data Enrichment** – Automatic TMDB→IMDB resolution and enhanced poster navigation
-- ✅ **Context Menu Improvements** – Fixed positioning with portal-based rendering for menus and dropdowns
-- ✅ **Enhanced Covers** – Improved DOM waiting and mutation handling for better reliability
-- ✅ **Picture-in-Picture** – Restored and modernized with better controls
-- ✅ **Plugin Initialization** – Centralized initialization system for better load management
+The films on screen are Blender Studio's open movies, © Blender Foundation: [Sintel](https://durian.blender.org), Big Buck Bunny, Tears of Steel and Caminandes ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), and Coffee Run, Spring and Charge ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Their stills are cropped, with titles set by us.
 
----
+## What's here
 
-## 📷 Gallery
+| File (in `dist/`) | What it does |
+|---|---|
+| `refract.theme.css` | The theme: light and dark palettes, glass, switches, sliders and spring motion for Stremio's own pages. Works on its own (dark, with Stremio's navigation). |
+| `glass-layout.plugin.js` | The app around it; see below. Needs the theme. |
+| `glass-engine.plugin.js` | Optional. Real refracting [liquid glass](https://github.com/unzoid/liquid-glass) (WebGL2): the tabs' lens, menus that grow out of their button, dialogs, and buttons, switches and sliders while you use them. **Live glass** in its settings turns it off; the theme's blur glass takes over. |
 
-### 🏠 Home & Navigation
-| Main Page | Expanded View |
-|-----------|---------------|
-| ![Main Page](assets/MainPage.png) | ![Expanded](assets/Expanded.png) |
-| Modern glass interface with dynamic hero banner | Expanded library view with enhanced covers |
+## Glass Layout
 
-### 🎬 Library & Titles
-| Titles View |
-|-------------|
-| ![Titles](assets/Titles.png) |
-| Enhanced title cards with improved metadata and styling |
+- **The bar** (Home, Movies, Shows, Anime, search, account) sits along the top with names, or at the bottom or down the side as icons with a tooltip that slides from one to the next. <kbd>⌘1</kbd>–<kbd>⌘4</kbd> switch tabs.
+- **Titles** open as a sheet or fill the window (Settings shows a moving preview of both), and play their trailer, without sound, a few seconds later.
+- **The command bar** (<kbd>⌘K</kbd>, both <kbd>⌘</kbd> keys at once, or <kbd>Ctrl+K</kbd>) finds titles, opens pages and turns settings; <kbd>Tab</kbd> fills in the rest of a word. It also knows *Confetti* and *Let it snow*. A short introduction shows it on the first start.
+- **The player** has a card in the middle with glass widgets around it (clock, ends at, up next, sleep timer, weather): drag them anywhere, and add, remove or hide them while the film plays with the Widgets button on the card. Settings → Player controls → Traditional gives a big play button in the middle and a seek bar along the bottom instead. The pause screen shows the title's artwork and the time left.
+- **Auto Skip** marks recaps, intros and credits on the player's seek bar, and skips them with a button or by itself. It grew out of [Stremio Auto-Skip](https://github.com/Fxy6969/Stremio-Auto-Skip).
+- **Settings** fills the window with its pages down the side. Light and dark mode, Ambient light and Quick Look (hold a card, or press <kbd>Space</kbd> on it) are there too.
 
-### 🎥 Video Player
-| Video Player | Subtitle Customization | Picture-in-Picture |
-|--------------|----------------------|-------------------|
-| ![Video Player](assets/VideoPlayer.png) | ![Custom Subtitles](assets/CustomSubtitles.png) | ![Picture in Picture](assets/PictureInPicture.png) |
-| Enhanced playback controls and UI | Full subtitle styling control with presets | Restored PIP functionality |
+![The command bar over Home](docs/v27-command-bar.jpg)
 
-### ⚙️ Plugin Features
-| Initializer |
-|-------------|
-| ![Initializer](assets/Initializer.png) |
-| Plugin initialization and management system |
+![The pause screen](docs/v27-pause.jpg)
 
----
+### What it asks other sites for
 
-## 📥 Installation  
+Besides Stremio's own servers: `api.introdb.app` gets the IMDb number, season and episode you play (Settings → Intros and recaps → Off stops it), and
+`trailerio.plaio.cc` gets the IMDb number of a title you open, to find its trailer, which then plays from the site that hosts it (Settings → Play trailers).
+The weather widget is off at first; once you type a city, `open-meteo.com` gets it.
 
-You have **two ways** to install Modern Glass:  
+## Install
 
-### 1. Via Stremio Enhanced Marketplace (Recommended)
-- Open **Stremio Enhanced Marketplace** inside Stremio → Settings → Scroll all the way down
-- Search for **Modern Glass** and its Plugins tagged with **Modern Glass**  
-- Install the theme and desired plugins
-- Restart Stremio to apply changes
+1. In Stremio Enhanced, open Settings → Themes → **Open Themes Folder**, and put `refract.theme.css` there.
+2. Optionally, Settings → Plugins → **Open Plugins Folder**, and put `glass-layout.plugin.js` and `glass-engine.plugin.js` there.
+3. Restart Stremio Enhanced, apply the theme and enable the plugins. Their settings are behind the gear on each card.
 
-### 2. Direct Download / Manual Installation
-- Download the latest release from the [Releases Page](#)  
-- Install Stremio Enhanced (required)  
-- Drag and drop the downloaded files into your Stremio plugin/theme folder  
-- Restart Stremio to apply changes  
+## Develop
 
----
+Needs Node 20 or later.
 
-## 🖥️ Requirements  
-- **Stremio Enhanced** installation (mandatory)
-- All included plugins are bundled in the release package
-- Compatible with latest Stremio versions
+```bash
+npm install
+npm run install-local   # build, then copy every file into this computer's Stremio Enhanced
+npm run watch           # rebuild dist/ on every change
+npm run typecheck
+```
 
----
+Restart Stremio Enhanced after installing to load changed files.
 
-## 🔧 Plugin Details
+```
+src/
+  core/dom.ts                 shared helpers: one page observer, hash-proof selectors, styles
+  core/titles.ts              movies and series: Stremio's state, the saved library, Cinemeta
+  core/ui.ts                  buttons and icons the plugins add
+  plugins/glass-layout/       the Glass Layout plugin
+    preferences.ts            every choice, for the settings and the command bar
+    bar.ts, menu.ts           the bar, and menus
+    tooltip.ts                the tooltip that slides
+    pages.ts, glow.ts         Home, Movies, Shows and Anime, and Ambient light
+    title-sheet.ts            a title: episodes, sources, My List
+    trailer.ts                its trailer
+    settings-sheet.ts         Stremio's settings, and this plugin's
+    player.ts, skip.ts        the player and pause screen; when intros and recaps are
+    widgets.ts, weather.ts    the player's widgets
+    film.ts                   the film's own frames, under the player's glass
+    palette.ts, commands.ts   the command bar, and what it can do
+    introduction.ts           the introduction on the first start
+    effects.ts                confetti and snow
+    quick-look.ts             Quick Look
+  plugins/glass-engine/       the Glass Engine plugin
+    components.ts             which Stremio component becomes which glass one
+    motion.ts                 press, lens, switch, slider and highlight behaviour
+    menu.ts                   a menu growing out of its button
+  theme/refract.css           the theme
+scripts/build.mjs             bundles each mod into one file with its metadata header
+```
 
-### Enhanced Video Player
-The video player now includes:
-- **Subtitle Customization UI** with live preview
-- **Preset styles** for quick styling
-- **Persistent settings** across sessions
-- Font size, color, background, and positioning controls
-- Enhanced playback controls
+Stremio Web's class names end in a build hash (`nav-tab-button-tW6qT`) that changes between releases,
+so the theme and plugins match the stable part only (`[class*="nav-tab-button-"]`).
 
-### Data Enrichment
-- Automatic metadata enhancement
-- TMDB to IMDB ID resolution
-- Clickable posters that navigate to detail pages
-- Improved data fetching and caching
+## Why it stays fast
 
-### Context Menu Fix
-- Fixed menu positioning issues
-- Portal-based rendering for dropdowns
-- Improved navigation menu handling
-- Season dropdown improvements
-- Automatic cleanup on unmount
+Each live glass surface is redrawn whenever the page behind it moves, so only the bar has them all the
+time (`whileUsed` in `motion.ts` lends one to the control in use). The library also kept a hidden box
+scrolling to hold Safari's engine at 120 Hz, which never let the glass sleep; `glassSleeps` in
+`scripts/build.mjs` removes it.
 
----
+## Known limits
 
-## 🧪 Known Issues  
+- **Images under live glass.** Glass can only refract images whose server allows CORS. The app's local
+  server adds that to every image; on web.stremio.com itself only Metahub posters get it, and other
+  images show as neutral grey under the glass (see `glassImage` in `scripts/build.mjs`).
+- **Content stays content.** Posters, episode and stream rows, cards and text inputs on the sign-in page
+  are not glass: glass is for the controls above them.
+- **Stremio's Board settings.** Glass Layout draws Home itself, so Stremio's Spotlight options change nothing there.
+- **The player.** Video is drawn by mpv beneath the page, so glass can't refract it directly; the app's still frames of it, one every second or two, stand in under the controls.
 
-Modern Glass is actively maintained and evolving.  
-You may encounter occasional bugs or unexpected behavior — please report them via the **Issues tab**.
+## Licence
 
-**Current Known Issues:**
-- Some plugins may need initialization time on first load
-- Context menus may flicker briefly during page transitions
-- Subtitle customization requires player reload to apply some changes
-
----
-
-## 🌐 Join the Community  
-
-Want to discuss Stremio mods, share your own plugins, get coding help, or just hang out with other creators?  
-Join our growing community:  
-
-- **Reddit:** [r/StremioMods](https://www.reddit.com/r/StremioMods/)  
-- **Discord:** [Join our Discord Server](https://discord.gg/qxDpXdq6)  
-
-This community is open to **everyone** — plugin creators, theme designers, and users who want to learn, share, and improve the Stremio experience together.  
-
----
-
-## 🤝 Contributing  
-
-We welcome community contributions!  
-
-1. Fork the repo  
-2. Create a feature branch  
-3. Commit your changes  
-4. Push and submit a PR  
-
-**Areas where contributions are welcome:**
-- Bug fixes and stability improvements
-- New plugin ideas
-- UI/UX enhancements
-- Documentation improvements
-- Testing and feedback
-
----
-
-## 📝 Changelog
-
-### Version [Current]
-- Added comprehensive subtitle customization system
-- Implemented data enrichment with TMDB→IMDB resolution
-- Fixed context menu positioning and portal rendering
-- Restored and enhanced Picture-in-Picture functionality
-- Improved plugin initialization system
-- Enhanced covers with better DOM handling
-- Various performance and stability improvements
-
----
-
-## ⚠️ Disclaimer  
-
-- Not officially affiliated with Stremio  
-- This is an ongoing project – code quality and structure will improve over time  
-- Feedback and suggestions are highly appreciated ❤️  
-- Use at your own discretion
-
----
-
-## 💖 Support
-
-If you enjoy Modern Glass, consider:
-- ⭐ Starring this repository
-- 🐛 Reporting bugs and issues
-- 💡 Suggesting new features
-- 🔄 Sharing with the community
-
----
-
-**Made with ❤️ by the Stremio Mods Community**
+MIT. Liquid glass by Glass HQ and [unzoid](https://github.com/unzoid/liquid-glass), MIT.

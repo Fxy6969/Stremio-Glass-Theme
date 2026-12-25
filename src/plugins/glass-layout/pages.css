@@ -1,0 +1,340 @@
+/* Home, Movies, Shows and Anime. Every value comes from the Refract
+   design system (the --ds-* and --mg-* variables). */
+
+/* Our pages stand in for Stremio's own Home. */
+[data-mg-bar="side"] [class*="nav-content-container-"]:has(> [class*="board-content-"]),
+[data-mg-bar="side"] [class*="nav-content-container-"] > [class*="board-content-"] {
+    overflow: visible;
+}
+
+[class*="nav-content-container-"] > [class*="board-content-"] > :not(.mg-page) {
+    display: none !important;
+}
+
+.mg-page {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 100%;
+    padding: var(--mg-top) 0 max(var(--ds-space-64), var(--floating-nav-clearance, 0px));
+    overflow: visible;
+    color: var(--ds-color-text-primary);
+}
+
+/* ---------- Ambient ---------- */
+.mg-glow {
+    position: absolute;
+    inset: 0 0 auto calc(-1 * var(--mg-side));
+    height: min(110vh, calc(var(--mg-top) + var(--mg-hero-height) + var(--ds-space-96) * 2));
+    overflow: hidden;
+    pointer-events: none;
+    opacity: var(--mg-ambient-strength);
+}
+
+.mg-glow img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: mg-fade var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+[data-mg-no-ambient] .mg-glow {
+    display: none;
+}
+
+/* ---------- The featured card ---------- */
+.mg-hero {
+    position: relative;
+    height: var(--mg-hero-height);
+    margin-inline: var(--mg-gutter);
+    overflow: hidden;
+    border-radius: var(--ds-radius-32);
+    background: var(--mg-placeholder);
+    color: var(--ds-color-white);
+}
+
+.mg-hero-art,
+.mg-hero-slide,
+.mg-hero-slide img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mg-hero-slide {
+    opacity: 0;
+}
+
+.mg-hero-slide[data-on] {
+    opacity: 1;
+    animation: mg-fade var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+.mg-hero-slide img {
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+/* Words stand on the artwork's darkened corner in either mode. */
+.mg-hero-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(80deg, color-mix(in srgb, var(--ds-color-neutral-dark-1) 78%, transparent), transparent 62%),
+        linear-gradient(transparent 45%, color-mix(in srgb, var(--ds-color-neutral-dark-1) 55%, transparent));
+}
+
+.mg-hero-lead {
+    position: absolute;
+    inset: auto auto 0 0;
+    width: min(100%, 46rem);
+    padding: var(--ds-space-40);
+    overflow: visible;
+}
+
+.mg-hero-text {
+    overflow: visible;
+    animation: mg-hero-in var(--ds-motion-spring-spatial-slow-duration) var(--ds-motion-spring-spatial-slow-easing);
+}
+
+@keyframes mg-hero-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--ds-space-24));
+    }
+}
+
+.mg-hero-logo {
+    font: var(--ds-text-headline-md);
+}
+
+.mg-hero-logo img {
+    display: block;
+    max-width: clamp(calc(var(--ds-space-96) * 3), 32vw, calc(var(--ds-space-96) * 6));
+    max-height: clamp(var(--ds-space-96), 17vh, calc(var(--ds-space-96) * 2));
+    object-fit: contain;
+    object-position: 0 100%;
+}
+
+.mg-hero-facts {
+    margin-top: var(--ds-space-16);
+    font: var(--ds-text-title-md);
+}
+
+.mg-hero-story {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin-block: var(--ds-space-8) var(--ds-space-20);
+    font: var(--ds-text-body-lg);
+}
+
+.mg-hero .mg-button {
+    height: var(--ds-size-control-md);
+    padding-inline: var(--ds-space-24);
+    font: var(--ds-text-title-md);
+}
+
+/* On artwork the glass is dark in either mode. */
+.mg-hero .mg-plain {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ds-color-white) 22%, transparent);
+    color: var(--ds-color-white);
+}
+
+.mg-dots {
+    position: absolute;
+    inset: auto var(--ds-space-24) var(--ds-space-24) auto;
+    display: flex;
+}
+
+.mg-dot {
+    display: grid;
+    place-items: center;
+    min-width: var(--ds-size-target-pointer);
+    height: var(--ds-size-target-pointer);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ds-radius-full);
+    background: transparent;
+    cursor: pointer;
+}
+
+.mg-dot::before {
+    content: "";
+    width: var(--ds-space-8);
+    height: var(--ds-space-8);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-white);
+    opacity: 0.5;
+    transition:
+        width var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing),
+        opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-dot[aria-pressed="true"]::before {
+    width: var(--ds-space-24);
+    margin-inline: var(--ds-space-4);
+    opacity: 1;
+}
+
+/* ---------- Rows ---------- */
+.mg-rows {
+    position: relative;
+    overflow: visible;
+}
+
+.mg-row {
+    margin-top: var(--ds-space-32);
+    overflow: visible;
+    content-visibility: auto;
+    contain-intrinsic-size: auto calc(var(--mg-card-width) * 9 / 16 + var(--ds-space-80));
+}
+
+.mg-row-title {
+    padding-inline: var(--mg-gutter);
+    font: var(--ds-text-title-lg);
+}
+
+.mg-row-title a {
+    font: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-4);
+    border-radius: var(--ds-radius-control-sm);
+    color: inherit;
+}
+
+.mg-row-title svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+    color: var(--ds-color-text-secondary);
+    transition: translate var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+.mg-row-title a:hover svg {
+    translate: var(--ds-space-4) 0;
+}
+
+/* The block padding is room for a card to grow and throw its shadow. */
+.mg-row-cards {
+    display: flex;
+    gap: var(--mg-card-gap);
+    padding: var(--ds-space-16) var(--mg-gutter) var(--ds-space-32);
+    margin-bottom: calc(-1 * var(--ds-space-32));
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--mg-gutter);
+    scrollbar-width: none;
+}
+
+.mg-card {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--mg-card-width);
+    aspect-ratio: 16 / 9;
+    overflow: visible;
+    border-radius: var(--ds-radius-20);
+    scroll-snap-align: start;
+    -webkit-touch-callout: none;
+}
+
+.mg-card-art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: var(--mg-placeholder);
+    color: var(--ds-color-white);
+    transition: scale var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+.mg-card-art > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mg-card:is(:hover, :focus-visible) .mg-card-art {
+    scale: 1.03;
+    box-shadow: var(--ds-elevation-overlay);
+}
+
+.mg-card:active .mg-card-art {
+    scale: var(--ds-motion-scale-press);
+}
+
+.mg-card-foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: var(--ds-space-8);
+    padding: var(--ds-space-48) var(--ds-space-16) var(--ds-space-16);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-neutral-dark-1) 72%, transparent));
+}
+
+.mg-card-logo {
+    font: var(--ds-text-title-md);
+}
+
+.mg-card-logo img {
+    display: block;
+    max-width: 66%;
+    max-height: calc(var(--mg-card-width) * 0.2);
+    object-fit: contain;
+    object-position: 0 100%;
+}
+
+.mg-card-left {
+    font: var(--ds-text-label-md);
+}
+
+.mg-progress {
+    display: block;
+    height: var(--ds-space-4);
+    overflow: hidden;
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) 35%, transparent);
+}
+
+.mg-progress::before {
+    content: "";
+    display: block;
+    width: var(--mg-progress);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ds-color-white);
+}
+
+.mg-late {
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-late[data-here] {
+    opacity: 1;
+}
+
+/* ---------- Loading ---------- */
+.mg-row.mg-loading .mg-card {
+    background: var(--mg-placeholder);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mg-loading:is(.mg-hero, .mg-sheet-art),
+    .mg-row.mg-loading .mg-row-cards {
+        animation: mg-wait 1.6s var(--ds-motion-easing-hover) infinite alternate;
+    }
+}
+
+@keyframes mg-wait {
+    to { opacity: 0.55; }
+}

@@ -1,0 +1,289 @@
+/* The introduction. Every value comes from the Refract design system. */
+
+.mg-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483200;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    outline: none;
+    color: var(--ds-color-white);
+    text-align: center;
+    animation: mg-fade var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+.mg-intro[data-closing] {
+    pointer-events: none;
+    animation: mg-fade-out var(--ds-motion-duration-drawer) var(--ds-motion-easing-hover) forwards;
+}
+
+/* The page stays in sight at the edges and is lost in mist behind the words. */
+.mg-intro-mist {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--ds-color-neutral-dark-1) 94%, transparent) 45%,
+        color-mix(in srgb, var(--ds-color-neutral-dark-1) 58%, transparent)
+    );
+    -webkit-backdrop-filter: blur(var(--ds-space-12));
+    backdrop-filter: blur(var(--ds-space-12));
+}
+
+.mg-intro-stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--ds-space-40);
+    width: min(100% - 2 * var(--ds-space-32), calc(var(--ds-space-96) * 7));
+    overflow: visible;
+    transition:
+        opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover),
+        filter var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-intro-stage[data-leaving] {
+    opacity: 0;
+    filter: blur(var(--ds-space-8));
+}
+
+.mg-intro-line em {
+    font-style: italic;
+}
+
+.mg-intro-line {
+    overflow: visible;
+    font: var(--ds-text-display-md);
+    font-family: var(--mg-font-story);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.mg-intro-line > * {
+    display: inline-block;
+    font: inherit;
+    overflow: visible;
+    animation: mg-word var(--ds-motion-duration-reveal) var(--ds-motion-easing-enter) both;
+    animation-delay: calc(var(--mg-turn) * var(--ds-motion-duration-micro));
+}
+
+@keyframes mg-word {
+    from {
+        opacity: 0;
+        filter: blur(var(--ds-space-8));
+        transform: translateY(var(--ds-space-8));
+    }
+}
+
+/* ---------- Keys ---------- */
+.mg-intro-keys {
+    display: flex;
+    gap: var(--ds-space-20);
+    overflow: visible;
+}
+
+.mg-intro-key {
+    display: grid;
+    gap: var(--ds-space-12);
+    overflow: visible;
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+}
+
+.mg-intro-key small {
+    font: var(--ds-text-label-md);
+}
+
+.mg-intro-cap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: calc(var(--ds-space-96) * 1.5);
+    height: var(--ds-space-96);
+    padding: var(--ds-space-16);
+    overflow: hidden;
+    border: var(--ds-border-width-default) solid color-mix(in srgb, var(--ds-color-white) 12%, transparent);
+    border-radius: var(--ds-radius-16);
+    background: var(--ds-color-neutral-dark-3);
+    box-shadow: var(--ds-elevation-overlay);
+    color: var(--ds-color-white);
+    transition: scale var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
+}
+
+.mg-intro-key:last-child .mg-intro-cap {
+    align-items: end;
+}
+
+.mg-intro-cap b {
+    position: relative;
+    font: var(--ds-text-title-lg);
+}
+
+.mg-intro-cap span {
+    position: relative;
+    font: var(--ds-text-title-sm);
+}
+
+/* The keys take turns asking to be pressed. */
+.mg-intro-cap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mg-action);
+    opacity: 0;
+    animation: mg-ask 2.4s var(--ds-motion-easing-hover) infinite;
+}
+
+.mg-intro-key:last-child .mg-intro-cap::before {
+    animation-delay: 1.2s;
+}
+
+@keyframes mg-ask {
+    0%, 50%, 100% { opacity: 0; }
+    20% { opacity: 0.6; }
+}
+
+.mg-intro-key[data-down] .mg-intro-cap,
+[data-done] .mg-intro-cap {
+    scale: var(--ds-motion-scale-press);
+}
+
+.mg-intro-key[data-down] .mg-intro-cap::before,
+[data-done] .mg-intro-cap::before {
+    opacity: 1;
+    animation: none;
+}
+
+.mg-intro-hint {
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+    font: var(--ds-text-body-md);
+}
+
+/* Only for who needs it: it comes when no key was pressed for a while. */
+.mg-late-hint {
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-late-hint[data-on] {
+    opacity: 1;
+}
+
+[data-done] > .mg-late-hint {
+    visibility: hidden;
+}
+
+.mg-intro-skip {
+    position: absolute;
+    bottom: var(--ds-space-32);
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+}
+
+.mg-intro:has(.mg-intro-demo) .mg-intro-skip {
+    display: none;
+}
+
+/* ---------- The command bar, at work ---------- */
+.mg-intro-demo {
+    display: grid;
+    justify-items: center;
+    gap: var(--ds-space-24);
+    width: 100%;
+    overflow: visible;
+    animation: mg-word var(--ds-motion-duration-reveal) var(--ds-motion-easing-enter) both;
+    animation-delay: var(--ds-motion-duration-toast);
+}
+
+.mg-intro-demo-bar {
+    position: relative;
+    display: flex;
+    gap: var(--ds-space-16);
+    align-items: center;
+    box-sizing: border-box;
+    width: min(100%, calc(var(--ds-space-96) * 5.5));
+    height: var(--ds-space-64);
+    padding-inline: var(--ds-space-20);
+    overflow: hidden;
+    border-radius: var(--ds-radius-20);
+    background: var(--ds-color-neutral-dark-2);
+    box-shadow: var(--ds-elevation-overlay);
+    font: var(--ds-text-body-lg);
+}
+
+/* A light goes round its edge. */
+.mg-intro-demo-bar::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120%;
+    aspect-ratio: 1;
+    background: conic-gradient(transparent 70%, var(--mg-accent-text), transparent);
+    translate: -50% -50%;
+    animation: mg-round 3.6s linear infinite;
+}
+
+.mg-intro-demo-bar::after {
+    content: "";
+    position: absolute;
+    inset: var(--ds-border-width-default);
+    border-radius: inherit;
+    background: var(--ds-color-neutral-dark-2);
+}
+
+.mg-intro-demo-bar > * {
+    position: relative;
+    z-index: 1;
+}
+
+@keyframes mg-round {
+    to { rotate: 1turn; }
+}
+
+.mg-intro-demo-icon svg {
+    display: block;
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+    color: var(--mg-accent-text);
+}
+
+.mg-intro-demo-text {
+    font: inherit;
+}
+
+.mg-intro-demo-text::after {
+    content: "";
+    display: inline-block;
+    width: var(--ds-space-2);
+    height: 1em;
+    margin-left: var(--ds-space-2);
+    background: var(--mg-accent-text);
+    vertical-align: -0.12em;
+}
+
+.mg-intro-demo-icons {
+    display: flex;
+    gap: var(--ds-space-24);
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+}
+
+.mg-intro-demo-icons svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-intro-line > *,
+    .mg-intro-demo,
+    .mg-intro-cap::before,
+    .mg-intro-demo-bar::before {
+        animation: none;
+    }
+}

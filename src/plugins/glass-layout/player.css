@@ -1,0 +1,1093 @@
+/* The player: its controls, widgets, skip buttons and the pause screen. Every value comes from the Refract design system. */
+
+/* ---------- The controls ----------
+ * Stremio's buttons and seek bar, each sent to its place: a card in the middle
+ * among widgets, or the traditional buttons over the picture. */
+[class*="player-container-"] [class*="control-bar-layer-"][class]::before {
+    content: none;
+}
+
+[class*="control-bar-container-"] > [class*="control-bar-buttons-container-"],
+[class*="control-bar-container-"] [class*="control-bar-buttons-menu-container-"][class] {
+    display: contents;
+}
+
+[class*="control-bar-container-"] :is([class*="spacing-"], [class*="control-bar-buttons-menu-button-"]),
+[class*="control-bar-container-"] :is([data-mg-part="scale"], [data-mg-part="stats"], [data-mg-part="options"]) {
+    display: none !important;
+}
+
+[class*="control-bar-container-"] :is([class*="control-bar-button-"], .mg-round)[class] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-size-target-touch);
+    height: var(--ds-size-target-touch);
+    border: 0;
+    border-radius: var(--ds-radius-full);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ds-color-white);
+    transition:
+        background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover),
+        scale var(--ds-motion-duration-micro) var(--ds-motion-easing-hover);
+}
+
+[class*="control-bar-container-"] :is([class*="control-bar-button-"], .mg-round)[class]:not([data-mg-glass]):hover {
+    background: color-mix(in srgb, var(--ds-color-white) 14%, transparent);
+}
+
+[class*="control-bar-container-"] :is([class*="control-bar-button-"], .mg-round):not([data-mg-glass]):active {
+    scale: var(--ds-motion-scale-press);
+}
+
+[class*="control-bar-container-"] [class*="control-bar-button-"][class] > svg {
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+    color: inherit;
+}
+
+/* Glass that is not live, or not there yet, is a tint. */
+[class*="player-container-"] [data-mg-glass]:not([data-lg-entered]),
+[class*="player-container-"] [data-mg-glass][data-lg-fallback] {
+    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 62%, transparent);
+}
+
+[class*="player-container-"] [data-mg-glass][data-lg-entered]:not([data-lg-fallback])[class] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* The film again, under each piece of glass. */
+.mg-film,
+.mg-widgets {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-film canvas {
+    position: absolute;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+/* Asked to keep out of the way of the film, the widgets wait for a pause. */
+[data-mg-tiles-wait]:not([data-mg-still], [data-mg-arranging]) > .mg-widgets,
+[data-mg-tiles-wait]:not([data-mg-still], [data-mg-arranging]) > .mg-film .mg-film-widget {
+    opacity: 0;
+}
+
+[data-mg-tiles-wait]:not([data-mg-still], [data-mg-arranging]) > .mg-widgets * {
+    pointer-events: none;
+}
+
+html:not([class*="active-slider-within-"]) [class*="overlayHidden-"]:not([data-mg-paused], [data-mg-arranging], :has([data-mg-open])) > :is(.mg-film, .mg-widgets) {
+    opacity: 0;
+}
+
+html:not([class*="active-slider-within-"]) [class*="overlayHidden-"]:not([data-mg-paused], [data-mg-arranging], :has([data-mg-open])) > .mg-widgets * {
+    pointer-events: none;
+}
+
+/* A menu lies outside the player, so Stremio takes the pointer for gone: its controls stay while it is open. */
+[class*="overlayHidden-"]:has([data-mg-open]) > [class*="control-bar-layer-"] {
+    opacity: 1 !important;
+}
+
+[class*="player-container-"][data-mg-waiting] > :is([class*="control-bar-layer-"], .mg-film, .mg-widgets)[class] {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+[class*="player-container-"][data-mg-waiting] > :is([class*="control-bar-layer-"], .mg-widgets) * {
+    pointer-events: none !important;
+}
+
+/* A skip button may stand there alone. */
+[class*="overlayHidden-"]:has(> .mg-skip[data-on]) > .mg-film[class] {
+    opacity: 1;
+}
+
+[class*="overlayHidden-"]:not([data-mg-arranging]):has(> .mg-skip[data-on]) > .mg-film canvas:not(.mg-film-skip) {
+    opacity: 0;
+}
+
+[data-mg-paused] > .mg-film {
+    display: none;
+}
+
+[data-mg-paused] > .mg-widgets {
+    z-index: 5;
+}
+
+/* Stremio's buttons in the player's own icons. */
+[class*="control-bar-container-"] [data-mg-look] > svg:not(.mg-look) {
+    display: none;
+}
+
+/* ---------- Volume ----------
+ * Stremio's slider, unseen, over a glass capsule that fills up; its button is the speaker in it. */
+[class*="control-bar-container-"] [data-mg-part="level"][class] {
+    display: block !important;
+    width: calc(var(--ds-space-96) + var(--ds-space-16));
+    height: var(--ds-space-32);
+    margin: 0;
+    border-radius: var(--ds-radius-full);
+}
+
+[data-mg-part="level"] > [class*="layer-"] {
+    opacity: 0;
+}
+
+.mg-level-fill {
+    position: absolute;
+    inset-block: var(--ds-space-2);
+    left: var(--ds-space-2);
+    width: max(var(--ds-space-32) - 2 * var(--ds-space-2), var(--mg-level, 0) * 100% - 2 * var(--ds-space-2));
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) 26%, transparent);
+    pointer-events: none;
+}
+
+/* The Glass Engine draws the fill as a lens. */
+[data-lg-entered]:not([data-lg-fallback]) > .mg-level-fill {
+    visibility: hidden;
+}
+
+.mg-level-value {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--ds-space-32) + var(--ds-space-2));
+    display: grid;
+    align-items: center;
+    font: var(--ds-text-label-lg);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+[class*="control-bar-container-"] [data-mg-part="volume"][class] {
+    z-index: 2;
+    width: var(--ds-space-32);
+    height: var(--ds-space-32);
+}
+
+[class*="control-bar-container-"] [data-mg-part="volume"][class]:not([data-mg-glass]):hover {
+    background: transparent;
+}
+
+[class*="control-bar-container-"] [data-mg-part="volume"][class] > svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+[class*="control-bar-container-"] [class*="slider-container-"] [class*="track-"]:not([class*="track-before-"], [class*="track-after-"]) {
+    background: var(--ds-color-white);
+    opacity: 0.28;
+}
+
+[class*="control-bar-container-"] .mg-round svg {
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+}
+
+/* How many seconds, inside the arrow. */
+.mg-ten {
+    position: absolute;
+    inset: var(--ds-space-2) 0 0;
+    display: grid;
+    place-items: center;
+    font: var(--ds-text-label-sm);
+    pointer-events: none;
+}
+
+[class*="player-container-"] :is(.mg-round, [data-mg-part]):has(> .mg-ten) svg {
+    width: calc(var(--ds-size-icon-lg) + var(--ds-space-12));
+    height: calc(var(--ds-size-icon-lg) + var(--ds-space-12));
+}
+
+/* The episodes button opens the same drawer. */
+[class*="player-container-"] > [class*="side-drawer-button-layer-"] {
+    display: none;
+}
+
+/* What is loaded ahead, under what has been played. */
+[class*="control-bar-container-"] [class*="seek-bar-container-"] [class*="track-before-"] {
+    background: color-mix(in srgb, var(--ds-color-white) 30%, transparent);
+}
+
+[class*="control-bar-container-"] [class*="slider-container-"] [class*="track-after-"][class] {
+    background: var(--ds-color-white);
+}
+
+/* Held, the handle lifts into a lens (Glass Engine) and its face gives way. */
+[class*="control-bar-container-"] [class*="slider-container-"] [class*="thumb-"][class] {
+    overflow: visible;
+    background: color-mix(in srgb, var(--ds-color-white) calc((1 - var(--mg-lift, 0)) * 100%), transparent);
+    transform: translateX(-50%);
+}
+
+[class*="control-bar-container-"] [class*="slider-container-"] > [class*="layer-"] {
+    overflow: visible;
+}
+
+/* The handle passes over the marks. */
+[class*="control-bar-container-"] [class*="slider-container-"] > [class*="layer-"]:has(> [class*="thumb-"]) {
+    z-index: 4;
+}
+
+[class*="control-bar-container-"] [class*="slider-container-"] [class*="thumb-"][class]::after {
+    content: none;
+    box-shadow: none;
+}
+
+[class*="control-bar-container-"] > [class*="seek-bar-container-"][class] {
+    --track-size: var(--ds-space-6);
+    --thumb-size: var(--ds-space-20);
+    z-index: 1;
+    overflow: visible;
+}
+
+[class*="control-bar-container-"] [class*="seek-bar-container-"][class*="seek-bar-container-"] [class*="label-"][class] {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    color: var(--ds-color-white);
+    font: var(--ds-text-body-md);
+    font-variant-numeric: tabular-nums;
+    opacity: 1;
+}
+
+.mg-now-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mg-now-text {
+    min-width: 0;
+}
+
+.mg-now-text :is(strong, span) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-now-text strong {
+    font: var(--ds-text-headline-sm);
+}
+
+.mg-now-text span {
+    color: color-mix(in srgb, var(--ds-color-white) 74%, transparent);
+    font: var(--ds-text-body-md);
+}
+
+/* ---------- The card ---------- */
+[data-mg-controls="widgets"] [class*="control-bar-container-"][class],
+.mg-spot {
+    position: absolute;
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    translate: calc(-50% + var(--mg-x, 0px)) calc(-50% + var(--mg-y, 0px));
+    touch-action: none;
+}
+
+[data-mg-controls="widgets"] [class*="control-bar-container-"][class] {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--ds-space-8) 0;
+    align-items: center;
+    box-sizing: border-box;
+    width: min(calc(var(--ds-space-96) * 4 + var(--ds-space-16)), calc(100% - 2 * var(--ds-space-16)));
+    height: auto;
+    padding: var(--ds-space-12) var(--ds-space-16) var(--ds-space-8);
+    overflow: visible;
+    border: 0;
+    border-radius: var(--ds-radius-28);
+    color: var(--ds-color-white);
+    cursor: grab;
+}
+
+[data-mg-controls="widgets"] :is(.mg-capsule, .mg-chips, [data-mg-part="speed"], [data-mg-part="cast"], [data-mg-part="pip"], [data-mg-part="audio"], [data-mg-part="episodes"]) {
+    display: none !important;
+}
+
+[data-mg-controls="widgets"] .mg-now {
+    grid-area: 1 / 1 / 2 / 4;
+    display: flex;
+    gap: var(--ds-space-12);
+    align-items: center;
+    min-width: 0;
+    padding-right: calc(var(--ds-space-96) + var(--ds-space-32));
+}
+
+[data-mg-controls="widgets"] .mg-now-art {
+    position: relative;
+    flex: none;
+    width: var(--ds-space-40);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--ds-radius-8);
+}
+
+[data-mg-controls="widgets"] :is([data-mg-part="volume"], [data-mg-part="level"]) {
+    grid-area: 1 / 3;
+    justify-self: end;
+    z-index: 1;
+}
+
+[data-mg-controls="widgets"] [data-mg-part="volume"] {
+    margin-right: calc(var(--ds-space-96) - var(--ds-space-16));
+}
+
+[data-mg-controls="widgets"] .mg-now-text strong {
+    font: var(--ds-text-title-sm);
+}
+
+[data-mg-controls="widgets"] .mg-now-text span {
+    font: var(--ds-text-body-sm);
+}
+
+[data-mg-controls="widgets"] [class*="control-bar-container-"] :is([class*="control-bar-button-"], .mg-round)[class]:not([data-mg-part="volume"]) {
+    width: var(--ds-space-40);
+    height: var(--ds-space-40);
+}
+
+/* The times stand at the ends of the line. */
+[data-mg-controls="widgets"] [class*="control-bar-container-"] > [class*="seek-bar-container-"][class] {
+    grid-area: 2 / 1 / 3 / 4;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--ds-space-20);
+    align-items: center;
+    height: auto;
+    margin: 0;
+}
+
+[data-mg-controls="widgets"] [class*="seek-bar-container-"][class*="seek-bar-container-"] :is([class*="label-"], [class*="end-time-"])[class] {
+    font: var(--ds-text-label-md);
+    font-variant-numeric: tabular-nums;
+}
+
+[data-mg-controls="widgets"] [class*="seek-bar-container-"] > [class*="slider-wrapper-"],
+[data-mg-controls="widgets"] [class*="seek-bar-container-"] > [class*="slider-container-"] {
+    width: 100%;
+    height: var(--ds-space-24);
+    margin: 0;
+}
+
+[data-mg-controls="widgets"] :is([data-mg-part="behind"], [data-mg-part="play"], [data-mg-part="ahead"]) {
+    grid-area: 3 / 2;
+    justify-self: center;
+}
+
+[data-mg-controls="widgets"] [data-mg-part="behind"] {
+    margin-right: calc(var(--ds-space-48) * 2);
+}
+
+[data-mg-controls="widgets"] [data-mg-part="ahead"] {
+    margin-left: calc(var(--ds-space-48) * 2);
+}
+
+[data-mg-controls="widgets"] [data-mg-part="play"][class] > svg {
+    width: var(--ds-space-32);
+    height: var(--ds-space-32);
+}
+
+[data-mg-controls="widgets"] :is([data-mg-part="subtitles"], [data-mg-part="widgets"]) {
+    grid-area: 3 / 1;
+}
+
+[data-mg-controls="widgets"] [data-mg-part="widgets"] {
+    margin-left: calc(var(--ds-space-40) + var(--ds-space-4));
+}
+
+[data-mg-controls="traditional"] [data-mg-part="widgets"] {
+    display: none !important;
+}
+
+[data-mg-controls="widgets"] :is([data-mg-part="next"], [data-mg-part="more"]) {
+    grid-area: 3 / 3;
+    justify-self: end;
+}
+
+[data-mg-controls="widgets"] [data-mg-part="next"] {
+    margin-right: calc(var(--ds-space-40) + var(--ds-space-4));
+}
+
+/* ---------- Widgets ---------- */
+.mg-spot {
+    overflow: visible;
+    pointer-events: auto;
+}
+
+/* Paused, the title takes the middle, so what was never moved makes way for it. */
+[data-mg-paused] .mg-spot[data-free] {
+    top: 24%;
+}
+
+.mg-tile {
+    position: relative;
+    box-sizing: border-box;
+    width: calc(var(--ds-space-96) + var(--ds-space-32));
+    aspect-ratio: 1;
+    overflow: visible;
+    border-radius: var(--ds-radius-28);
+    color: var(--ds-color-white);
+    cursor: grab;
+}
+
+.mg-tile[data-acts] {
+    cursor: pointer;
+}
+
+.mg-tile:focus-visible,
+.mg-spot:focus-visible {
+    border-radius: var(--ds-radius-28);
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+[data-mg-dragging][class] {
+    z-index: 1;
+    cursor: grabbing;
+}
+
+.mg-tile-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: var(--ds-space-12) var(--ds-space-16);
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.mg-tile-face > span {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-tile-label {
+    font: var(--ds-text-label-md);
+    color: color-mix(in srgb, var(--ds-color-white) 80%, transparent);
+}
+
+.mg-tile-big {
+    position: relative;
+    display: flex;
+    gap: var(--ds-space-8);
+    align-items: center;
+    margin-bottom: auto;
+    font: var(--ds-text-display-md);
+    font-size: calc(var(--ds-space-24) + var(--ds-space-4));
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.mg-tile-big svg {
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+}
+
+.mg-tile-line {
+    font: var(--ds-text-title-sm);
+}
+
+.mg-tile-small {
+    font: var(--ds-text-body-sm);
+    color: color-mix(in srgb, var(--ds-color-white) 74%, transparent);
+}
+
+.mg-tile-track {
+    height: var(--ds-space-4);
+    margin-top: var(--ds-space-8);
+    border-radius: var(--ds-radius-full);
+    background: linear-gradient(to right, var(--ds-color-white) var(--mg-progress, 0%), color-mix(in srgb, var(--ds-color-white) 28%, transparent) 0);
+}
+
+/* The next episode's picture, fading in from the right so the words stay clear. */
+.mg-tile-picture {
+    position: absolute;
+    inset: 0;
+    opacity: 0.55;
+    -webkit-mask-image: linear-gradient(200deg, var(--ds-color-neutral-dark-1), transparent 72%);
+    mask-image: linear-gradient(200deg, var(--ds-color-neutral-dark-1), transparent 72%);
+}
+
+.mg-tile-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mg-tile-city {
+    width: 100%;
+    height: var(--ds-space-32);
+    padding: 0 var(--ds-space-8);
+    border: 0;
+    border-radius: var(--ds-radius-8);
+    background: color-mix(in srgb, var(--ds-color-white) 18%, transparent);
+    color: var(--ds-color-white);
+    font: var(--ds-text-body-md);
+}
+
+.mg-tile-city::placeholder {
+    color: color-mix(in srgb, var(--ds-color-white) 74%, transparent);
+}
+
+.mg-spot .mg-tile-remove {
+    position: absolute;
+    top: calc(-1 * var(--ds-space-8));
+    left: calc(-1 * var(--ds-space-8));
+    z-index: 2;
+    width: var(--ds-space-32);
+    height: var(--ds-space-32);
+    background: var(--ds-color-neutral-dark-5);
+    color: var(--ds-color-white);
+}
+
+[class*="player-container-"]:not([data-mg-arranging]) .mg-tile-remove {
+    display: none;
+}
+
+[data-mg-arranging] > .mg-widgets {
+    z-index: 5;
+    pointer-events: auto;
+}
+
+[data-mg-arranging] [class*="control-bar-layer-"][class] {
+    z-index: 6;
+    opacity: 1;
+}
+
+[data-mg-controls="traditional"] .mg-spot {
+    display: none;
+}
+
+.mg-tray {
+    position: absolute;
+    bottom: var(--ds-space-32);
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--ds-space-32));
+    overflow: visible;
+    border-radius: calc(var(--ds-radius-24) + var(--ds-space-8));
+    translate: -50% 0;
+    color: var(--ds-color-white);
+    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-tray-face {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-8);
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-12);
+    font: var(--ds-text-body-md);
+}
+
+.mg-tray-face > span {
+    padding-inline: var(--ds-space-12);
+    font: inherit;
+}
+
+.mg-tray .mg-plain {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ds-color-white) 16%, transparent);
+    color: var(--ds-color-white);
+}
+
+/* ---------- Traditional ---------- */
+[data-mg-controls="traditional"] {
+    --mg-side: var(--ds-space-40);
+    --mg-slot: var(--ds-size-target-touch);
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"][class] {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(color-mix(in srgb, var(--ds-color-neutral-dark-1) 42%, transparent), transparent 22%, transparent 58%, color-mix(in srgb, var(--ds-color-neutral-dark-1) 72%, transparent));
+    box-shadow: none;
+    color: var(--ds-color-white);
+    pointer-events: none;
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] :is([data-mg-part], .mg-chips, [class*="seek-bar-container-"]) {
+    pointer-events: auto;
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] :is([data-mg-part], .mg-capsule)[class] {
+    position: absolute;
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] [data-mg-part][class*="disabled"] {
+    opacity: 0.4;
+}
+
+[class*="control-bar-container-"] [data-mg-part] {
+    z-index: 1;
+}
+
+.mg-capsule {
+    z-index: 0;
+    box-sizing: border-box;
+    height: var(--ds-space-48);
+    border-radius: var(--ds-radius-full);
+}
+
+[data-mg-controls="traditional"] :is(.mg-capsule[data-for="tools"], [data-mg-part="pip"], [data-mg-part="cast"], [data-mg-part="volume"], [data-mg-part="level"]) {
+    top: var(--ds-space-24);
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] :is([data-mg-part="pip"], [data-mg-part="cast"], [data-mg-part="subtitles"], [data-mg-part="audio"], [data-mg-part="speed"], [data-mg-part="more"]) {
+    margin-block: calc((var(--ds-space-48) - var(--mg-slot)) / 2);
+}
+
+.mg-capsule[data-for="tools"] { left: calc(var(--mg-side) + var(--ds-space-64)); width: calc(var(--mg-slot) * 2 + var(--ds-space-16)); }
+[data-mg-controls="traditional"] [data-mg-part="pip"] { left: calc(var(--mg-side) + var(--ds-space-64) + var(--ds-space-8)); }
+[data-mg-controls="traditional"] [data-mg-part="cast"] { left: calc(var(--mg-side) + var(--ds-space-64) + var(--ds-space-8) + var(--mg-slot)); }
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] :is([data-mg-part="volume"], [data-mg-part="level"])[class] { height: var(--ds-space-48); }
+[data-mg-controls="traditional"] [class*="control-bar-container-"] [data-mg-part="level"][class] { right: calc(var(--mg-side) + var(--ds-space-64)); width: calc(var(--ds-space-96) + var(--ds-space-64)); }
+[data-mg-controls="traditional"] [data-mg-part="volume"] { right: calc(var(--mg-side) + var(--ds-space-96) * 2 - var(--ds-space-6)); }
+[data-mg-controls="traditional"] .mg-level-value { left: var(--ds-space-48); }
+[data-mg-controls="traditional"] .mg-level-fill { width: max(var(--ds-space-48) - 2 * var(--ds-space-2), var(--mg-level, 0) * 100% - 2 * var(--ds-space-2)); }
+
+[data-mg-controls="traditional"] :is([data-mg-part="behind"], [data-mg-part="play"], [data-mg-part="ahead"]) {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] :is([data-mg-part="behind"], [data-mg-part="ahead"])[class] {
+    width: var(--ds-space-64);
+    height: var(--ds-space-64);
+}
+
+[data-mg-controls="traditional"] :is([data-mg-part="behind"], [data-mg-part="ahead"])[class]:has(> .mg-ten) svg {
+    width: var(--ds-space-40);
+    height: var(--ds-space-40);
+}
+
+[data-mg-controls="traditional"] [data-mg-part="behind"] { margin-left: calc(-1 * (var(--ds-space-96) + var(--ds-space-40))); }
+[data-mg-controls="traditional"] [data-mg-part="ahead"] { margin-left: calc(var(--ds-space-96) + var(--ds-space-40)); }
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] [data-mg-part="play"][class] {
+    width: var(--ds-space-96);
+    height: var(--ds-space-96);
+}
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] [data-mg-part="play"][class] > svg {
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+}
+
+[data-mg-controls="traditional"] :is([data-mg-part="next"], [data-mg-part="episodes"], .mg-now-art) {
+    display: none !important;
+}
+
+[data-mg-controls="traditional"] .mg-now {
+    position: absolute;
+    bottom: calc(var(--ds-space-96) + var(--ds-space-40));
+    left: var(--mg-side);
+    width: 50%;
+}
+
+[data-mg-controls="traditional"] .mg-now-text {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.mg-capsule[data-for="words"],
+[data-mg-controls="traditional"] :is([data-mg-part="subtitles"], [data-mg-part="audio"], [data-mg-part="speed"], [data-mg-part="more"]) {
+    bottom: calc(var(--ds-space-96) + var(--ds-space-40));
+}
+
+.mg-capsule[data-for="words"] { right: var(--mg-side); width: calc(var(--mg-slot) * 4 + var(--ds-space-16)); }
+[data-mg-controls="traditional"] [data-mg-part="subtitles"] { right: calc(var(--mg-side) + var(--ds-space-8) + var(--mg-slot) * 3); }
+[data-mg-controls="traditional"] [data-mg-part="audio"] { right: calc(var(--mg-side) + var(--ds-space-8) + var(--mg-slot) * 2); }
+[data-mg-controls="traditional"] [data-mg-part="speed"] { right: calc(var(--mg-side) + var(--ds-space-8) + var(--mg-slot)); }
+[data-mg-controls="traditional"] [data-mg-part="more"] { right: calc(var(--mg-side) + var(--ds-space-8)); }
+
+[data-mg-controls="traditional"] [class*="control-bar-container-"] > [class*="seek-bar-container-"][class] {
+    position: absolute;
+    right: var(--mg-side);
+    bottom: calc(var(--ds-space-96) - var(--ds-space-4));
+    left: var(--mg-side);
+    height: var(--ds-space-24);
+    margin: 0;
+}
+
+.mg-chips {
+    position: absolute;
+    bottom: var(--ds-space-32);
+    left: var(--ds-space-40);
+    display: flex;
+    gap: var(--ds-space-12);
+    overflow: visible;
+}
+
+.mg-chips .mg-button {
+    height: var(--ds-size-target-touch);
+    border-color: transparent;
+    color: var(--ds-color-white);
+}
+
+/* Back and full screen, in either. */
+[class*="player-container-"] [class*="nav-bar-layer-"] [data-mg-glass][class] {
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+    margin: var(--ds-space-12) var(--ds-space-20);
+    border-radius: var(--ds-radius-full);
+}
+
+/* ---------- Intros, recaps and credits ---------- */
+.mg-marks {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.mg-mark {
+    position: absolute;
+    top: calc(50% - var(--ds-space-8) / 2);
+    height: var(--ds-space-8);
+    min-width: var(--ds-space-4);
+    overflow: visible;
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-warning-dark-9);
+}
+
+.mg-mark[data-kind="recap"] {
+    background: var(--ds-color-decor-wash-teal);
+}
+
+.mg-mark[data-kind="outro"] {
+    background: var(--ds-color-decor-wash-cool);
+}
+
+.mg-mark-name {
+    position: absolute;
+    bottom: calc(100% + var(--ds-space-2));
+    left: 50%;
+    translate: -50% 0;
+    padding-inline: var(--ds-space-6);
+    border-radius: var(--ds-radius-6);
+    background: var(--ds-color-neutral-dark-1);
+    color: var(--ds-color-white);
+    font: var(--ds-text-label-md);
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-mark-name::first-letter {
+    text-transform: uppercase;
+}
+
+[class*="slider-wrapper-"]:hover .mg-mark-name {
+    opacity: 1;
+}
+
+.mg-skip {
+    position: absolute;
+    right: var(--ds-space-40);
+    bottom: calc(var(--ds-space-96) * 2 + var(--ds-space-16));
+    z-index: 2;
+    overflow: visible;
+    opacity: 0;
+    transform: translateY(var(--ds-space-12));
+    pointer-events: none;
+    transition:
+        opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover),
+        transform var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+/* A menu opens in the same corner. */
+[class*="player-container-"]:has([class*="menu-layer-"]) > .mg-skip {
+    visibility: hidden;
+}
+
+.mg-skip[data-on] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.mg-skip .mg-button {
+    height: var(--ds-space-48);
+    border-color: color-mix(in srgb, var(--ds-color-white) 32%, transparent);
+    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 84%, transparent);
+    color: var(--ds-color-white);
+}
+
+.mg-skip .mg-button:hover {
+    background: var(--ds-color-neutral-dark-5);
+}
+
+/* ---------- Around it ---------- */
+/* The bar names what is playing. */
+[class*="player-container-"] [class*="nav-bar-layer-"] [class*="title-"] {
+    visibility: hidden;
+}
+
+[class*="player-container-"] [class*="layer-"][class*="menu-layer-"][class] {
+    right: var(--ds-space-40);
+    bottom: calc(var(--ds-space-96) * 2 + var(--ds-space-8));
+    border-radius: var(--ds-radius-24);
+}
+
+[data-mg-controls="widgets"] > [class*="menu-layer-"][class*="layer-"][class] {
+    bottom: var(--ds-space-32);
+}
+
+/* ---------- The pause screen ----------
+ * The artwork, steeped in its own colour and lost in mist towards the foot. */
+.mg-pause {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    overflow: hidden;
+    background: var(--ds-color-neutral-dark-1);
+    color: var(--ds-color-white);
+    text-align: center;
+    animation: mg-fade var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+.mg-pause[data-closing] {
+    pointer-events: none;
+    animation: mg-fade-out var(--ds-motion-duration-toast) var(--ds-motion-easing-hover) forwards;
+}
+
+[data-mg-paused] > :is([class*="control-bar-layer-"], .mg-skip) {
+    visibility: hidden;
+}
+
+.mg-pause > :is(.mg-pause-art, .mg-pause-mist, .mg-pause-glow) {
+    position: absolute;
+    inset: 0;
+}
+
+.mg-pause :is(.mg-pause-art, .mg-pause-glow) img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.mg-pause-art {
+    animation: mg-settle calc(var(--ds-motion-duration-reveal) * 2) var(--ds-motion-easing-enter);
+}
+
+/* One colour over all of it: the artwork's own. */
+.mg-pause > .mg-pause-glow {
+    z-index: 1;
+    mix-blend-mode: color;
+    opacity: 0.72;
+}
+
+.mg-pause > .mg-pause-mist {
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.mg-pause-face {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    gap: var(--ds-space-24);
+    width: min(100% - 2 * var(--ds-space-32), calc(var(--ds-space-96) * 9));
+    padding-bottom: 9vh;
+    overflow: visible;
+    animation: mg-page-in var(--ds-motion-spring-spatial-slow-duration) var(--ds-motion-spring-spatial-slow-easing);
+}
+
+.mg-pause-pill {
+    display: flex;
+    gap: var(--ds-space-8);
+    align-items: center;
+    padding: var(--ds-space-8) var(--ds-space-16);
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) 22%, transparent);
+    font: var(--ds-text-title-sm);
+}
+
+.mg-pause-pill span {
+    font: inherit;
+}
+
+.mg-pause-pill svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-pause-title {
+    max-width: calc(var(--ds-space-96) * 8);
+    font: var(--ds-text-display-lg);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.mg-pause-title img {
+    display: block;
+    max-width: min(100%, calc(var(--ds-space-96) * 5));
+    max-height: calc(var(--ds-space-96) * 1.6);
+    object-fit: contain;
+}
+
+.mg-pause-controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--ds-space-40);
+    align-items: center;
+    overflow: visible;
+}
+
+.mg-pause-side {
+    display: flex;
+    gap: var(--ds-space-12);
+    align-items: center;
+    overflow: visible;
+}
+
+.mg-pause-side:first-child {
+    justify-content: end;
+}
+
+.mg-pause .mg-round {
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ds-color-white);
+}
+
+.mg-pause .mg-round:hover {
+    background: color-mix(in srgb, var(--ds-color-white) 16%, transparent);
+}
+
+.mg-pause .mg-round svg {
+    width: calc(var(--ds-size-icon-lg) + var(--ds-space-2));
+    height: calc(var(--ds-size-icon-lg) + var(--ds-space-2));
+}
+
+.mg-pause .mg-pause-play {
+    width: var(--ds-space-64);
+    height: var(--ds-space-64);
+}
+
+.mg-pause .mg-pause-play svg {
+    width: var(--ds-space-40);
+    height: var(--ds-space-40);
+}
+
+.mg-pause .mg-pause-look {
+    position: absolute;
+    top: var(--ds-space-24);
+    right: var(--ds-space-24);
+    z-index: 2;
+}
+
+.mg-pause-line {
+    width: min(100%, calc(var(--ds-space-96) * 4));
+    height: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: linear-gradient(to right, var(--ds-color-white) var(--mg-progress, 0%), color-mix(in srgb, var(--ds-color-white) 28%, transparent) 0);
+}
+
+.mg-pause-note {
+    display: grid;
+    font: var(--ds-text-body-md);
+}
+
+.mg-pause-note strong {
+    font: var(--ds-text-title-sm);
+}
+
+.mg-pause-note span {
+    color: color-mix(in srgb, var(--ds-color-white) 74%, transparent);
+}
+
+@keyframes mg-settle {
+    from { transform: scale(1.06); }
+}
+
+/* A picture in a corner: smaller still, so that most of it stays in sight. */
+@media (max-height: 400px) {
+    [data-mg-controls="widgets"] [class*="control-bar-container-"][class] {
+        gap: var(--ds-space-4) 0;
+        width: min(calc(var(--ds-space-96) * 3 + var(--ds-space-48)), calc(100% - 2 * var(--ds-space-16)));
+        padding: var(--ds-space-8) var(--ds-space-12) var(--ds-space-6);
+        border-radius: var(--ds-radius-24);
+    }
+
+    [data-mg-controls="widgets"] .mg-now-art {
+        width: var(--ds-space-32);
+    }
+
+    [data-mg-controls="widgets"] [class*="control-bar-container-"] :is([class*="control-bar-button-"], .mg-round)[class]:not([data-mg-part="volume"]) {
+        width: var(--ds-space-32);
+        height: var(--ds-space-32);
+    }
+
+    [data-mg-controls="widgets"] [data-mg-part="play"][class] > svg {
+        width: var(--ds-size-icon-lg);
+        height: var(--ds-size-icon-lg);
+    }
+
+    [data-mg-controls="widgets"] :is([data-mg-part="behind"], [data-mg-part="ahead"]):has(> .mg-ten) svg {
+        width: calc(var(--ds-size-icon-lg) + var(--ds-space-4));
+        height: calc(var(--ds-size-icon-lg) + var(--ds-space-4));
+    }
+}
+
+/* No room beside the card. */
+@media (max-width: 880px) {
+    .mg-spot,
+    .mg-capsule[data-for="tools"],
+    [data-mg-part="widgets"],
+    [data-mg-controls="traditional"] :is([data-mg-part="pip"], [data-mg-part="cast"]) {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-pause :is(.mg-pause-art, .mg-pause-face),
+    .mg-pause-art,
+    .mg-pause-face {
+        animation: none;
+    }
+}

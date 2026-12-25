@@ -1,0 +1,87 @@
+{
+  "name": "Refract",
+  "version": "2025.10",
+  "description": "DTCG Resolver Module 2025.10. Orthogonal modifiers (no two set the same token): theme x density x motion (S-L07-004, DC-L07-15, DC-L07-17).",
+  "sets": {
+    "foundation": {
+      "description": "Primitives and mode-independent tokens.",
+      "sources": [
+        {
+          "$ref": "primitives.tokens.json"
+        },
+        {
+          "$ref": "semantic.tokens.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "theme": {
+      "description": "Color scheme; dark is a separate mapping, not an inversion (DC-L01-18).",
+      "contexts": {
+        "light": [
+          {
+            "$ref": "semantic.color.light.tokens.json"
+          }
+        ],
+        "dark": [
+          {
+            "$ref": "semantic.color.dark.tokens.json"
+          }
+        ]
+      },
+      "default": "light"
+    },
+    "density": {
+      "description": "Semantic spacing density; primitives and target minimums never change (DC-L03-11).",
+      "contexts": {
+        "spacious": [
+          {
+            "$ref": "semantic.density.spacious.tokens.json"
+          }
+        ],
+        "comfortable": [
+          {
+            "$ref": "semantic.density.comfortable.tokens.json"
+          }
+        ],
+        "compact": [
+          {
+            "$ref": "semantic.density.compact.tokens.json"
+          }
+        ]
+      },
+      "default": "spacious"
+    },
+    "motion": {
+      "description": "Reduced motion as a token mode (DC-L04-25; WCAG 2.3.3 treated as required).",
+      "contexts": {
+        "standard": [
+          {
+            "$ref": "motion.standard.tokens.json"
+          }
+        ],
+        "reduced": [
+          {
+            "$ref": "motion.reduced.tokens.json"
+          }
+        ]
+      },
+      "default": "standard"
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/foundation"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    },
+    {
+      "$ref": "#/modifiers/density"
+    },
+    {
+      "$ref": "#/modifiers/motion"
+    }
+  ]
+}

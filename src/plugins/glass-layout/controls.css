@@ -1,0 +1,492 @@
+/* The top bar, buttons, menus and Quick Look. Every value comes from the
+   Refract design system (the --ds-* and --mg-* variables). */
+
+/* ---------- Top bar ---------- */
+.mg-bar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: var(--ds-space-24);
+    align-items: center;
+    height: var(--mg-top);
+    padding-inline: var(--mg-gutter);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.mg-bar > * {
+    pointer-events: auto;
+}
+
+/* What scrolls under the bar fades into the page. */
+.mg-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--ds-space-24));
+    background: linear-gradient(var(--mg-page) 30%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-bar[data-over]::before {
+    opacity: 1;
+}
+
+/* Pages that bring their own way back. */
+html:is([data-mg-route="player"], [data-mg-route="intro"], [data-mg-plain]) .mg-bar {
+    display: none;
+}
+
+.mg-name {
+    position: relative;
+    justify-self: start;
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-title-lg);
+    letter-spacing: -0.02em;
+}
+
+.mg-tabs {
+    position: relative;
+    display: flex;
+    padding: var(--ds-space-4);
+    overflow: visible;
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    border-radius: var(--ds-radius-full);
+    background: var(--mg-glass-fill-dense);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+    box-shadow: var(--ds-elevation-floating);
+}
+
+.mg-tab {
+    display: grid;
+    place-items: center;
+    height: var(--ds-space-40);
+    padding-inline: var(--ds-space-20);
+    border-radius: var(--ds-radius-full);
+    font: var(--ds-text-body-lg);
+    white-space: nowrap;
+}
+
+/* Named, not inherited: the glass redraws labels and hides the page's own by making inherited colours clear. */
+.mg-tab span {
+    color: var(--ds-color-text-primary);
+}
+
+.mg-tab.selected {
+    background: var(--mg-tint-selected);
+}
+
+.mg-tab.selected span {
+    color: var(--mg-accent-text);
+}
+
+/* Live, the pill is glass and colours the label it slides over. */
+[data-lg-entered]:not([data-lg-fallback]) > .mg-tab.selected {
+    background: transparent;
+}
+
+[data-lg-entered]:not([data-lg-fallback]) > .mg-tab.selected span {
+    color: var(--ds-color-text-primary);
+}
+
+.mg-bar-end {
+    position: relative;
+    display: flex;
+    gap: var(--ds-space-12);
+    justify-self: end;
+    overflow: visible;
+}
+
+/* At the bottom and down the side it is icons, which the tooltip names. */
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-bar {
+    display: flex;
+    gap: var(--ds-space-12);
+    justify-content: center;
+    height: auto;
+    padding: 0;
+}
+
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-bar::before,
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-name {
+    display: none;
+}
+
+[data-mg-bar="bottom"] .mg-bar {
+    inset: auto 0 var(--ds-space-24);
+}
+
+[data-mg-bar="side"] .mg-bar {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    width: calc(var(--mg-side) + var(--ds-space-8));
+}
+
+[data-mg-bar="side"] :is(.mg-tabs, .mg-bar-end) {
+    flex-direction: column;
+    justify-self: center;
+}
+
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-tab {
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+    padding: 0;
+    color: var(--ds-color-text-primary);
+    transition: background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-tab.selected {
+    color: var(--mg-accent-text);
+}
+
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-tab:not(.selected):hover {
+    background: var(--mg-tint-hover);
+}
+
+:is([data-mg-bar="bottom"], [data-mg-bar="side"]) .mg-bar .mg-round {
+    width: calc(var(--ds-space-48) + var(--ds-space-8));
+    height: calc(var(--ds-space-48) + var(--ds-space-8));
+}
+
+.mg-tab svg {
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+}
+
+/* ---------- Tooltip ----------
+ * One for the app: it slides from control to control while its words roll over. */
+.mg-tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2147483600;
+    overflow: hidden;
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-neutral-dark-2);
+    box-shadow: var(--ds-elevation-overlay);
+    color: var(--ds-color-white);
+    font: var(--ds-text-title-sm);
+    font-size: var(--ds-font-size-13);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-tooltip) var(--ds-motion-easing-hover);
+}
+
+.mg-tip[data-on] {
+    opacity: 1;
+}
+
+.mg-tip[data-moving] {
+    transition:
+        transform var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing),
+        width var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing),
+        opacity var(--ds-motion-duration-tooltip) var(--ds-motion-easing-hover);
+}
+
+.mg-tip-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: var(--ds-space-8);
+    align-items: center;
+    height: var(--ds-space-32);
+    padding-inline: var(--ds-space-16);
+    white-space: nowrap;
+}
+
+.mg-tip kbd {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: color-mix(in srgb, var(--ds-color-white) 62%, transparent);
+    font: inherit;
+}
+
+/* ---------- Confetti and snow ---------- */
+.mg-effect {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483500;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* ---------- Buttons ---------- */
+.mg-button {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-8);
+    height: var(--ds-size-target-touch);
+    padding-inline: var(--ds-space-20);
+    overflow: visible;
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    border-radius: var(--ds-radius-full);
+    background: var(--mg-glass-fill-dense);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-title-sm);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mg-button svg {
+    flex: none;
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-button.mg-round {
+    width: var(--ds-size-target-touch);
+    padding: 0;
+}
+
+.mg-bar .mg-round {
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+    box-shadow: var(--ds-elevation-floating);
+}
+
+/* White on this blue reads in both modes, so it does not change with them. */
+.mg-button.mg-primary {
+    border-color: transparent;
+    background: var(--mg-action);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--ds-color-white);
+}
+
+.mg-button.mg-primary:hover {
+    background: var(--mg-action-hover);
+}
+
+.mg-select {
+    padding-inline: var(--ds-space-16) var(--ds-space-12);
+    border-color: transparent;
+    background: var(--mg-tint-hover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+:is(.mg-button, .mg-tab, .mg-name, .mg-card, .mg-dot, .mg-menu-item, .mg-episode, .mg-source, .mg-row-title a, .mg-note a, .mg-choices [role="switch"]):focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+.mg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-12);
+    overflow: visible;
+}
+
+/* The button has become the menu. */
+[data-mg-swollen] {
+    visibility: hidden !important;
+}
+
+/* ---------- Menus ---------- */
+.mg-menu {
+    position: fixed;
+    z-index: 1100;
+    min-width: calc(var(--ds-space-96) * 2.25);
+    max-height: calc(100vh - 2 * var(--ds-space-12));
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    border-radius: var(--ds-radius-32);
+    background: var(--mg-glass-fill-dense);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+    box-shadow: var(--ds-elevation-overlay);
+    color: var(--ds-color-text-primary);
+    overflow: visible;
+}
+
+/* With live glass the drop is the menu; there is nothing to see until it swells. */
+[data-mg-live] .mg-menu {
+    border-color: transparent;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+.mg-menu[data-closing] {
+    pointer-events: none;
+}
+
+.mg-menu-clip {
+    max-height: inherit;
+    border-radius: inherit;
+}
+
+.mg-menu-face {
+    position: relative;
+    max-height: inherit;
+    padding: var(--ds-space-12);
+    border-radius: inherit;
+    overflow: auto;
+    scrollbar-width: none;
+}
+
+.mg-menu-heading {
+    padding: var(--ds-space-6) var(--ds-space-12);
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-label-md);
+}
+
+.mg-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-12);
+    width: 100%;
+    min-height: var(--ds-size-target-touch);
+    padding-inline: var(--ds-space-12) var(--ds-space-20);
+    border: 0;
+    border-radius: var(--ds-radius-20);
+    background: transparent;
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-body-md);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mg-menu:not([data-lg-entered]) .mg-menu-item:is(:hover, :focus-visible) {
+    background: var(--mg-tint-hover);
+}
+
+/* The sliding pill marks the row; a ring as well would say it twice. */
+.mg-menu[data-lg-entered] .mg-menu-item:focus-visible {
+    outline: none;
+}
+
+.mg-menu-mark {
+    display: grid;
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-menu-mark svg {
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- Quick Look ---------- */
+.mg-peek-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+}
+
+.mg-peek-veil::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ds-color-overlay-scrim);
+}
+
+.mg-peek {
+    position: relative;
+    width: min(32rem, calc(100vw - 2 * var(--ds-space-32)));
+    padding: var(--ds-space-12);
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    border-radius: var(--ds-radius-32);
+    background: var(--mg-glass-fill-dense);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+    box-shadow: var(--ds-elevation-overlay);
+    color: var(--ds-color-text-primary);
+}
+
+.mg-peek-art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--ds-radius-20);
+}
+
+.mg-peek-body {
+    padding: var(--ds-space-16) var(--ds-space-12) var(--ds-space-12);
+    overflow: visible;
+}
+
+.mg-peek-title {
+    font: var(--ds-text-title-lg);
+}
+
+.mg-peek-facts {
+    margin-top: var(--ds-space-2);
+    font: var(--ds-text-title-sm);
+}
+
+.mg-peek-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin-top: var(--ds-space-8);
+    font: var(--ds-text-body-md);
+}
+
+.mg-peek .mg-actions {
+    margin-top: var(--ds-space-16);
+}
+
+/* ---------- Motion ---------- */
+@keyframes mg-fade {
+    from { opacity: 0; }
+}
+
+@keyframes mg-from-poster {
+    from {
+        opacity: 0;
+        transform: translate(var(--mg-from-x), var(--mg-from-y)) scale(var(--mg-from-scale));
+    }
+}
+
+@keyframes mg-to-poster {
+    to {
+        opacity: 0;
+        transform: translate(var(--mg-from-x), var(--mg-from-y)) scale(var(--mg-from-scale));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mg-peek-veil[data-open]::before {
+        animation: mg-fade var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+    }
+
+    .mg-peek-veil[data-open] .mg-peek {
+        animation: mg-from-poster var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+    }
+
+    .mg-peek-veil[data-closing]::before {
+        animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover) reverse forwards;
+    }
+
+    .mg-peek-veil[data-closing] .mg-peek {
+        animation: mg-to-poster var(--ds-motion-duration-long) var(--ds-motion-easing-exit) forwards;
+    }
+}
+
+/* Without live glass a menu fades instead of growing out of its button. */
+html:not([data-mg-live]) .mg-menu {
+    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+html:not([data-mg-live]) .mg-menu[data-closing] {
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}

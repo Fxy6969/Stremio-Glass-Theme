@@ -1,0 +1,283 @@
+/* The command bar. Every value comes from the Refract design system
+   (the --ds-* and --mg-* variables the theme defines). */
+
+.mg-palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: calc(var(--ds-space-96) + var(--ds-space-48));
+    background: var(--ds-color-overlay-scrim);
+    animation: mg-palette-fade var(--ds-motion-duration-modal) var(--ds-motion-easing-enter);
+}
+
+.mg-palette {
+    width: min(calc(var(--ds-space-96) * 7), calc(100vw - 2 * var(--ds-space-32)));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--ds-radius-28);
+    background: var(--mg-glass-fill-dense);
+    backdrop-filter: var(--mg-glass-blur);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    border: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    box-shadow: var(--mg-glass-highlight), var(--ds-elevation-overlay);
+    color: var(--ds-color-text-primary);
+    font-family: var(--ds-font-family-text);
+    animation: mg-palette-enter var(--ds-motion-spring-sheet-duration) var(--ds-motion-spring-sheet-easing);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .mg-palette {
+        background: var(--ds-color-surface-glass-fallback);
+    }
+}
+
+.mg-palette-backdrop[data-closing] {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ds-motion-duration-short) var(--ds-motion-easing-exit);
+}
+
+.mg-palette-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ds-space-16);
+    height: calc(var(--ds-space-64) + var(--ds-space-8));
+    padding-inline: var(--ds-space-24);
+    color: var(--mg-accent-text);
+}
+
+.mg-palette-lead svg {
+    display: block;
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+}
+
+.mg-palette-entry {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.mg-palette-input,
+.mg-palette-ghost {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-body-lg);
+    letter-spacing: 0;
+}
+
+.mg-palette-input {
+    position: relative;
+    caret-color: var(--mg-accent-text);
+}
+
+/* The rest of the word, waiting to be taken with Tab. */
+.mg-palette-ghost {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--ds-color-text-secondary);
+    white-space: pre;
+}
+
+.mg-palette-ghost span {
+    font: inherit;
+    visibility: hidden;
+}
+
+.mg-palette-input::placeholder {
+    color: var(--ds-color-text-secondary);
+    opacity: 1;
+    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-palette-input[data-turning]::placeholder {
+    opacity: 0;
+}
+
+.mg-palette-chips:not([hidden]) {
+    display: flex;
+    flex: none;
+    gap: var(--ds-space-4);
+    padding: 0 var(--ds-space-16) var(--ds-space-12);
+}
+
+.mg-palette-chip {
+    display: grid;
+    place-items: center;
+    width: var(--ds-size-target-touch);
+    height: var(--ds-space-40);
+    border: 0;
+    border-radius: var(--ds-radius-control);
+    background: transparent;
+    color: var(--ds-color-text-secondary);
+    cursor: pointer;
+    transition: background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-palette-chip:hover {
+    background: var(--mg-tint-hover);
+    color: var(--ds-color-text-primary);
+}
+
+.mg-palette-chip svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-palette-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 var(--ds-space-8) var(--ds-space-8);
+    border-top: var(--ds-border-width-default) solid var(--mg-tint-hover);
+    scrollbar-width: none;
+    max-height: min(calc(var(--ds-space-96) * 5), 60vh);
+    overflow-y: auto;
+}
+
+.mg-palette-section {
+    padding: var(--ds-space-12) var(--ds-space-12) var(--ds-space-4);
+    font: var(--ds-text-label-sm);
+    color: var(--ds-color-text-secondary);
+}
+
+.mg-palette-item {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-12);
+    min-height: var(--ds-size-target-touch);
+    padding: var(--ds-space-8) var(--ds-space-12);
+    border-radius: var(--ds-radius-control);
+    cursor: pointer;
+}
+
+.mg-palette-item[aria-selected="true"] {
+    background: var(--mg-tint-selected);
+}
+
+.mg-palette-poster {
+    width: var(--ds-space-32);
+    aspect-ratio: 2 / 3;
+    flex: none;
+    border-radius: var(--ds-radius-6);
+    object-fit: cover;
+    background: var(--mg-tint-hover);
+}
+
+.mg-palette-glyph {
+    width: var(--ds-space-32);
+    height: var(--ds-space-32);
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--ds-radius-8);
+    background: var(--mg-tint-hover);
+    color: var(--ds-color-text-secondary);
+}
+
+.mg-palette-glyph svg {
+    width: var(--ds-size-icon-sm);
+    height: var(--ds-size-icon-sm);
+}
+
+.mg-palette-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.mg-palette-title {
+    font: var(--ds-text-title-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-palette-subtitle {
+    font: var(--ds-text-body-sm);
+    color: var(--ds-color-text-secondary);
+}
+
+/* A setting's state, turned from here. */
+.mg-palette-switch {
+    position: relative;
+    flex: none;
+    width: var(--ds-space-40);
+    height: var(--ds-space-24);
+    border-radius: var(--ds-radius-full);
+    background: var(--mg-tint-selected);
+    transition: background-color var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-palette-switch::before {
+    content: "";
+    position: absolute;
+    inset: var(--ds-space-2) auto var(--ds-space-2) var(--ds-space-2);
+    width: var(--ds-space-20);
+    border-radius: inherit;
+    background: var(--ds-color-white);
+}
+
+.mg-palette-switch[data-on] {
+    background: var(--ds-color-decor-switch-on);
+}
+
+.mg-palette-switch[data-on]::before {
+    left: calc(100% - var(--ds-space-20) - var(--ds-space-2));
+}
+
+.mg-palette-state {
+    flex: none;
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-sm);
+}
+
+.mg-palette-footer {
+    display: flex;
+    flex: none;
+    justify-content: end;
+    gap: var(--ds-space-16);
+    padding: var(--ds-space-12) var(--ds-space-20);
+    border-top: var(--ds-border-width-default) solid var(--mg-glass-edge);
+    font: var(--ds-text-label-sm);
+    color: var(--ds-color-text-secondary);
+}
+
+.mg-palette-footer kbd {
+    font: inherit;
+    margin-left: var(--ds-space-8);
+    padding: var(--ds-space-2) var(--ds-space-8);
+    border-radius: var(--ds-radius-6);
+    background: var(--mg-tint-hover);
+}
+
+@keyframes mg-palette-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes mg-palette-enter {
+    from {
+        opacity: 0;
+        transform: scale(var(--ds-motion-scale-enter-modal));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-palette-backdrop,
+    .mg-palette {
+        animation: none;
+    }
+}
