@@ -1,13 +1,24 @@
 <img src="docs/logo/icon.svg" width="96" alt="">
 
-# Refract (v27, in progress)
+# Refract (v27, work in progress)
+
+[![A drop of glass falling onto the navigation bar and turning it to glass](docs/videos/drop.webp)](docs/videos/launch.mp4)
 
 A liquid glass theme and plugins for [Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced).
 v27 is a rebuild from scratch; the previous version lives on the `v26` branch.
 
-[![A glass lens crossing the tabs, bending the letters and splitting their edges into colour](docs/videos/glass.webp)](docs/videos/launch.mp4)
-
 Watch the [launch video](docs/videos/launch.mp4) or the [short version](docs/videos/launch-short.mp4) (36 and 23 seconds, no sound)
+
+> [!IMPORTANT]
+> - **Work in progress.** Expect bugs and changes.
+> - **You need [Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced).** The regular Stremio app can't load themes or plugins.
+> - **Only tested on macOS**, with [Stremio Enhanced for macOS 5.0.27-enhanced.5.2](https://github.com/REVENGE977/stremio-shell-ng-macos/releases/tag/5.0.27-enhanced.5.2). Windows, Linux and everything else are untested.
+>
+> **Testers wanted.** Feedback is welcome, above all from Windows and Linux: [open an issue](https://github.com/Fxy6969/Stremio-Glass-Theme/issues) with your system, your Stremio Enhanced version and what you saw.
+
+This is an unofficial fan project. It is not affiliated with or endorsed by Stremio.
+
+![A glass lens crossing the tabs, bending the letters and splitting their edges into colour](docs/videos/glass.webp)
 
 ![Home: a featured title in a card, its colours lighting the page, under glass tabs](docs/v27-home.jpg)
 
@@ -58,6 +69,8 @@ Besides Stremio's own servers: `api.introdb.app` gets the IMDb number, season an
 The weather widget is off at first; once you type a city, `open-meteo.com` gets it.
 
 ## Install
+
+You need [Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced); on a Mac, use the [version this was tested with](https://github.com/REVENGE977/stremio-shell-ng-macos/releases/tag/5.0.27-enhanced.5.2).
 
 1. In Stremio Enhanced, open Settings → Themes → **Open Themes Folder**, and put `refract.theme.css` there.
 2. Optionally, Settings → Plugins → **Open Plugins Folder**, and put `glass-layout.plugin.js` and `glass-engine.plugin.js` there.
@@ -114,6 +127,10 @@ Glass Engine removes that.
 - **Stremio's Board settings.** Glass Layout draws Home itself, so Stremio's Spotlight options change nothing there.
 - **The player.** Video is drawn by mpv beneath the page, so glass can't refract it directly; the app's still frames of it, one every second or two, stand in under the controls.
 
+## Credits
+
+The Liquid Glass is by **moerat** ([moerat.dev](https://moerat.dev)): the Glass Engine plugin is built on their [liquid-glass](https://github.com/unzoid/liquid-glass) library.
+
 ## Licence
 
-MIT. Liquid glass by Glass HQ and [unzoid](https://github.com/unzoid/liquid-glass), MIT.
+MIT. The liquid-glass library is by Glass HQ and [moerat (unzoid)](https://github.com/unzoid/liquid-glass), MIT.
