@@ -1,0 +1,641 @@
+/* Titles and settings, as sheets over the page. Every value comes from the
+   Refract design system (the --ds-* and --mg-* variables). */
+
+/* ---------- The page underneath ----------
+ * Stremio keeps it mounted but hidden; show it under the page a sheet stands for.
+ * Never under the player: the app makes every page see-through there, and the
+ * film would play behind this one. */
+html:not([data-mg-route="player"]) .routes-container .route-container:has(+ [data-mg-kind="settings"]):not(:last-child),
+html:not([data-mg-plain], [data-mg-route="player"]) .routes-container .route-container:has(+ [data-mg-kind="detail"]):not(:last-child) {
+    display: block;
+}
+
+html:not([data-mg-plain]) .route-container[data-mg-kind="detail"] {
+    display: none;
+}
+
+.route-container[data-mg-kind="settings"] {
+    z-index: 2 !important;
+}
+
+/* ---------- The sheet ---------- */
+.mg-sheet-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    overflow: hidden;
+}
+
+.mg-sheet-veil::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mg-scrim);
+    pointer-events: none;
+}
+
+.mg-sheet {
+    position: relative;
+    width: var(--mg-sheet-width);
+    height: calc(100vh - var(--ds-space-48));
+    overflow: hidden;
+    border-radius: var(--ds-radius-32) var(--ds-radius-32) 0 0;
+    outline: none;
+    background: var(--mg-sheet-fill);
+    box-shadow: var(--ds-elevation-shadow-6);
+    color: var(--ds-color-text-primary);
+}
+
+.mg-sheet-scroll {
+    height: 100%;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding-bottom: var(--ds-space-64);
+}
+
+.mg-sheet-close {
+    position: absolute;
+    top: var(--ds-space-32);
+    right: var(--ds-space-32);
+    z-index: 1;
+}
+
+.mg-sheet-art {
+    position: relative;
+    margin: var(--ds-space-16) var(--ds-space-16) 0;
+    aspect-ratio: 16 / 8;
+    overflow: hidden;
+    border-radius: var(--ds-radius-24);
+    background: var(--mg-placeholder);
+    color: var(--ds-color-white);
+}
+
+.mg-sheet-picture,
+.mg-sheet-picture img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.mg-sheet-picture {
+    animation: mg-fade var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+}
+
+.mg-sheet-picture::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-neutral-dark-1) 65%, transparent));
+}
+
+.mg-sheet-logo {
+    position: absolute;
+    left: var(--ds-space-32);
+    right: var(--ds-space-32);
+    bottom: var(--ds-space-32);
+    font: var(--ds-text-headline-md);
+}
+
+.mg-sheet-logo img {
+    display: block;
+    max-width: 50%;
+    max-height: calc(var(--ds-space-96) * 1.2);
+    object-fit: contain;
+    object-position: 0 100%;
+}
+
+.mg-sheet-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-12);
+    padding: var(--ds-space-24) var(--ds-space-40) 0;
+    overflow: visible;
+}
+
+.mg-sheet-facts,
+.mg-sheet-cast {
+    color: var(--ds-color-text-secondary);
+}
+
+.mg-sheet-facts {
+    margin-top: var(--ds-space-8);
+    font: var(--ds-text-title-sm);
+}
+
+.mg-sheet-story,
+.mg-sheet-cast {
+    font: var(--ds-text-body-md);
+}
+
+.mg-sheet .mg-button:not(.mg-primary, .mg-select, .mg-sheet-close) {
+    border-color: var(--ds-color-border-default);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ---------- Episodes and sources ---------- */
+.mg-sheet-list {
+    padding: var(--ds-space-32) var(--ds-space-24) 0;
+    overflow: visible;
+}
+
+.mg-sheet-list:empty {
+    display: none;
+}
+
+.mg-list-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-12);
+    min-height: var(--ds-size-target-touch);
+    padding-inline: var(--ds-space-16);
+    margin-bottom: var(--ds-space-8);
+    overflow: visible;
+}
+
+.mg-list-head h2 {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font: var(--ds-text-title-lg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-episode,
+.mg-source {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-20);
+    padding: var(--ds-space-12) var(--ds-space-16);
+    border-radius: var(--ds-radius-24);
+    color: inherit;
+    transition: background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-episode {
+    content-visibility: auto;
+    contain-intrinsic-size: auto calc(var(--ds-space-96) * 1.4);
+}
+
+:is(.mg-episode, .mg-source):hover {
+    background: var(--mg-tint-hover);
+}
+
+.mg-episode-still {
+    position: relative;
+    flex: none;
+    width: 34%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--ds-radius-16);
+    background: var(--mg-placeholder);
+}
+
+.mg-episode-still img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mg-episode-still .mg-progress {
+    position: absolute;
+    inset: auto var(--ds-space-12) var(--ds-space-12);
+}
+
+.mg-episode-seen {
+    position: absolute;
+    top: var(--ds-space-8);
+    right: var(--ds-space-8);
+    display: grid;
+    place-items: center;
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+    padding: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: var(--mg-action);
+    color: var(--ds-color-white);
+}
+
+.mg-episode-text,
+.mg-source-text {
+    flex: 1;
+    min-width: 0;
+}
+
+:is(.mg-episode-text, .mg-source-text) h3 {
+    font: var(--ds-text-title-sm);
+}
+
+:is(.mg-episode-text, .mg-source-text) p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin-top: var(--ds-space-4);
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-sm);
+    white-space: pre-line;
+}
+
+.mg-source > svg {
+    flex: none;
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+    color: var(--mg-accent-text);
+}
+
+.mg-note {
+    padding: var(--ds-space-16);
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-md);
+}
+
+.mg-note a {
+    color: var(--mg-accent-text);
+}
+
+/* ---------- A title that fills the window ---------- */
+.mg-sheet-veil[data-mg-view="full"] {
+    --mg-sheet-width: 100vw;
+}
+
+[data-mg-view="full"] .mg-sheet {
+    height: 100dvh;
+    border-radius: 0;
+    background: var(--mg-page);
+}
+
+[data-mg-view="full"] .mg-sheet-art {
+    height: 82dvh;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+
+/* The picture runs out into the page, under what is written on it. */
+[data-mg-view="full"] .mg-sheet-picture::after {
+    inset: 20% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--mg-page) 78%, transparent) 62%, var(--mg-page));
+}
+
+[data-mg-view="full"] .mg-sheet-logo {
+    left: var(--mg-gutter);
+    bottom: calc(var(--ds-space-96) * 2.4);
+    color: var(--ds-color-text-primary);
+}
+
+[data-mg-view="full"] .mg-sheet-logo img {
+    max-width: min(50%, calc(var(--ds-space-96) * 5));
+    max-height: calc(var(--ds-space-96) * 1.8);
+}
+
+[data-mg-view="full"] .mg-sheet-body {
+    position: relative;
+    margin-top: calc(var(--ds-space-96) * -2.2);
+    padding-inline: var(--mg-gutter);
+}
+
+[data-mg-view="full"] :is(.mg-sheet-story, .mg-sheet-cast) {
+    max-width: 44rem;
+}
+
+/* Its rows have room of their own around them, which starts at the gutter. */
+[data-mg-view="full"] .mg-sheet-list {
+    padding-inline: calc(var(--mg-gutter) - var(--ds-space-16));
+}
+
+[data-mg-view="full"] .mg-episodes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
+    column-gap: var(--ds-space-16);
+}
+
+/* ---------- Its trailer, in place of the artwork ---------- */
+.mg-trailer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+[data-mg-trailer] > .mg-trailer {
+    opacity: 1;
+}
+
+.mg-trailer video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mg-trailer::after {
+    content: "";
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-neutral-dark-1) 65%, transparent));
+}
+
+[data-mg-view="full"] .mg-trailer::after {
+    inset: 20% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--mg-page) 78%, transparent) 62%, var(--mg-page));
+}
+
+.mg-trailer-sound {
+    position: absolute;
+    right: var(--ds-space-16);
+    bottom: var(--ds-space-16);
+    z-index: 1;
+    animation: mg-fade var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+}
+
+[data-mg-view="full"] .mg-trailer-sound {
+    right: var(--mg-gutter);
+    bottom: calc(var(--ds-space-96) * 1.5);
+}
+
+/* ---------- Settings: Stremio's page, filling the window ---------- */
+[class*="settings-container-"] {
+    background: var(--mg-page);
+}
+
+[data-mg-route] [class*="settings-container-"][class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+    inset: 0;
+    display: block;
+    background: var(--mg-page);
+}
+
+.mg-settings-head {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--ds-space-96);
+    padding-inline: var(--ds-space-32);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.mg-settings-head > * {
+    pointer-events: auto;
+}
+
+.mg-settings-head h1 {
+    font: var(--ds-text-title-lg);
+    letter-spacing: -0.02em;
+}
+
+[class*="settings-container-"] [class*="settings-content-"][class*="settings-content-"] {
+    height: 100%;
+    padding: 0;
+    animation: none;
+}
+
+/* Every page has its place in the list, however many the app adds. */
+[class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: calc(var(--ds-space-96) * 3);
+    max-width: 34vw;
+    height: 100%;
+    margin: 0;
+    padding: var(--ds-space-96) var(--ds-space-16) var(--ds-space-32);
+    overflow: hidden auto;
+    scrollbar-width: none;
+    border-right: var(--ds-border-width-default) solid var(--mg-tint-hover);
+    background: var(--mg-tint-hover);
+}
+
+[class*="settings-content-"] > [class*="menu-"] > [class*="group-"][class] {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    margin: 0 0 var(--ds-space-20);
+    padding: 0;
+    overflow: visible;
+}
+
+[class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] > [class*="search-"] {
+    margin-bottom: var(--ds-space-24);
+}
+
+[class*="settings-content-"] > [class*="menu-"] [class*="label-"]:not([class*="item-label-"]) {
+    min-height: 0;
+    padding: var(--ds-space-4) var(--ds-space-16);
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-label-md);
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 1;
+}
+
+[class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] [class*="group-"] > [class*="item-"] {
+    flex: none;
+    gap: var(--ds-space-12);
+    height: var(--ds-size-target-touch);
+    padding-inline: var(--ds-space-16);
+    border-radius: var(--ds-radius-control);
+    background: transparent;
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-body-md);
+    opacity: 1;
+    transition: background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+[class*="settings-content-"] > [class*="menu-"] [class*="item-"] > svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+    opacity: 0.7;
+}
+
+[class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] [class*="group-"] > [class*="item-"]:hover {
+    background: var(--mg-tint-hover);
+}
+
+[class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] [class*="group-"] > [class*="item-"][class*="selected-"] {
+    background: var(--mg-action);
+    color: var(--ds-color-white);
+    font: var(--ds-text-title-sm);
+}
+
+[class*="settings-content-"] > [class*="menu-"] [class*="item-"][class*="selected-"] > svg {
+    opacity: 1;
+}
+
+[class*="settings-container-"] [class*="settings-content-"] > [class*="pane-"] {
+    padding: var(--ds-space-32) calc(var(--ds-space-80) + var(--ds-space-24)) var(--ds-space-64) var(--ds-space-64);
+    scrollbar-width: none;
+}
+
+[class*="settings-container-"] [class*="settings-content-"] [class*="pane-"] [class*="page-container-"][class] {
+    max-width: calc(var(--ds-space-96) * 8);
+    margin: 0 auto;
+}
+
+[class*="settings-content-"] [class*="page-"] > [class*="head-"] h1 {
+    font: var(--ds-text-headline-sm);
+    letter-spacing: -0.02em;
+}
+
+[class*="settings-content-"] [class*="card-"]:has(> [class*="row-"]),
+.mg-choices-card {
+    border-radius: var(--ds-radius-24);
+    background: var(--mg-tint-hover);
+}
+
+[class*="settings-content-"] [class*="group-"] > [class*="heading-"] h2,
+.mg-choices-title {
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-title-sm);
+}
+
+/* The app's cards and switches, as the others. !important: its cards are styled inline. */
+#enhanced [class*="addon-container-"] {
+    border-color: transparent !important;
+    border-radius: var(--ds-radius-24) !important;
+    background: var(--mg-tint-hover) !important;
+}
+
+#enhanced .plugin-toggle.checked > [class*="toggle-"] {
+    background-color: var(--ds-color-decor-switch-on);
+}
+
+/* Ours open the first page. Hidden along with it when the app shows one of its own. */
+.mg-choices-all:not([hidden]) {
+    display: grid;
+    justify-items: start;
+    gap: var(--ds-space-24);
+    margin: var(--ds-space-48) auto var(--ds-space-32);
+    max-width: calc(var(--ds-space-96) * 8);
+    overflow: visible;
+}
+
+.mg-choices {
+    justify-self: stretch;
+    overflow: visible;
+}
+
+.mg-choices-title {
+    padding-bottom: var(--ds-space-8);
+}
+
+.mg-choices-card {
+    overflow: visible;
+}
+
+.mg-choice-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-24);
+    min-height: var(--ds-size-row-lg);
+    padding: var(--ds-space-12) var(--ds-space-20);
+    overflow: visible;
+    font: var(--ds-text-body-md);
+}
+
+.mg-choice-text p {
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-sm);
+}
+
+.mg-choice-row + .mg-choice-row {
+    border-top: var(--ds-border-width-default) solid var(--mg-tint-hover);
+}
+
+.mg-switch {
+    flex: none;
+    border-radius: var(--ds-radius-full);
+    cursor: pointer;
+}
+
+/* In a narrow window Stremio shows the list and its pages one at a time, under the title. */
+[class*="settings-container-"] [class*="settings-content-"]:not(:has(> [class*="menu-"])) > [class*="pane-"] {
+    padding: var(--ds-space-96) var(--ds-space-32) var(--ds-space-32);
+}
+
+@media (max-width: 860px) {
+    [class*="settings-container-"] [class*="settings-content-"] > [class*="pane-"] {
+        padding-inline: var(--ds-space-24);
+    }
+
+    [class*="settings-content-"][class*="settings-content-"] > [class*="menu-"] {
+        width: calc(var(--ds-space-96) * 2.2);
+    }
+}
+
+/* ---------- Motion ---------- */
+@keyframes mg-rise {
+    from { transform: translateY(100%); }
+}
+
+@keyframes mg-forward {
+    from { opacity: 0; transform: scale(var(--ds-motion-scale-enter-modal)); }
+}
+
+@keyframes mg-sink {
+    to { transform: translateY(100%); }
+}
+
+@keyframes mg-fade-out {
+    to { opacity: 0; }
+}
+
+.mg-sheet-veil[data-closing] {
+    pointer-events: none;
+}
+
+.mg-sheet-veil::before {
+    animation: mg-fade var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+}
+
+.mg-sheet-veil[data-closing]::before {
+    animation: mg-fade-out var(--ds-motion-duration-long) var(--ds-motion-easing-hover) forwards;
+}
+
+[class*="settings-container-"][class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+    animation: mg-forward var(--ds-motion-duration-toast) var(--ds-motion-easing-drawer);
+}
+
+.mg-sheet {
+    animation: mg-rise var(--ds-motion-duration-drawer) var(--ds-motion-easing-drawer);
+}
+
+[data-mg-leaving] [class*="settings-container-"][class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+    animation: mg-fade-out var(--ds-motion-duration-long) var(--ds-motion-easing-hover) forwards;
+}
+
+.mg-sheet-veil[data-closing] .mg-sheet {
+    animation: mg-sink var(--ds-motion-duration-long) var(--ds-motion-easing-drawer) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-sheet,
+    [class*="settings-container-"][class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+        animation: mg-fade var(--ds-motion-duration-reduced-fade) var(--ds-motion-easing-linear);
+    }
+
+    .mg-sheet-veil[data-closing] .mg-sheet,
+    [data-mg-leaving] [class*="settings-container-"][class*="main-nav-bars-container-"] > [class*="nav-content-container-"] {
+        animation: mg-fade-out var(--ds-motion-duration-reduced-fade) var(--ds-motion-easing-linear) forwards;
+    }
+}
