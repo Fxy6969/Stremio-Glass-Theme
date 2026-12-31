@@ -7,7 +7,1342 @@
  * @source https://github.com/Fxy6969/Stremio-Glass-Theme/tree/v27
  * @license MIT
  */
-"use strict";(()=>{function F(e){return`:is([class^="${e}-"], [class*=" ${e}-"])`}function vo(e,t){return Array.from(e.classList).some(a=>a.startsWith(`${t}-`)&&/^[\w-]{5}$/.test(a.slice(t.length+1)))}var _t=new Set,yt=null,Ta=!1;function Gn(){Ta=!1;for(let e of _t){for(let[t,a]of e.mounted)t.isConnected||(e.mounted.delete(t),ho(a));document.querySelectorAll(e.selector).forEach(t=>{if(e.mounted.has(t))return;let a;try{a=e.mount(t)}catch(o){console.error("[Refract] mount failed for",e.selector,o)}e.mounted.set(t,a)})}}function ho(e){try{e?.()}catch(t){console.error("[Refract] cleanup failed",t)}}function uo(){Ta||(Ta=!0,requestAnimationFrame(Gn))}function pe(e,t){let a={selector:e,mount:t,mounted:new Map};return _t.add(a),yt||(yt=new MutationObserver(uo),yt.observe(document.documentElement,{childList:!0,subtree:!0})),uo(),()=>{_t.delete(a);for(let o of a.mounted.values())ho(o);a.mounted.clear(),_t.size===0&&(yt?.disconnect(),yt=null)}}function fo(e,t){let a=document.getElementById(e);return a||(a=document.createElement("style"),a.id=e,a.textContent=t,document.head.appendChild(a)),()=>a?.remove()}var Un=`.mg-card-art > img, .mg-episode-still img, .mg-person img, .mg-hover-art img, ${F("meta-item-container")} ${F("poster-image")}`,bo=new Set;function wo(){let e=t=>{let a=t.target;!(a instanceof HTMLImageElement)||bo.has(a.src)||!a.matches(Un)||(bo.add(a.src),a.dataset.mgFresh="",a.addEventListener("animationend",()=>delete a.dataset.mgFresh,{once:!0}))};return document.addEventListener("load",e,!0),()=>document.removeEventListener("load",e,!0)}var yo=matchMedia("(prefers-color-scheme: light)"),Aa="dark",kt=()=>Aa==="auto"?yo.matches:Aa==="light";function Ft(){document.documentElement.dataset.theme=kt()&&document.documentElement.dataset.mgRoute!=="player"?"light":"dark"}yo.addEventListener("change",Ft);function ko(e){Aa=e,Ft()}var Ca=window,De=()=>Ca.core,at=(e,t,a)=>De()?.dispatch({action:e,args:t},a),Ha=new Set,xo=null;function Eo(){let e=Ca.onCoreEvent;if(!e||e===xo)return;let t=a=>(a?.name==="NewState"&&Array.isArray(a.args)&&Ha.forEach(o=>o(a.args)),e(a));xo=t,Ca.onCoreEvent=t}function ot(e,t){let a=r=>{r.some(s=>e.includes(s))&&t()};Ha.add(a),Eo();let o=window.setInterval(Eo,1e3);return()=>{clearInterval(o),Ha.delete(a)}}function So(e){if(De())return e(),()=>{};let t=window.setInterval(()=>{De()&&(clearInterval(t),e())},100);return()=>clearInterval(t)}var Lo="https://images.metahub.space",$a=e=>/^tt\d+$/.test(e),rt=`:is(.mg-card, .mg-poster, .mg-hover, ${F("meta-item-container")})`,To=new WeakMap,nt=(e,t)=>void To.set(e,t),ve=e=>e.background||($a(e.id)?`${Lo}/background/medium/${e.id}/img`:e.poster)||null,Ao=e=>e.logo||($a(e.id)?`${Lo}/logo/medium/${e.id}/img`:null),Be=(e,t)=>(e.links??[]).filter(a=>a.category===t).map(a=>a.name);function $e(e){let t=Be(e,"imdb")[0];return[e.releaseInfo,e.runtime,...Be(e,"Genres").slice(0,3),t&&`${t} / 10`].filter(Boolean).join(" \xB7 ")}var Me=e=>e.deepLinks?.metaDetailsVideos||`#/detail/${e.type}/${encodeURIComponent(e.id)}`,st=e=>e.deepLinks?.player||e.deepLinks?.metaDetailsStreams||Me(e),jt="https://v3-cinemeta.strem.io",Yn=`#/discover/${encodeURIComponent(`${jt}/manifest.json`)}`,Mo={movie:"movies",series:"shows",channel:"channels"},Qn={top:"Trending",imdbRating:"Featured",year:"New"},Jn=e=>e.addon?.manifest?.name==="Cinemeta"&&Qn[e.id]||e.name;async function Wt(){let t=(await De()?.getState("board"))?.catalogs??[];return{rows:t.flatMap(o=>o.content?.type==="Ready"&&o.content.content?.length?[{key:`${o.addon?.manifest?.name}/${o.type}/${o.id}`,type:o.type,name:`${Jn(o)}${Mo[o.type]&&!o.name.toLowerCase().includes(o.type)?` ${Mo[o.type]}`:""}`,href:o.deepLinks?.discover,titles:o.content.content}]:[]),loading:t.length===0||t.some(o=>!o.content||o.content.type==="Loading")}}var Po=()=>at("CatalogsWithExtra",{action:"LoadRange",args:{start:0,end:40}},"board");async function qt(e,t,a){let o=await fetch(`${jt}/catalog/${e}/top/search=${encodeURIComponent(t)}.json`,{signal:a});return o.ok?(await o.json()).metas??[]:[]}async function le(e,t,a,o){let r=o?`/genre=${encodeURIComponent(o)}`:"",s=await fetch(`${jt}/catalog/${e}/${t}${r}.json`);if(!s.ok)throw new Error(`Cinemeta answered ${s.status}`);let i=await s.json();return{key:`${e}/${t}/${o??""}`,name:a,href:`${Yn}/${e}/${t}?${o?`genre=${encodeURIComponent(o)}`:""}`,titles:(i.metas??[]).map(d=>({...d,links:[...(d.genres??[]).map(c=>({name:c,category:"Genres"})),...d.imdbRating?[{name:d.imdbRating,category:"imdb"}]:[]]}))}}var Pa=new Map;function Co(e){if(e.description||!$a(e.id)||!/^(movie|series)$/.test(e.type))return Promise.resolve(e);let t=`${e.type}/${e.id}`,a=Pa.get(t);return a||(a=fetch(`${jt}/meta/${t}.json`).then(async o=>(await o.json()).meta),Pa.set(t,a),a.catch(()=>Pa.delete(t))),a.then(o=>({...o,...e,description:o.description,links:o.links,runtime:o.runtime,releaseInfo:o.releaseInfo,background:o.background,logo:o.logo}),()=>e)}function Ho(){return["library_recent","library"].flatMap(e=>{try{let t=JSON.parse(localStorage.getItem(e)??"null");return Object.values(t?.items??{})}catch{return[]}})}function xt(e){let t=Math.max(1,Math.round(e/6e4));return t<60?`${t} min`:`${Math.floor(t/60)} h ${t%60} min`}function Xn(e){let[,t,a]=e?.match(/:(\d+):(\d+)$/)??[];return a?`S${t} E${a}`:""}async function it(){let e=await De()?.getState("continue_watching_preview"),t=new Map(Ho().map(a=>[a._id,a.state]));return(e?.items??[]).map(a=>{let o=t.get(a._id)??a.state,r=(o?.duration??0)-(o?.timeOffset??0),s=!!(o?.duration&&o.timeOffset);return{id:a._id,type:a.type,name:a.name,poster:a.poster,deepLinks:a.deepLinks,progress:a.progress,left:[Xn(o?.video_id),s&&r>0?`${xt(r)} left`:""].filter(Boolean).join(" \xB7 ")}})}function $o(e){return Ho().filter(t=>!t.removed&&!t.temp).sort((t,a)=>(a._mtime??"").localeCompare(t._mtime??"")).slice(0,e).map(t=>({id:t._id,type:t.type,name:t.name,poster:t.poster,inLibrary:!0}))}var Ro=async()=>await De()?.getState("player"),Io=async()=>await De()?.getState("meta_details");async function zo(){let e=await De()?.getState("ctx"),{seekTimeDuration:t=1e4,seekShortTimeDuration:a=3e3}=e?.profile?.settings??{};return{long:t/1e3,short:a/1e3}}async function Oo(){return!!(await De()?.getState("ctx"))?.profile?.auth}function Et(e){let t=To.get(e);if(t)return t;let a=Object.keys(e).find(d=>d.startsWith("__reactFiber$")),o=a?e[a]:null;for(let d=0;o&&d<4;d+=1,o=o.return){let c=o.memoizedProps;if(typeof c?.id=="string"&&typeof c.type=="string"&&typeof c.name=="string")return c}let r=e.querySelector('a[href*="#/detail/"]'),[,s,i]=r?.hash.match(/^#\/detail\/([^/]+)\/([^/?]+)/)??[];return!s||!i?null:{id:decodeURIComponent(i),type:s,name:r?.title??"",poster:e.querySelector("img")?.src}}async function Do(e,t){await at("Ctx",t?{action:"AddToLibrary",args:e}:{action:"RemoveFromLibrary",args:e.id})}var No="http://www.w3.org/2000/svg";function A(e,t=!1){let a=document.createElementNS(No,"svg");a.setAttribute("viewBox","0 0 24 24"),a.setAttribute("fill",t?"currentColor":"none"),a.setAttribute("stroke","currentColor"),a.setAttribute("stroke-width","2"),a.setAttribute("stroke-linecap","round"),a.setAttribute("stroke-linejoin","round"),a.setAttribute("aria-hidden","true");let[o,r]=e.split("|");for(let s of[o,r]){if(!s)continue;let i=document.createElementNS(No,"path");i.setAttribute("d",s),s===r&&(i.setAttribute("fill","currentColor"),i.setAttribute("stroke","none")),a.append(i)}return a}function n(e,t,a){let o=document.createElement(e);return o.className=t,a!==void 0&&(o.textContent=a),o}var u={plus:"M12 5v14M5 12h14",check:"M5 12.5l4.500 4.500L19 7.500",play:"|M7 5.600c0-1.300 1.400-2.100 2.500-1.400l9.600 6.300c1 .700 1 2.200 0 2.900l-9.600 6.400C8.400 20.500 7 19.700 7 18.400z",info:"M12 11v6M12 7.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",close:"M6 6l12 12M18 6L6 18",search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.500-3.500",account:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 18.500c1.500-2.500 3.500-3.500 6-3.500s4.500 1 6 3.500",scale:"M4 9V6.500A2.500 2.500 0 0 1 6.500 4H9M15 4h2.500A2.500 2.500 0 0 1 20 6.500V9M20 15v2.500a2.500 2.500 0 0 1-2.500 2.500H15M9 20H6.500A2.500 2.500 0 0 1 4 17.500V15",stats:"M5 19V11M12 19V5M19 19v-5",sources:"M4 7h16M4 12h16M4 17h9M17 15v5M14.500 17.500h5",more:"|M5.500 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM12 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM18.500 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z",next:"M9 5l7 7-7 7",back:"M15 5l-7 7 7 7",updown:"M8 10l4-4 4 4M8 14l4 4 4-4",out:"M14 4h6v6M20 4l-9 9M18 14v5H5V6h5",library:"M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z",discover:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm3.500 5.500-2 5-5 2 2-5z",calendar:"M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",addons:"M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.500 4v7M13 7.500h7",settings:"M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",home:"M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z",movies:"M4 5h16v14H4zM8 5v14M16 5v14M4 9.500h4M4 14.500h4M16 9.500h4M16 14.500h4",shows:"M4 7h16v11H4zM8 21h8M9 3.500l3 3.500 3-3.500",anime:"M12 3.500l2.500 5.700 6 .600-4.500 4.100 1.300 6.100L12 16.800 6.700 20l1.300-6.100-4.500-4.100 6-.600z",bar:"M4 5h16v14H4zM4 9.500h16",skip:"|M4.500 6.700c0-1.100 1.200-1.800 2.200-1.200l8.300 5.200c.900.600.900 1.900 0 2.500l-8.300 5.300c-1 .600-2.200-.100-2.200-1.200zM18 5.200h.700c.600 0 1 .400 1 1v11.600c0 .600-.400 1-1 1H18c-.600 0-1-.400-1-1V6.200c0-.600.400-1 1-1z",sound:"M16.300 9.200a4.400 4.400 0 0 1 0 5.600M18.900 6.800a8 8 0 0 1 0 10.400|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",mute:"M17 9.700l4.600 4.600M21.600 9.700L17 14.300|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",soft:"M16.300 9.200a4.400 4.400 0 0 1 0 5.600|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",pause:"|M7.200 4.500h1.900c.700 0 1.200.500 1.200 1.200v12.600c0 .700-.500 1.200-1.200 1.200H7.200c-.700 0-1.200-.500-1.200-1.200V5.700c0-.700.500-1.200 1.200-1.200zM14.900 4.500h1.900c.700 0 1.200.500 1.200 1.200v12.600c0 .700-.500 1.200-1.200 1.200h-1.900c-.700 0-1.200-.500-1.200-1.200V5.700c0-.700.500-1.200 1.200-1.200z",ahead:"M12 5a7.500 7.500 0 1 0 7.500 7.500|M11.700 2.100c0-.500.500-.700.900-.500l4 2.800c.400.300.400.800 0 1.100l-4 2.800c-.400.300-.900 0-.900-.500z",behind:"M12 5a7.500 7.500 0 1 1-7.500 7.500|M12.300 2.100c0-.500-.500-.700-.900-.500l-4 2.800c-.400.300-.400.800 0 1.100l4 2.800c.400.300.900 0 .900-.500z",picture:"M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01",captions:"M6.500 4.500h11A3.500 3.500 0 0 1 21 8v6.500a3.500 3.500 0 0 1-3.500 3.500H12.500L9 21v-3H6.500A3.500 3.500 0 0 1 3 14.500V8a3.500 3.500 0 0 1 3.500-3.500zM7 10h3M13 10h4M7 13.500h5M15 13.500h2",episodes:"M4 7h16M4 12h10M4 17h7M17 13v6l4.500-3z",widgets:"|M6 3.500h3.200A2.300 2.300 0 0 1 11.500 5.800V9a2.300 2.300 0 0 1-2.300 2.300H6A2.300 2.300 0 0 1 3.700 9V5.800A2.300 2.300 0 0 1 6 3.500zM14.800 3.500H18a2.300 2.300 0 0 1 2.300 2.300V9a2.300 2.300 0 0 1-2.300 2.300h-3.200A2.300 2.300 0 0 1 12.500 9V5.800a2.300 2.300 0 0 1 2.300-2.300zM6 12.500h3.200a2.300 2.300 0 0 1 2.300 2.300V18a2.300 2.300 0 0 1-2.300 2.300H6A2.300 2.300 0 0 1 3.700 18v-3.200A2.300 2.300 0 0 1 6 12.500zM14.800 12.500H18a2.300 2.300 0 0 1 2.300 2.300V18a2.300 2.300 0 0 1-2.300 2.300h-3.200a2.300 2.300 0 0 1-2.300-2.300v-3.200a2.300 2.300 0 0 1 2.300-2.300z",eye:"M2.500 12C4.500 8 8 6 12 6s7.500 2 9.500 6c-2 4-5.500 6-9.500 6s-7.500-2-9.500-6zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z",hide:"M2.500 12C4.500 8 8 6 12 6s7.500 2 9.500 6c-2 4-5.500 6-9.500 6s-7.500-2-9.500-6zM5 4l14 16",audio:"M4 10.500v3M8 7.500v9M12 4.500v15M16 8v8M20 10.500v3",speed:"M5.800 18.200a8.800 8.800 0 1 1 12.400 0M12 13l3.500-4.500",cast:"M7 17H5.500A2.500 2.500 0 0 1 3 14.500v-7A2.500 2.500 0 0 1 5.500 5h13A2.500 2.500 0 0 1 21 7.500v7a2.500 2.500 0 0 1-2.500 2.500H17|M11.300 14.800a.9.9 0 0 1 1.400 0l4 4.700c.500.600.100 1.500-.700 1.500H8c-.800 0-1.200-.900-.700-1.500z",pip:"M21 10.500v-3A2.500 2.500 0 0 0 18.500 5h-13A2.500 2.500 0 0 0 3 7.500v8A2.500 2.500 0 0 0 5.500 18H9.500|M14 12.500h5.500c.800 0 1.500.700 1.500 1.500v3.500c0 .800-.700 1.500-1.500 1.500H14c-.800 0-1.500-.700-1.500-1.500V14c0-.800.700-1.500 1.500-1.500z",keyboard:"M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M17.500 10h.01M8 14h8",grip:"|M9 4.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 4.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM9 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM9 16.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 16.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z",edit:"M4.500 19.500l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.500.500a2.100 2.100 0 0 1 0 3L9 18.500zM14 6.500l3.500 3.500",tv:"M5.500 4.500h13A2.500 2.500 0 0 1 21 7v7.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 14.500V7a2.500 2.500 0 0 1 2.500-2.500zM8.500 20.500h7",erase:"M8.500 5.500H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8.500L3 12zM11.500 9.500l5 5M16.500 9.500l-5 5",down:"M6 9.500l6 6 6-6",snow:"M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2",party:"M4 20l4.500-11 6.500 6.500zM14 4v2M19 5l-1.500 1.500M20 10h-2M15 9.500c.500-1.500 1.500-2 3-2",sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400",moon:"|M20.300 14.300c.300-.100.600.200.500.500A9.300 9.300 0 1 1 9.200 3.200c.300-.100.600.200.500.500a8.600 8.600 0 0 0 10.600 10.600z"};function K(e,t,a,o){let r=n("button",`mg-button mg-${a}`);return r.type="button",t&&r.append(t),a==="round"?(r.setAttribute("aria-label",e),r.dataset.mgTip=e):r.append(n("span","",e)),o&&r.addEventListener("click",o),r}function Se(e,t,a=""){let o=n("img",t);return o.alt=a,o.decoding="async",o.draggable=!1,o.addEventListener("error",()=>o.remove()),e&&(o.src=e),o}var dt=e=>e?.replace("/background/medium/","/background/small/")??null;function ge(e,t,a){let o=n(t,a,e.name),r=Se(Ao(e),"",e.name);return r.addEventListener("load",()=>o.replaceChildren(r),{once:!0}),o}function ye(e,t,a){let o=n("div",t),r=ve(e);if(o.append(Se(dt(r),"mg-art")),a==="full"&&dt(r)!==r){let s=Se(r,"mg-art mg-late");s.addEventListener("load",()=>s.dataset.here="",{once:!0}),o.append(s)}return o}function Mt(e){let t=!!e.inLibrary,a=K("My List",null,"plain",()=>{t=!t,o(),Do(e,t).catch(r=>{t=!t,o(),StremioEnhancedAPI.logger.warn(`Library change failed: ${r}`)})}),o=()=>{a.querySelector("svg")?.remove(),a.prepend(A(t?u.check:u.plus)),a.setAttribute("aria-pressed",String(t))};return o(),a}function Kt(e,t,a=()=>{}){let o=s=>()=>{a(),location.hash=s},r=n("div","mg-actions");return r.append(K("Play",A(u.play,!0),"primary",o(st(e)))),t==="list"&&r.append(Mt(e)),r.append(K("Details",A(u.info),"plain",o(Me(e)))),r}var Bt=12,Zn=1200,es=200,Ra=null,Ia=(e=!1)=>Ra?.(e);function Fe(e,t,a){Ia(!0);let o=t.some(M=>M.checked!==void 0),r=n("div",`mg-menu${o?" mg-choice":""}`),s=n("div","mg-menu-face");s.setAttribute("role",o?"listbox":"menu"),s.setAttribute("aria-label",a??e.getAttribute("aria-label")??"Menu"),a&&s.append(n("div","mg-menu-heading",a));let i=t.map(M=>{let I=n("button","mg-menu-item");I.type="button",I.setAttribute("role",o?"option":"menuitem"),o&&I.setAttribute("aria-selected",String(!!M.checked));let L=n("span","mg-menu-mark"),k=o?M.checked?"M5 12.5l4.500 4.500L19 7.500":null:M.glyph;return k&&L.append(A(k)),I.append(L,n("span","",M.label)),I.addEventListener("click",()=>{_(),M.run()}),I});s.append(...i);let d=n("div","mg-menu-clip");d.append(s),r.append(d),document.body.append(r);let c=e.getBoundingClientRect(),m={width:Math.max(r.offsetWidth,c.width),height:r.offsetHeight},p=i.find((M,I)=>t[I].checked),h=p?c.top+c.height/2-p.offsetTop-p.offsetHeight/2:c.top,g=Math.min(Math.max(c.right-m.width,Bt),innerWidth-m.width-Bt),v=Math.max(Bt,Math.min(h,innerHeight-m.height-Bt));r.style.width=`${m.width}px`,r.style.left=`${Math.round(g)}px`,r.style.top=`${Math.round(v)}px`,r.dataset.from=[c.left-Math.round(g),c.top-Math.round(v),c.width,c.height].join(" "),r.dataset.side=p?"center":"bottom",e.dataset.mgOpen="",e.setAttribute("aria-expanded","true");let f=M=>{let I=i.indexOf(document.activeElement);if(M.key==="Escape"||M.key==="Tab")_();else if(M.key==="ArrowDown")i[(I+1)%i.length]?.focus();else if(M.key==="ArrowUp")i[(I+i.length-1)%i.length]?.focus();else if(M.key==="Home")i[0]?.focus();else if(M.key==="End")i.at(-1)?.focus();else return M.stopPropagation();M.preventDefault(),M.stopPropagation()},T=M=>{if(M.target instanceof Node&&r.contains(M.target))return;_();let I=L=>{L.preventDefault(),L.stopImmediatePropagation()};window.addEventListener("click",I,{capture:!0,once:!0}),setTimeout(()=>window.removeEventListener("click",I,!0),400)},H=()=>_(!0);window.addEventListener("keydown",f,!0),window.addEventListener("pointerdown",T,!0),window.addEventListener("resize",H);let _=(M=!1)=>{Ra=null,window.removeEventListener("keydown",f,!0),window.removeEventListener("pointerdown",T,!0),window.removeEventListener("resize",H),e.setAttribute("aria-expanded","false"),e.isConnected&&r.contains(document.activeElement)&&e.focus({preventScroll:!0});let I=0,L=()=>{clearTimeout(I),delete e.dataset.mgOpen,r.remove()};if(M)return L();r.dataset.closing="",r.addEventListener("mg-closed",L,{once:!0}),I=window.setTimeout(L,"mgLive"in document.documentElement.dataset?Zn:es)};Ra=_,(p??i[0])?.focus({preventScroll:!0})}function za(e,t,a,o){let r=n("button","mg-button mg-select");r.type="button",r.setAttribute("aria-haspopup","listbox");let s=a,i=n("span",""),d=()=>{let c=t.find(m=>m.value===s)?.label??"";i.textContent=c,r.setAttribute("aria-label",`${e}: ${c}`)};return r.append(i,A("M8 10l4-4 4 4M8 14l4 4 4-4")),r.addEventListener("click",()=>Fe(r,t.map(c=>({label:c.label,checked:c.value===s,run(){s=c.value,d(),o(c.value)}})),e)),d(),r}var me=e=>e,Ae=[me({key:"appearance",group:"Appearance",label:"Mode",description:"Light, dark, or whatever the system uses.",initial:"dark",options:[{value:"dark",label:"Dark"},{value:"light",label:"Light"},{value:"auto",label:"Match the system"}]}),me({key:"barPosition",group:"Appearance",label:"Bar position",description:"Names along the top, or icons at the bottom or down the side.",initial:"top",options:[{value:"top",label:"Top"},{value:"bottom",label:"Bottom"},{value:"side",label:"Side"}]}),me({key:"ambient",group:"Appearance",label:"Ambient light",description:"The featured title's colours light the page around it.",initial:!0}),me({key:"rotateFeatured",group:"Appearance",label:"Rotate featured titles",description:"The featured card moves on to the next title by itself.",initial:!0}),me({key:"titleView",group:"Titles",label:"Open titles as",description:"A sheet over the page, or a page that fills the window.",initial:"sheet",options:[{value:"sheet",label:"Sheet"},{value:"full",label:"Full screen"}]}),me({key:"trailers",group:"Titles",label:"Play trailers",description:"When a title opens, its trailer plays without sound in place of the artwork. Trailerio finds it.",initial:!0}),me({key:"hoverDetails",group:"Titles",label:"Details on hover",description:"Rest the pointer on a card to see what the title is about.",initial:!0}),me({key:"people",group:"Titles",label:"Cast and ratings",description:"Photos and lives of the cast, and more ratings. They come from Wikidata, Wikipedia and TVmaze, which are sent the title's IMDb number or the person's name.",initial:!0}),me({key:"quickLook",group:"Titles",label:"Quick Look",description:"Hold a card, or press Space on it, to preview the title.",initial:!0}),me({key:"skipIntro",group:"Player",label:"Intros and recaps",description:"Marks them on the player's bar, and skips them. The times come from introdb.app.",initial:"button",options:[{value:"button",label:"Show a skip button"},{value:"auto",label:"Skip automatically"},{value:"off",label:"Off"}]}),me({key:"pauseScreen",group:"Player",label:"Pause screen",description:"Pausing brings up the title's artwork and what is left of it.",initial:!0}),me({key:"playerWidgets",group:"Player widgets",label:"Widgets in the player",description:"Small glass tiles over the film. Off, the player shows only its controls.",initial:!1}),me({key:"widgetsPlaying",group:"Player widgets",label:"Widgets while playing",description:"They come up with the controls. Off, they wait until you pause.",initial:!0}),me({key:"widgetClock",group:"Player widgets",label:"Clock widget",description:"The day and the time.",initial:!0}),me({key:"widgetEnds",group:"Player widgets",label:"Time left widget",description:"When what you are watching ends.",initial:!0}),me({key:"widgetNext",group:"Player widgets",label:"Up next widget",description:"The next episode, or a film's rating.",initial:!0}),me({key:"widgetSleep",group:"Player widgets",label:"Sleep timer widget",description:"Pauses after a while, or at the end.",initial:!0}),me({key:"widgetWeather",group:"Player widgets",label:"Weather widget",description:"For the city you type in it. The city's name goes to open-meteo.com.",initial:!1})],St=Object.fromEntries(Ae.map(e=>[e.key,e.initial])),_o=new Set,ee=e=>St[e],je=e=>void _o.add(e);function Oa(e,t){let a=Ae.find(r=>r.key===e);!(a?.options?a.options.some(r=>r.value===t):typeof t=="boolean")||St[e]===t||(St[e]=t,_o.forEach(r=>r(e)))}function be(e,t){Oa(e,t),StremioEnhancedAPI.saveSetting(e,t)}function Fo(e){let t=e.options?.findIndex(a=>a.value===St[e.key])??-1;be(e.key,e.options?e.options[(t+1)%e.options.length].value:!St[e.key])}async function jo(){await StremioEnhancedAPI.registerSettings(Ae.map(t=>({key:t.key,type:t.options?"select":"toggle",label:t.label,description:t.description,defaultValue:t.initial,options:t.options})));let e=await Promise.all(Ae.map(t=>StremioEnhancedAPI.getSetting(t.key)));Ae.forEach((t,a)=>Oa(t.key,e[a])),StremioEnhancedAPI.onSettingsSaved(t=>{for(let[a,o]of Object.entries(t??{}))Oa(a,o)})}function Vt(e,t,a){let o=n("div",`mg-switch toggle-container-mgown${t?" checked":""}`);o.setAttribute("role","switch"),o.setAttribute("aria-label",e),o.setAttribute("aria-checked",String(t)),o.tabIndex=0,o.append(n("div","toggle-mgown"));let r=()=>{t=!t,o.classList.toggle("checked",t),o.setAttribute("aria-checked",String(t)),a(t)};return o.addEventListener("click",r),o.addEventListener("keydown",s=>{s.key!==" "&&s.key!=="Enter"||(s.preventDefault(),s.stopPropagation(),r())}),o}var Da="mg-home",ts=6,as=140,os=96,rs=900,ns=80,ss=40;function is(){let e=t=>Array.isArray(t)?t.filter(a=>typeof a=="string"):[];try{let t=JSON.parse(localStorage.getItem(Da)??"{}")??{},a=Object.entries(t.names??{}).filter(([,o])=>typeof o=="string"&&o);return{order:e(t.order),hidden:e(t.hidden),names:Object.fromEntries(a)}}catch{return{order:[],hidden:[],names:{}}}}function ds(e,t){let a=new Map(e.map(r=>[r.key,r])),o=t.filter(r=>a.has(r));return e.forEach(({key:r},s)=>{o.includes(r)||o.splice(s===0?0:o.indexOf(e[s-1].key)+1,0,r)}),o.map(r=>a.get(r))}var lt=null,Gt=!1;function Ut(){if(lt&&document.documentElement.dataset.mgRoute==="board")return lt();Gt=!0,location.hash="#/",setTimeout(()=>Gt&&lt?.())}function Wo(e){let t=is(),a=[],o=[],r=!1,s=!1,i=new Map,d=()=>localStorage.setItem(Da,JSON.stringify(t)),c=w=>t.names[w.key]||w.name,m=()=>ds(a,t.order).filter(w=>r||!w.empty&&!t.hidden.includes(w.key)),p=()=>m().map(w=>i.get(w.key).node),h=()=>e.closest(F("board-content")),g=n("p","mg-spoken");g.setAttribute("role","status");let v=w=>{let x=m(),z=x.findIndex(C=>C.key===w);x[z]&&(g.textContent=`${c(x[z])}, ${z+1} of ${x.length}`)},f=(w,x)=>{let z=x.querySelector(".mg-row-head"),C=t.hidden.includes(w.key),l=x.querySelector(".mg-row-name");l&&(l.textContent=c(w)),z.querySelector(".mg-row-grip")?.setAttribute("aria-label",`Move ${c(w)}`),x.toggleAttribute("data-hidden",r&&C);let b=x.querySelector(".mg-row-cards");b&&(b.inert=r);let E=z.querySelector(".mg-row-tools");if(!r)return E?.remove();if(E)return;let N=n("div","mg-row-tools"),$=n("input","mg-row-field");$.value=c(w),$.placeholder=w.name,$.maxLength=ss,$.setAttribute("aria-label",`Name of the row ${w.name}`),$.addEventListener("input",()=>{let W=$.value.trim();W&&W!==w.name?t.names[w.key]=W:delete t.names[w.key],d(),f(w,x)}),$.addEventListener("blur",()=>$.value=c(w));for(let W of["keydown","keyup","keypress"])$.addEventListener(W,q=>{q.stopPropagation(),W==="keydown"&&q.key==="Enter"&&$.blur()});N.append($,Vt(`Show ${w.name}`,!C,W=>{t.hidden=t.hidden.filter(q=>q!==w.key),W||t.hidden.push(w.key),d(),f(w,x)})),z.append(N)},T=w=>{let x=w.build(),z=x.querySelector(".mg-row-head"),C=n("button","mg-row-grip");return C.type="button",C.append(A(u.grip)),C.addEventListener("click",()=>D(C)),C.addEventListener("keydown",l=>{let b={ArrowUp:-1,ArrowDown:1}[l.key];b&&(l.preventDefault(),l.stopPropagation(),D(C),I(w.key,b),C.focus({preventScroll:!0}),x.scrollIntoView({block:"nearest"}))}),z.prepend(C),z.addEventListener("pointerdown",l=>{let b=l.target;l.button!==0||b.closest("input, [role='switch']")||!r&&!b.closest(".mg-row-grip")||L(w.key,x,C,l)}),x},H=()=>{if(s)return;let w=m();for(let z of w){let C=i.get(z.key);if(C?.sign!==z.sign){let l=T(z);C?.node.replaceWith(l),i.set(z.key,{node:l,sign:z.sign})}f(z,i.get(z.key).node)}let x=[...w.map(z=>i.get(z.key).node),...r?[]:[...o,G],g];for(let z of[...e.children])x.includes(z)||z.remove();x.forEach((z,C)=>{e.children[C]!==z&&e.insertBefore(z,e.children[C]??null)})},_=w=>{let x=new Map(p().map(l=>[l,l.getBoundingClientRect().top]));w(),H();let z=p();for(let l of z)l.dataset.still="",l.style.removeProperty("--mg-shift");let C=z.map(l=>(x.get(l)??l.getBoundingClientRect().top)-l.getBoundingClientRect().top);z.forEach((l,b)=>l.style.setProperty("--mg-shift",`${C[b]}px`)),e.offsetHeight;for(let l of z)delete l.dataset.still,l.style.removeProperty("--mg-shift")},M=(w,x)=>{let z=m().map(C=>C.key).filter(C=>C!==w);z.splice(x,0,w),t.order=z,d()},I=(w,x)=>{let z=m().findIndex(l=>l.key===w),C=Math.min(Math.max(z+x,0),a.length-1);C!==z&&_(()=>M(w,C)),v(w)},L=(w,x,z,C)=>{let l=C.clientY,b=0,E=0,N=()=>{},$=()=>{D(z);let B=h(),oe=p(),ae=oe.indexOf(x),te=B?.scrollTop??0,J=C.clientY,re=oe.map(ke=>ke.offsetTop+ke.offsetHeight/2),ne=oe.length>1?Math.abs(oe[ae?ae-1:1].offsetTop-x.offsetTop):0;E=ae,s=!0,x.dataset.dragging="";let he=te,Ie=performance.now();N=()=>{let ke=performance.now(),qe=xe=>Math.min(Math.max(1-xe/os,0),1),V=l>J?qe(innerHeight-l):-qe(l-ns);if(B&&V){let xe=B.scrollHeight-B.clientHeight;he=Math.min(Math.max(he+V*rs*Math.min(ke-Ie,50)/1e3,0),xe),B.scrollTop=he}Ie=ke;let de=l-J+he-te,se=re[ae]+de;E=re.filter((xe,ie)=>ie!==ae&&xe<se).length,x.style.setProperty("--mg-shift",`${de}px`),oe.forEach((xe,ie)=>{if(ie===ae)return;let ze=ie>ae&&ie<=E?-ne:ie<ae&&ie>=E?ne:0;xe.style.setProperty("--mg-shift",`${ze}px`)}),b=requestAnimationFrame(N)},b=requestAnimationFrame(N)},W=B=>{l=B.clientY,!s&&Math.abs(l-C.clientY)>=ts&&$()},q=()=>{window.removeEventListener("pointermove",W),window.removeEventListener("pointerup",q),window.removeEventListener("pointercancel",q),s&&(cancelAnimationFrame(b),s=!1,delete x.dataset.dragging,_(()=>M(w,E)),v(w))};C.preventDefault(),z.focus({preventScroll:!0}),window.addEventListener("pointermove",W),window.addEventListener("pointerup",q),window.addEventListener("pointercancel",q)},k=n("div","mg-tray mg-home-tray");k.dataset.mgGlass="panel";let P=n("div","mg-tray-face");P.append(n("span","","Drag rows into place, or type a new name"),K("Reset",null,"plain",()=>{_(()=>{t={order:[],hidden:[],names:{}},localStorage.removeItem(Da);for(let{node:w}of i.values())w.querySelector(".mg-row-tools")?.remove()})}),K("Done",null,"primary",()=>Y())),k.append(P);let R=w=>{w.key!=="Escape"||document.querySelector(".mg-menu, .mg-palette, .mg-intro")||(w.preventDefault(),w.stopPropagation(),Y())},j=()=>Y(),D=w=>{if(Gt=!1,r)return;let x=w?.getBoundingClientRect().top;r=!0,e.dataset.editing="",H(),document.body.append(k),window.addEventListener("keydown",R,!0),window.addEventListener("hashchange",j);let z=h();z&&(w&&x!==void 0?z.scrollTop+=w.getBoundingClientRect().top-x:z.scrollTop+=e.getBoundingClientRect().top-as)},Y=()=>{r&&(r=!1,delete e.dataset.editing,k.remove(),window.removeEventListener("keydown",R,!0),window.removeEventListener("hashchange",j),H())},G=K("Edit Home",A(u.edit),"plain",()=>D());G.classList.add("mg-home-edit");let Q=()=>D();return lt=Q,{show(w,x){a=w,o=x,H(),Gt&&a.length&&D()},stop(){Y(),lt===Q&&(lt=null)}}}var Ve=[{id:"home",label:"Home",hash:"#/"},{id:"movies",label:"Movies",hash:"#/?tab=movies"},{id:"shows",label:"Shows",hash:"#/?tab=shows"},{id:"anime",label:"Anime",hash:"#/?tab=anime"}],Pe=(e=location.hash)=>e.replace(/^#\/?/,"").split(/[/?]/)[0]||"board",ls=e=>e==="detail"||e==="settings";function Yt(e=location.hash){if(Pe(e)!=="board")return null;let t=new URLSearchParams(e.split("?")[1]).get("tab");return Ve.find(a=>a.id===t)?.id??"home"}var qo="#/",Qt=()=>qo;function Ko(e){let t=()=>{let a=Pe();document.documentElement.dataset.mgRoute=a,!ls(a)&&a!=="player"&&(qo=location.hash||"#/"),e()};return window.addEventListener("hashchange",t),t(),()=>{window.removeEventListener("hashchange",t),delete document.documentElement.dataset.mgRoute}}function Bo(){let e=a=>o=>{let r=o.closest(".route-container");if(r)return r.dataset.mgKind=a,()=>{delete r.dataset.mgKind}},t=[pe(`.route-content > ${F("details")}`,e("detail")),pe(`.route-content > ${F("settings-container")}`,e("settings"))];return()=>t.forEach(a=>a())}var Zt=document.documentElement,Vo=window,cs=matchMedia("(prefers-reduced-motion: reduce)"),ms=260,ps=6,gs='a[href], button:not(:disabled), input, textarea, [role="switch"], [role="radio"], [role="option"], [tabindex]:not([tabindex="-1"])',us='.mg-name, .mg-dot, .mg-row-grip, .mg-row-title *, .mg-home-edit, .mg-sheet-close, [inert] *, [aria-hidden="true"] *',vs=".mg-menu:not([data-closing]), .mg-palette-backdrop:not([data-closing]), .mg-intro, .mg-categories:not([data-closing]), .mg-peek-veil, .mg-rows[data-editing]",hs={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"},Ge=!1,Qo=new Set,ue=()=>Ge,ea=e=>void Qo.add(e);function fs(e){let t=Vo.chrome?.webview??Vo.ipc;t?t.postMessage(JSON.stringify({id:0,type:ps,args:["win-set-visibility",{fullscreen:e}]})):e?Zt.requestFullscreen?.().catch(()=>{}):document.fullscreenElement&&document.exitFullscreen()}function ta(e){e!==Ge&&(Ge=e,Zt.toggleAttribute("data-mg-tv",Ge),fs(Ge),Qo.forEach(t=>t()),Ge?(window.addEventListener("keydown",Yo,!0),document.addEventListener("focusin",Go),setTimeout(()=>Ge&&ct(Na(Jo())[0]),80)):(window.removeEventListener("keydown",Yo,!0),document.removeEventListener("focusin",Go),delete Zt.dataset.mgTvAt))}function Go(){let e=document.activeElement;Zt.dataset.mgTvAt=e?.closest(".mg-bar")?"bar":e?.closest(".mg-hero")?"hero":"rows"}var bs=()=>document.querySelector(".mg-bar"),Xt=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden";function Jo(){let e=[...document.querySelectorAll(`.modals-container > *, ${F("modal-dialog-container")}`)].filter(Xt),t=document.querySelector(".mg-sheet-veil:not([data-closing]) .mg-sheet"),a=document.querySelector(".mg-tv-search"),o=[...document.querySelectorAll(".route-container")].filter(Xt);return e.at(-1)??t??(a&&Xt(a)?a:null)??o.at(-1)??document.body}var Na=e=>[...e?.querySelectorAll(gs)??[]].filter(t=>!t.matches(us)&&Xt(t)),Re=e=>e.left+e.width/2;function ws(e,t,a){let o=e.top+e.height/2,r=t.map(m=>({node:m,box:m.getBoundingClientRect()})).filter(({box:m})=>(m.top+m.height/2-o)*a>Math.min(e.height,m.height)/2).map(m=>({...m,gap:a>0?m.box.top-e.bottom:e.top-m.box.bottom}));if(!r.length)return;let s=r.reduce((m,p)=>p.gap<m.gap?p:m),i=r.filter(({gap:m})=>m<=s.gap+s.box.height/2),d=i.filter(({box:m})=>Re(m)>0&&Re(m)<innerWidth),c=m=>Math.abs(Re(m)-Re(e));return(d.length?d:i).reduce((m,p)=>c(p.box)<c(m.box)?p:m).node}function ys(e,t,a){let o=t.map(r=>({node:r,box:r.getBoundingClientRect()})).filter(({box:r})=>Math.min(r.bottom,e.bottom)-Math.max(r.top,e.top)>Math.min(r.height,e.height)*.4&&(Re(r)-Re(e))*a>1);return o.length?o.reduce((r,s)=>Math.abs(Re(s.box)-Re(e))<Math.abs(Re(r.box)-Re(e))?s:r).node:void 0}var Uo=new WeakMap;function Jt(e,t,a){let o=Uo.get(e)??{};Uo.set(e,o),cancelAnimationFrame(o[t]??0);let r=t==="scrollTop"?e.scrollHeight-e.clientHeight:e.scrollWidth-e.clientWidth,s=Math.min(Math.max(a,0),r),i=e[t];if(cs.matches)return void(e[t]=s);let d=performance.now(),c=m=>{let p=Math.min(1,Math.max(0,m-d)/ms);e[t]=i+(s-i)*(1-(1-p)**3),p<1&&(o[t]=requestAnimationFrame(c))};o[t]=requestAnimationFrame(c)}function ks(e){for(let t=e.parentElement;t;t=t.parentElement)if(t.scrollHeight>t.clientHeight+1&&/auto|scroll/.test(getComputedStyle(t).overflowY))return t;return null}function xs(e){if(e.closest(".mg-bar"))return;let t=e.closest(".mg-row-cards");if(t){let s=e.getBoundingClientRect(),i=t.getBoundingClientRect(),d=parseFloat(getComputedStyle(t).paddingLeft),c=s.right-(i.right-d),m=s.left-(i.left+d);m<0?Jt(t,"scrollLeft",t.scrollLeft+m):c>0&&Jt(t,"scrollLeft",t.scrollLeft+c)}let a=ks(t??e);if(!a)return;if(e.closest(".mg-hero, .mg-tv-keys"))return Jt(a,"scrollTop",0);let o=(e.closest(".mg-row")??e).getBoundingClientRect(),r=a.getBoundingClientRect();Jt(a,"scrollTop",a.scrollTop+o.top+o.height/2-(r.top+r.height/2))}function ct(e){e&&(e.focus({preventScroll:!0}),xs(e),e.matches(".mg-tab:not(.selected)")&&e.click())}function Es(e){let t=Jo(),a=Na(t),o=t.closest(".mg-sheet, .modals-container")?[]:Na(bs()),r=document.activeElement,s=!!(r&&o.includes(r));if(!r||!(s||a.includes(r)))return ct(a[0]??o[0]);let i=r.getBoundingClientRect();if(e==="left"||e==="right")return ct(ys(i,s?o:a,e==="right"?1:-1));if(s)return e==="down"?ct(a[0]):void 0;let d=ws(i,a,e==="down"?1:-1);if(d||e==="down")return ct(d);ct(o.find(c=>c.matches("input"))??o.find(c=>c.matches(".mg-tab.selected"))??o[0])}function Yo(e){if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector(vs))return;let t=Pe(),a=()=>{e.preventDefault(),e.stopImmediatePropagation()};if(e.key==="Escape"){if(t==="detail"||t==="settings"||document.querySelector(".mg-tv-search")||t==="player"&&document.querySelector(`${F("player-container")} ${F("menu-layer")}`))return;a(),t!=="board"&&history.back();return}let o=hs[e.key];if(!o||t==="player"||t==="intro")return;let r=e.target;if(r instanceof HTMLInputElement&&r.type!=="checkbox"&&(o==="left"||o==="right")){let s=o==="left"?0:r.value.length;if(r.selectionStart!==s||r.selectionEnd!==s)return}a(),Es(o)}var Ms=16,Lt=/Mac/.test(navigator.platform)?"\u2318":"Ctrl ",Zo={top:"below",bottom:"above",side:"right"},Ue=null,Xo="",mt=e=>()=>{location.hash=e};function _a(){let e=document.documentElement.dataset.mgRoute;e!=="detail"&&e!=="settings"&&(Xo=Yt()??(e==="library"?e:"")),Ue?.querySelectorAll(".mg-tab").forEach(t=>{let a=t.dataset.tab===Xo;t.classList.toggle("selected",a),a?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current")})}async function er(){let e=await Oo().catch(()=>!1);return[{label:"Library",glyph:u.library,run:mt("#/library")},{label:"Discover",glyph:u.discover,run:mt("#/discover")},{label:"Calendar",glyph:u.calendar,run:mt("#/calendar")},{label:"Add-ons",glyph:u.addons,run:mt("#/addons")},{label:kt()?"Dark mode":"Light mode",glyph:kt()?u.moon:u.sun,run:()=>be("appearance",kt()?"dark":"light")},{label:ue()?"Leave TV Mode":"TV Mode",glyph:u.tv,run:()=>ta(!ue())},...ue()?[]:[{label:"Edit Home",glyph:u.edit,run:Ut}],{label:"Settings",glyph:u.settings,run:mt("#/settings")},e?{label:"Log out",glyph:u.out,run:()=>void at("Ctx",{action:"Logout"})}:{label:"Log in",glyph:u.account,run:mt("#/intro")}]}function Ss(e){let t=n("header","mg-bar");t.dataset.mgSide=Zo.top;let a=(d,c,m,p)=>{let h=n("button",`mg-tv-key ${m}`);return h.type="button",h.setAttribute("aria-label",d),h.append(...c.map(g=>A(g))),h.addEventListener("click",p),h},o=a("Account and more",[u.account,u.down],"mg-tv-account",async()=>Fe(o,await er()));o.setAttribute("aria-haspopup","menu");let r=n("nav","mg-tv-tabs");r.setAttribute("aria-label","Main");for(let{id:d,label:c,hash:m}of[...Ve,{id:"library",label:"Library",hash:"#/library"}]){let p=n("a","mg-tab");p.href=m,p.dataset.tab=d,p.append(n("span","",c)),r.append(p)}let s=n("div","mg-tv-middle");s.append(a("Search",[u.search],"mg-tv-find",e),r);let i=tr();return i.tabIndex=-1,t.append(o,s,i),t}function tr(){let e=n("a","mg-name","Refract");return e.href="#/",e.append(" ",n("small","","for Stremio")),e}function Ls(e){if(ue())return Ss(e);let t=ee("barPosition"),a=n("header","mg-bar");a.dataset.mgSide=Zo[t];let o=tr(),r=n("nav","mg-tabs");r.setAttribute("aria-label","Main"),Ve.forEach(({id:c,label:m,hash:p},h)=>{let g=n("a","mg-tab");g.href=p,g.dataset.tab=c,t==="top"?g.append(n("span","",m)):(g.append(A(u[c])),g.setAttribute("aria-label",m),g.dataset.mgTip=m,g.dataset.mgKeys=`${Lt}${h+1}`),r.append(g)});let s=K("Search",A(u.search),"round",e);s.dataset.mgKeys=`${Lt}K`;let i=K("Account and more",A(u.account),"round",async()=>Fe(i,await er()));i.setAttribute("aria-haspopup","menu");let d=n("div","mg-bar-end");return d.append(s,i),a.append(o,r,d),a}function ar(e){let t=()=>{};je(r=>r==="barPosition"&&t()),ea(()=>t());let a=r=>{if(!(r.metaKey||r.ctrlKey)||r.altKey||r.shiftKey||document.documentElement.dataset.mgRoute==="player")return;let s=Ve[Number(r.key)-1];!s||document.querySelector(".mg-intro")||(r.preventDefault(),location.hash=s.hash)};window.addEventListener("keydown",a);let o=pe(".routes-container",r=>{let s=()=>{document.documentElement.dataset.mgBar=ue()?"top":ee("barPosition");let c=Ls(e);Ue?.remove(),Ue=c,r.prepend(c),_a()};t=s,s();let i=c=>{let m=c.target;m instanceof HTMLElement&&m.scrollHeight>m.clientHeight&&m.clientHeight>innerHeight/2&&Ue?.toggleAttribute("data-over",m.scrollTop>Ms)},d=()=>Ue?.removeAttribute("data-over");return r.addEventListener("scroll",i,{capture:!0,passive:!0}),window.addEventListener("hashchange",d),()=>{r.removeEventListener("scroll",i,!0),window.removeEventListener("hashchange",d),Ue?.remove(),Ue=null,t=()=>{}}});return()=>{window.removeEventListener("keydown",a),o()}}var or=`/* The top bar, buttons, menus and Quick Look. Every value comes from the
+"use strict";
+(() => {
+  // src/core/dom.ts
+  function byClass(name) {
+    return `:is([class^="${name}-"], [class*=" ${name}-"])`;
+  }
+  function hasClass(el2, name) {
+    return Array.from(el2.classList).some((c) => c.startsWith(`${name}-`) && /^[\w-]{5}$/.test(c.slice(name.length + 1)));
+  }
+  var watchers = /* @__PURE__ */ new Set();
+  var observer = null;
+  var scheduled = false;
+  function scan() {
+    scheduled = false;
+    for (const w of watchers) {
+      for (const [el2, cleanup] of w.mounted) {
+        if (!el2.isConnected) {
+          w.mounted.delete(el2);
+          runCleanup(cleanup);
+        }
+      }
+      document.querySelectorAll(w.selector).forEach((el2) => {
+        if (w.mounted.has(el2)) return;
+        let cleanup = void 0;
+        try {
+          cleanup = w.mount(el2);
+        } catch (err) {
+          console.error("[Refract] mount failed for", w.selector, err);
+        }
+        w.mounted.set(el2, cleanup);
+      });
+    }
+  }
+  function runCleanup(cleanup) {
+    try {
+      cleanup?.();
+    } catch (err) {
+      console.error("[Refract] cleanup failed", err);
+    }
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(scan);
+  }
+  function watch(selector, mount) {
+    const w = { selector, mount, mounted: /* @__PURE__ */ new Map() };
+    watchers.add(w);
+    if (!observer) {
+      observer = new MutationObserver(schedule);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    schedule();
+    return () => {
+      watchers.delete(w);
+      for (const cleanup of w.mounted.values()) runCleanup(cleanup);
+      w.mounted.clear();
+      if (watchers.size === 0) {
+        observer?.disconnect();
+        observer = null;
+      }
+    };
+  }
+  function injectStyle(id, css) {
+    let el2 = document.getElementById(id);
+    if (!el2) {
+      el2 = document.createElement("style");
+      el2.id = id;
+      el2.textContent = css;
+      document.head.appendChild(el2);
+    }
+    return () => el2?.remove();
+  }
+
+  // src/plugins/glass-layout/arrive.ts
+  var PICTURES = `.mg-card-art > img, .mg-episode-still img, .mg-person img, .mg-hover-art img, ${byClass("meta-item-container")} ${byClass("poster-image")}`;
+  var seen = /* @__PURE__ */ new Set();
+  function mountArrivals() {
+    const loaded2 = (event) => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement) || seen.has(image.src) || !image.matches(PICTURES)) return;
+      seen.add(image.src);
+      image.dataset.mgFresh = "";
+      image.addEventListener("animationend", () => delete image.dataset.mgFresh, { once: true });
+    };
+    document.addEventListener("load", loaded2, true);
+    return () => document.removeEventListener("load", loaded2, true);
+  }
+
+  // src/plugins/glass-layout/appearance.ts
+  var system = matchMedia("(prefers-color-scheme: light)");
+  var chosen = "dark";
+  var isLight = () => chosen === "auto" ? system.matches : chosen === "light";
+  function updateAppearance() {
+    document.documentElement.dataset.theme = isLight() && document.documentElement.dataset.mgRoute !== "player" ? "light" : "dark";
+  }
+  system.addEventListener("change", updateAppearance);
+  function setAppearance(value) {
+    chosen = value;
+    updateAppearance();
+  }
+
+  // src/core/titles.ts
+  var host = window;
+  var core = () => host.core;
+  var dispatch = (action, args, model) => core()?.dispatch({ action, args }, model);
+  var listeners = /* @__PURE__ */ new Set();
+  var wrapped = null;
+  function tap() {
+    const original = host.onCoreEvent;
+    if (!original || original === wrapped) return;
+    const next = (event) => {
+      if (event?.name === "NewState" && Array.isArray(event.args)) listeners.forEach((f) => f(event.args));
+      return original(event);
+    };
+    wrapped = next;
+    host.onCoreEvent = next;
+  }
+  function onState(models, changed) {
+    const listener = (names) => {
+      if (names.some((n) => models.includes(n))) changed();
+    };
+    listeners.add(listener);
+    tap();
+    const timer = window.setInterval(tap, 1e3);
+    return () => {
+      clearInterval(timer);
+      listeners.delete(listener);
+    };
+  }
+  function whenReady(ready) {
+    if (core()) {
+      ready();
+      return () => {
+      };
+    }
+    const timer = window.setInterval(() => {
+      if (!core()) return;
+      clearInterval(timer);
+      ready();
+    }, 100);
+    return () => clearInterval(timer);
+  }
+  var METAHUB = "https://images.metahub.space";
+  var isImdb = (id) => /^tt\d+$/.test(id);
+  var TITLE = `:is(.mg-card, .mg-poster, .mg-hover, ${byClass("meta-item-container")})`;
+  var bound = /* @__PURE__ */ new WeakMap();
+  var bindTitle = (card2, t) => void bound.set(card2, t);
+  var artOf = (t) => t.background || (isImdb(t.id) ? `${METAHUB}/background/medium/${t.id}/img` : t.poster) || null;
+  var logoOf = (t) => t.logo || (isImdb(t.id) ? `${METAHUB}/logo/medium/${t.id}/img` : null);
+  var linksOf = (t, category) => (t.links ?? []).filter((l) => l.category === category).map((l) => l.name);
+  function factsOf(t) {
+    const rating = linksOf(t, "imdb")[0];
+    return [t.releaseInfo, t.runtime, ...linksOf(t, "Genres").slice(0, 3), rating && `${rating} / 10`].filter(Boolean).join(" \xB7 ");
+  }
+  var detailsOf = (t) => t.deepLinks?.metaDetailsVideos || `#/detail/${t.type}/${encodeURIComponent(t.id)}`;
+  var playOf = (t) => t.deepLinks?.player || t.deepLinks?.metaDetailsStreams || detailsOf(t);
+  var CINEMETA = "https://v3-cinemeta.strem.io";
+  var DISCOVER = `#/discover/${encodeURIComponent(`${CINEMETA}/manifest.json`)}`;
+  var KINDS = { movie: "movies", series: "shows", channel: "channels" };
+  var CATALOG_NAMES = { top: "Trending", imdbRating: "Featured", year: "New" };
+  var label = (c) => c.addon?.manifest?.name === "Cinemeta" && CATALOG_NAMES[c.id] || c.name;
+  async function boardRows() {
+    const board = await core()?.getState("board");
+    const catalogs = board?.catalogs ?? [];
+    const rows2 = catalogs.flatMap(
+      (c) => c.content?.type === "Ready" && c.content.content?.length ? [
+        {
+          key: `${c.addon?.manifest?.name}/${c.type}/${c.id}`,
+          type: c.type,
+          name: `${label(c)}${KINDS[c.type] && !c.name.toLowerCase().includes(c.type) ? ` ${KINDS[c.type]}` : ""}`,
+          href: c.deepLinks?.discover,
+          titles: c.content.content
+        }
+      ] : []
+    );
+    return { rows: rows2, loading: catalogs.length === 0 || catalogs.some((c) => !c.content || c.content.type === "Loading") };
+  }
+  var loadBoard = () => dispatch("CatalogsWithExtra", { action: "LoadRange", args: { start: 0, end: 40 } }, "board");
+  async function findTitles(type, query, signal) {
+    const response = await fetch(`${CINEMETA}/catalog/${type}/top/search=${encodeURIComponent(query)}.json`, { signal });
+    if (!response.ok) return [];
+    const body = await response.json();
+    return body.metas ?? [];
+  }
+  async function cinemeta(type, id, name, genre) {
+    const extra = genre ? `/genre=${encodeURIComponent(genre)}` : "";
+    const response = await fetch(`${CINEMETA}/catalog/${type}/${id}${extra}.json`);
+    if (!response.ok) throw new Error(`Cinemeta answered ${response.status}`);
+    const body = await response.json();
+    return {
+      key: `${type}/${id}/${genre ?? ""}`,
+      name,
+      href: `${DISCOVER}/${type}/${id}?${genre ? `genre=${encodeURIComponent(genre)}` : ""}`,
+      titles: (body.metas ?? []).map((t) => ({
+        ...t,
+        links: [
+          ...(t.genres ?? []).map((g) => ({ name: g, category: "Genres" })),
+          ...t.imdbRating ? [{ name: t.imdbRating, category: "imdb" }] : []
+        ]
+      }))
+    };
+  }
+  var whole = /* @__PURE__ */ new Map();
+  function fullTitle(t) {
+    if (t.description || !isImdb(t.id) || !/^(movie|series)$/.test(t.type)) return Promise.resolve(t);
+    const key2 = `${t.type}/${t.id}`;
+    let rest = whole.get(key2);
+    if (!rest) {
+      rest = fetch(`${CINEMETA}/meta/${key2}.json`).then(async (r) => (await r.json()).meta);
+      whole.set(key2, rest);
+      rest.catch(() => whole.delete(key2));
+    }
+    return rest.then((more) => ({ ...more, ...t, description: more.description, links: more.links, runtime: more.runtime, releaseInfo: more.releaseInfo, background: more.background, logo: more.logo }), () => t);
+  }
+  function saved() {
+    return ["library_recent", "library"].flatMap((key2) => {
+      try {
+        const bucket = JSON.parse(localStorage.getItem(key2) ?? "null");
+        return Object.values(bucket?.items ?? {});
+      } catch {
+        return [];
+      }
+    });
+  }
+  function minutes(ms) {
+    const total = Math.max(1, Math.round(ms / 6e4));
+    return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${total % 60} min`;
+  }
+  function episodeOf(videoId) {
+    const [, season, episode] = videoId?.match(/:(\d+):(\d+)$/) ?? [];
+    return episode ? `S${season} E${episode}` : "";
+  }
+  async function continueWatching() {
+    const preview = await core()?.getState("continue_watching_preview");
+    const states = new Map(saved().map((item) => [item._id, item.state]));
+    return (preview?.items ?? []).map((item) => {
+      const state = states.get(item._id) ?? item.state;
+      const rest = (state?.duration ?? 0) - (state?.timeOffset ?? 0);
+      const started = Boolean(state?.duration && state.timeOffset);
+      return {
+        id: item._id,
+        type: item.type,
+        name: item.name,
+        poster: item.poster,
+        deepLinks: item.deepLinks,
+        progress: item.progress,
+        left: [episodeOf(state?.video_id), started && rest > 0 ? `${minutes(rest)} left` : ""].filter(Boolean).join(" \xB7 ")
+      };
+    });
+  }
+  function myList(count) {
+    return saved().filter((item) => !item.removed && !item.temp).sort((a, b) => (b._mtime ?? "").localeCompare(a._mtime ?? "")).slice(0, count).map((item) => ({ id: item._id, type: item.type, name: item.name, poster: item.poster, inLibrary: true }));
+  }
+  var playing = async () => await core()?.getState("player");
+  var details = async () => await core()?.getState("meta_details");
+  async function playerJumps() {
+    const ctx = await core()?.getState("ctx");
+    const { seekTimeDuration = 1e4, seekShortTimeDuration = 3e3 } = ctx?.profile?.settings ?? {};
+    return { long: seekTimeDuration / 1e3, short: seekShortTimeDuration / 1e3 };
+  }
+  async function signedIn() {
+    const ctx = await core()?.getState("ctx");
+    return Boolean(ctx?.profile?.auth);
+  }
+  function titleOf(item) {
+    const own = bound.get(item);
+    if (own) return own;
+    const key2 = Object.keys(item).find((k) => k.startsWith("__reactFiber$"));
+    let fiber = key2 ? item[key2] : null;
+    for (let i = 0; fiber && i < 4; i += 1, fiber = fiber.return) {
+      const props = fiber.memoizedProps;
+      if (typeof props?.id === "string" && typeof props.type === "string" && typeof props.name === "string") return props;
+    }
+    const link = item.querySelector('a[href*="#/detail/"]');
+    const [, type, id] = link?.hash.match(/^#\/detail\/([^/]+)\/([^/?]+)/) ?? [];
+    if (!type || !id) return null;
+    return { id: decodeURIComponent(id), type, name: link?.title ?? "", poster: item.querySelector("img")?.src };
+  }
+  async function setInLibrary(t, wanted2) {
+    await dispatch("Ctx", wanted2 ? { action: "AddToLibrary", args: t } : { action: "RemoveFromLibrary", args: t.id });
+  }
+
+  // src/core/ui.ts
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function icon(d, filled = false) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", filled ? "currentColor" : "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const [line2, solid] = d.split("|");
+    for (const part of [line2, solid]) {
+      if (!part) continue;
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", part);
+      if (part === solid) {
+        path.setAttribute("fill", "currentColor");
+        path.setAttribute("stroke", "none");
+      }
+      svg.append(path);
+    }
+    return svg;
+  }
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== void 0) node.textContent = text;
+    return node;
+  }
+  var GLYPHS = {
+    plus: "M12 5v14M5 12h14",
+    check: "M5 12.5l4.500 4.500L19 7.500",
+    play: "|M7 5.600c0-1.300 1.400-2.100 2.500-1.400l9.600 6.300c1 .700 1 2.200 0 2.900l-9.600 6.400C8.400 20.500 7 19.700 7 18.400z",
+    info: "M12 11v6M12 7.500v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+    close: "M6 6l12 12M18 6L6 18",
+    search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.500-3.500",
+    account: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 18.500c1.500-2.500 3.500-3.500 6-3.500s4.500 1 6 3.500",
+    scale: "M4 9V6.500A2.500 2.500 0 0 1 6.500 4H9M15 4h2.500A2.500 2.500 0 0 1 20 6.500V9M20 15v2.500a2.500 2.500 0 0 1-2.500 2.500H15M9 20H6.500A2.500 2.500 0 0 1 4 17.500V15",
+    stats: "M5 19V11M12 19V5M19 19v-5",
+    sources: "M4 7h16M4 12h16M4 17h9M17 15v5M14.500 17.500h5",
+    more: "|M5.500 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM12 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zM18.500 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z",
+    next: "M9 5l7 7-7 7",
+    back: "M15 5l-7 7 7 7",
+    updown: "M8 10l4-4 4 4M8 14l4 4 4-4",
+    out: "M14 4h6v6M20 4l-9 9M18 14v5H5V6h5",
+    library: "M12 20s-7.500-4.500-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z",
+    discover: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm3.500 5.500-2 5-5 2 2-5z",
+    calendar: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",
+    addons: "M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.500 4v7M13 7.500h7",
+    settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+    home: "M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z",
+    movies: "M4 5h16v14H4zM8 5v14M16 5v14M4 9.500h4M4 14.500h4M16 9.500h4M16 14.500h4",
+    shows: "M4 7h16v11H4zM8 21h8M9 3.500l3 3.500 3-3.500",
+    anime: "M12 3.500l2.500 5.700 6 .600-4.500 4.100 1.300 6.100L12 16.800 6.700 20l1.300-6.100-4.500-4.100 6-.600z",
+    bar: "M4 5h16v14H4zM4 9.500h16",
+    skip: "|M4.500 6.700c0-1.100 1.200-1.800 2.200-1.200l8.300 5.200c.900.600.900 1.900 0 2.500l-8.300 5.300c-1 .600-2.200-.100-2.200-1.200zM18 5.200h.700c.600 0 1 .400 1 1v11.600c0 .600-.400 1-1 1H18c-.600 0-1-.400-1-1V6.200c0-.600.400-1 1-1z",
+    sound: "M16.300 9.200a4.400 4.400 0 0 1 0 5.600M18.900 6.800a8 8 0 0 1 0 10.400|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",
+    mute: "M17 9.700l4.600 4.600M21.600 9.700L17 14.300|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",
+    soft: "M16.300 9.200a4.400 4.400 0 0 1 0 5.600|M3.500 9.700c0-.700.600-1.300 1.300-1.300h2.400c.300 0 .600-.100.800-.300l3.700-3.300c.700-.600 1.800-.100 1.800.800v12.800c0 .900-1.100 1.400-1.800.800L8 15.900c-.200-.200-.500-.300-.800-.300H4.800c-.700 0-1.300-.600-1.300-1.300z",
+    pause: "|M7.200 4.500h1.900c.700 0 1.200.500 1.200 1.200v12.600c0 .700-.500 1.200-1.200 1.200H7.200c-.700 0-1.200-.500-1.200-1.200V5.700c0-.700.500-1.200 1.200-1.200zM14.900 4.500h1.900c.700 0 1.200.500 1.200 1.200v12.600c0 .700-.500 1.200-1.200 1.200h-1.900c-.700 0-1.200-.500-1.200-1.200V5.700c0-.700.500-1.200 1.200-1.200z",
+    ahead: "M12 5a7.500 7.500 0 1 0 7.500 7.500|M11.700 2.100c0-.500.500-.700.900-.500l4 2.800c.400.300.400.800 0 1.100l-4 2.800c-.400.300-.900 0-.900-.500z",
+    behind: "M12 5a7.500 7.500 0 1 1-7.500 7.500|M12.300 2.100c0-.500-.500-.700-.900-.500l-4 2.800c-.400.300-.400.800 0 1.100l4 2.800c.400.300.900 0 .900-.500z",
+    picture: "M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15.500 9h.01",
+    captions: "M6.500 4.500h11A3.500 3.500 0 0 1 21 8v6.500a3.500 3.500 0 0 1-3.500 3.500H12.500L9 21v-3H6.500A3.500 3.500 0 0 1 3 14.500V8a3.500 3.500 0 0 1 3.500-3.500zM7 10h3M13 10h4M7 13.500h5M15 13.500h2",
+    episodes: "M4 7h16M4 12h10M4 17h7M17 13v6l4.500-3z",
+    widgets: "|M6 3.500h3.200A2.300 2.300 0 0 1 11.500 5.800V9a2.300 2.300 0 0 1-2.300 2.300H6A2.300 2.300 0 0 1 3.700 9V5.800A2.300 2.300 0 0 1 6 3.500zM14.800 3.500H18a2.300 2.300 0 0 1 2.300 2.300V9a2.300 2.300 0 0 1-2.300 2.300h-3.200A2.300 2.300 0 0 1 12.500 9V5.800a2.300 2.300 0 0 1 2.300-2.300zM6 12.500h3.200a2.300 2.300 0 0 1 2.300 2.300V18a2.300 2.300 0 0 1-2.300 2.300H6A2.300 2.300 0 0 1 3.700 18v-3.200A2.300 2.300 0 0 1 6 12.500zM14.800 12.500H18a2.300 2.300 0 0 1 2.300 2.300V18a2.300 2.300 0 0 1-2.300 2.300h-3.200a2.300 2.300 0 0 1-2.300-2.300v-3.200a2.300 2.300 0 0 1 2.300-2.300z",
+    eye: "M2.500 12C4.500 8 8 6 12 6s7.500 2 9.500 6c-2 4-5.500 6-9.500 6s-7.500-2-9.500-6zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z",
+    hide: "M2.500 12C4.500 8 8 6 12 6s7.500 2 9.500 6c-2 4-5.500 6-9.500 6s-7.500-2-9.500-6zM5 4l14 16",
+    audio: "M4 10.500v3M8 7.500v9M12 4.500v15M16 8v8M20 10.500v3",
+    speed: "M5.800 18.200a8.800 8.800 0 1 1 12.400 0M12 13l3.500-4.500",
+    cast: "M7 17H5.500A2.500 2.500 0 0 1 3 14.500v-7A2.500 2.500 0 0 1 5.500 5h13A2.500 2.500 0 0 1 21 7.500v7a2.500 2.500 0 0 1-2.500 2.500H17|M11.300 14.800a.9.9 0 0 1 1.400 0l4 4.700c.500.600.100 1.500-.700 1.500H8c-.800 0-1.200-.900-.700-1.500z",
+    pip: "M21 10.500v-3A2.500 2.500 0 0 0 18.500 5h-13A2.500 2.500 0 0 0 3 7.500v8A2.500 2.500 0 0 0 5.500 18H9.500|M14 12.500h5.500c.800 0 1.500.700 1.500 1.500v3.500c0 .800-.700 1.500-1.500 1.500H14c-.800 0-1.500-.700-1.500-1.500V14c0-.800.700-1.500 1.500-1.500z",
+    keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M17.500 10h.01M8 14h8",
+    grip: "|M9 4.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 4.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM9 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM9 16.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15 16.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z",
+    edit: "M4.500 19.500l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.500.500a2.100 2.100 0 0 1 0 3L9 18.500zM14 6.500l3.500 3.500",
+    tv: "M5.500 4.500h13A2.500 2.500 0 0 1 21 7v7.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 14.500V7a2.500 2.500 0 0 1 2.500-2.500zM8.500 20.500h7",
+    erase: "M8.500 5.500H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8.500L3 12zM11.500 9.500l5 5M16.500 9.500l-5 5",
+    down: "M6 9.500l6 6 6-6",
+    snow: "M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2",
+    party: "M4 20l4.500-11 6.500 6.500zM14 4v2M19 5l-1.500 1.500M20 10h-2M15 9.500c.500-1.500 1.500-2 3-2",
+    sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400",
+    moon: "|M20.300 14.300c.300-.100.600.200.500.500A9.300 9.300 0 1 1 9.200 3.200c.300-.100.600.200.500.500a8.600 8.600 0 0 0 10.600 10.600z"
+  };
+  function button(label2, glyph, look2, onClick) {
+    const node = el("button", `mg-button mg-${look2}`);
+    node.type = "button";
+    if (glyph) node.append(glyph);
+    if (look2 === "round") {
+      node.setAttribute("aria-label", label2);
+      node.dataset.mgTip = label2;
+    } else node.append(el("span", "", label2));
+    if (onClick) node.addEventListener("click", onClick);
+    return node;
+  }
+  function picture(url, className, alt = "") {
+    const img = el("img", className);
+    img.alt = alt;
+    img.decoding = "async";
+    img.draggable = false;
+    img.addEventListener("error", () => img.remove());
+    if (url) img.src = url;
+    return img;
+  }
+  var small = (url) => url?.replace("/background/medium/", "/background/small/") ?? null;
+  function logo(t, tag, className) {
+    const node = el(tag, className, t.name);
+    const img = picture(logoOf(t), "", t.name);
+    img.addEventListener("load", () => node.replaceChildren(img), { once: true });
+    return node;
+  }
+  function artwork(t, className, size) {
+    const node = el("div", className);
+    const url = artOf(t);
+    node.append(picture(small(url), "mg-art"));
+    if (size === "full" && small(url) !== url) {
+      const full = picture(url, "mg-art mg-late");
+      full.addEventListener("load", () => full.dataset.here = "", { once: true });
+      node.append(full);
+    }
+    return node;
+  }
+  function listButton(t) {
+    let saved2 = Boolean(t.inLibrary);
+    const node = button("My List", null, "plain", () => {
+      saved2 = !saved2;
+      show();
+      setInLibrary(t, saved2).catch((error) => {
+        saved2 = !saved2;
+        show();
+        StremioEnhancedAPI.logger.warn(`Library change failed: ${error}`);
+      });
+    });
+    const show = () => {
+      node.querySelector("svg")?.remove();
+      node.prepend(icon(saved2 ? GLYPHS.check : GLYPHS.plus));
+      node.setAttribute("aria-pressed", String(saved2));
+    };
+    show();
+    return node;
+  }
+  function titleActions(t, second, leave = () => {
+  }) {
+    const go4 = (hash) => () => {
+      leave();
+      location.hash = hash;
+    };
+    const row = el("div", "mg-actions");
+    row.append(button("Play", icon(GLYPHS.play, true), "primary", go4(playOf(t))));
+    if (second === "list") row.append(listButton(t));
+    row.append(button("Details", icon(GLYPHS.info), "plain", go4(detailsOf(t))));
+    return row;
+  }
+
+  // src/plugins/glass-layout/menu.ts
+  var EDGE = 12;
+  var GROWN_BACK_MS = 1200;
+  var FADED_MS = 200;
+  var closeOpen = null;
+  var closeMenu = (instant = false) => closeOpen?.(instant);
+  function openMenu(trigger, items, heading) {
+    closeMenu(true);
+    const choice = items.some((i) => i.checked !== void 0);
+    const menu = el("div", `mg-menu${choice ? " mg-choice" : ""}`);
+    const face2 = el("div", "mg-menu-face");
+    face2.setAttribute("role", choice ? "listbox" : "menu");
+    face2.setAttribute("aria-label", heading ?? trigger.getAttribute("aria-label") ?? "Menu");
+    if (heading) face2.append(el("div", "mg-menu-heading", heading));
+    const rows2 = items.map((item) => {
+      const row = el("button", "mg-menu-item");
+      row.type = "button";
+      row.setAttribute("role", choice ? "option" : "menuitem");
+      if (choice) row.setAttribute("aria-selected", String(Boolean(item.checked)));
+      const mark2 = el("span", "mg-menu-mark");
+      const glyph = choice ? item.checked ? "M5 12.5l4.500 4.500L19 7.500" : null : item.glyph;
+      if (glyph) mark2.append(icon(glyph));
+      row.append(mark2, el("span", "", item.label));
+      row.addEventListener("click", () => {
+        close3();
+        item.run();
+      });
+      return row;
+    });
+    face2.append(...rows2);
+    const clip = el("div", "mg-menu-clip");
+    clip.append(face2);
+    menu.append(clip);
+    document.body.append(menu);
+    const from = trigger.getBoundingClientRect();
+    const size = { width: Math.max(menu.offsetWidth, from.width), height: menu.offsetHeight };
+    const current2 = rows2.find((_, i) => items[i].checked);
+    const wanted2 = current2 ? from.top + from.height / 2 - current2.offsetTop - current2.offsetHeight / 2 : from.top;
+    const left = Math.min(Math.max(from.right - size.width, EDGE), innerWidth - size.width - EDGE);
+    const top = Math.max(EDGE, Math.min(wanted2, innerHeight - size.height - EDGE));
+    menu.style.width = `${size.width}px`;
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.dataset.from = [from.left - Math.round(left), from.top - Math.round(top), from.width, from.height].join(" ");
+    menu.dataset.side = current2 ? "center" : "bottom";
+    trigger.dataset.mgOpen = "";
+    trigger.setAttribute("aria-expanded", "true");
+    const key2 = (event) => {
+      const at = rows2.indexOf(document.activeElement);
+      if (event.key === "Escape" || event.key === "Tab") close3();
+      else if (event.key === "ArrowDown") rows2[(at + 1) % rows2.length]?.focus();
+      else if (event.key === "ArrowUp") rows2[(at + rows2.length - 1) % rows2.length]?.focus();
+      else if (event.key === "Home") rows2[0]?.focus();
+      else if (event.key === "End") rows2.at(-1)?.focus();
+      else return event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const outside2 = (event) => {
+      if (event.target instanceof Node && menu.contains(event.target)) return;
+      close3();
+      const swallow = (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true), 400);
+    };
+    const leave = () => close3(true);
+    window.addEventListener("keydown", key2, true);
+    window.addEventListener("pointerdown", outside2, true);
+    window.addEventListener("resize", leave);
+    const close3 = (instant = false) => {
+      closeOpen = null;
+      window.removeEventListener("keydown", key2, true);
+      window.removeEventListener("pointerdown", outside2, true);
+      window.removeEventListener("resize", leave);
+      trigger.setAttribute("aria-expanded", "false");
+      if (trigger.isConnected && menu.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+      let timer = 0;
+      const gone = () => {
+        clearTimeout(timer);
+        delete trigger.dataset.mgOpen;
+        menu.remove();
+      };
+      if (instant) return gone();
+      menu.dataset.closing = "";
+      menu.addEventListener("mg-closed", gone, { once: true });
+      timer = window.setTimeout(gone, "mgLive" in document.documentElement.dataset ? GROWN_BACK_MS : FADED_MS);
+    };
+    closeOpen = close3;
+    (current2 ?? rows2[0])?.focus({ preventScroll: true });
+  }
+  function select(name, options, value, changed) {
+    const node = el("button", "mg-button mg-select");
+    node.type = "button";
+    node.setAttribute("aria-haspopup", "listbox");
+    let chosen2 = value;
+    const text = el("span", "");
+    const show = () => {
+      const label2 = options.find((o) => o.value === chosen2)?.label ?? "";
+      text.textContent = label2;
+      node.setAttribute("aria-label", `${name}: ${label2}`);
+    };
+    node.append(text, icon("M8 10l4-4 4 4M8 14l4 4 4-4"));
+    node.addEventListener(
+      "click",
+      () => openMenu(
+        node,
+        options.map((o) => ({
+          label: o.label,
+          checked: o.value === chosen2,
+          run() {
+            chosen2 = o.value;
+            show();
+            changed(o.value);
+          }
+        })),
+        name
+      )
+    );
+    show();
+    return node;
+  }
+
+  // src/plugins/glass-layout/preferences.ts
+  var define = (preference2) => preference2;
+  var PREFERENCES = [
+    define({
+      key: "appearance",
+      group: "Appearance",
+      label: "Mode",
+      description: "Light, dark, or whatever the system uses.",
+      initial: "dark",
+      options: [
+        { value: "dark", label: "Dark" },
+        { value: "light", label: "Light" },
+        { value: "auto", label: "Match the system" }
+      ]
+    }),
+    define({
+      key: "barPosition",
+      group: "Appearance",
+      label: "Bar position",
+      description: "Names along the top, or icons at the bottom or down the side.",
+      initial: "top",
+      options: [
+        { value: "top", label: "Top" },
+        { value: "bottom", label: "Bottom" },
+        { value: "side", label: "Side" }
+      ]
+    }),
+    define({ key: "ambient", group: "Appearance", label: "Ambient light", description: "The featured title's colours light the page around it.", initial: true }),
+    define({ key: "rotateFeatured", group: "Appearance", label: "Rotate featured titles", description: "The featured card moves on to the next title by itself.", initial: true }),
+    define({
+      key: "titleView",
+      group: "Titles",
+      label: "Open titles as",
+      description: "A sheet over the page, or a page that fills the window.",
+      initial: "sheet",
+      options: [
+        { value: "sheet", label: "Sheet" },
+        { value: "full", label: "Full screen" }
+      ]
+    }),
+    define({ key: "trailers", group: "Titles", label: "Play trailers", description: "When a title opens, its trailer plays without sound in place of the artwork. Trailerio finds it.", initial: true }),
+    define({ key: "hoverDetails", group: "Titles", label: "Details on hover", description: "Rest the pointer on a card to see what the title is about.", initial: true }),
+    define({ key: "people", group: "Titles", label: "Cast and ratings", description: "Photos and lives of the cast, and more ratings. They come from Wikidata, Wikipedia and TVmaze, which are sent the title's IMDb number or the person's name.", initial: true }),
+    define({ key: "quickLook", group: "Titles", label: "Quick Look", description: "Hold a card, or press Space on it, to preview the title.", initial: true }),
+    define({
+      key: "skipIntro",
+      group: "Player",
+      label: "Intros and recaps",
+      description: "Marks them on the player's bar, and skips them. The times come from introdb.app.",
+      initial: "button",
+      options: [
+        { value: "button", label: "Show a skip button" },
+        { value: "auto", label: "Skip automatically" },
+        { value: "off", label: "Off" }
+      ]
+    }),
+    define({ key: "pauseScreen", group: "Player", label: "Pause screen", description: "Pausing brings up the title's artwork and what is left of it.", initial: true }),
+    define({ key: "playerWidgets", group: "Player widgets", label: "Widgets in the player", description: "Small glass tiles over the film. Off, the player shows only its controls.", initial: false }),
+    define({ key: "widgetsPlaying", group: "Player widgets", label: "Widgets while playing", description: "They come up with the controls. Off, they wait until you pause.", initial: true }),
+    define({ key: "widgetClock", group: "Player widgets", label: "Clock widget", description: "The day and the time.", initial: true }),
+    define({ key: "widgetEnds", group: "Player widgets", label: "Time left widget", description: "When what you are watching ends.", initial: true }),
+    define({ key: "widgetNext", group: "Player widgets", label: "Up next widget", description: "The next episode, or a film's rating.", initial: true }),
+    define({ key: "widgetSleep", group: "Player widgets", label: "Sleep timer widget", description: "Pauses after a while, or at the end.", initial: true }),
+    define({ key: "widgetWeather", group: "Player widgets", label: "Weather widget", description: "For the city you type in it. The city's name goes to open-meteo.com.", initial: false })
+  ];
+  var values = Object.fromEntries(PREFERENCES.map((p) => [p.key, p.initial]));
+  var listeners2 = /* @__PURE__ */ new Set();
+  var preference = (key2) => values[key2];
+  var onPreference = (changed) => void listeners2.add(changed);
+  function accept(key2, value) {
+    const p = PREFERENCES.find((one) => one.key === key2);
+    const known = p?.options ? p.options.some((o) => o.value === value) : typeof value === "boolean";
+    if (!known || values[key2] === value) return;
+    values[key2] = value;
+    listeners2.forEach((changed) => changed(key2));
+  }
+  function setPreference(key2, value) {
+    accept(key2, value);
+    void StremioEnhancedAPI.saveSetting(key2, value);
+  }
+  function turnPreference(p) {
+    const at = p.options?.findIndex((o) => o.value === values[p.key]) ?? -1;
+    setPreference(p.key, p.options ? p.options[(at + 1) % p.options.length].value : !values[p.key]);
+  }
+  async function loadPreferences() {
+    await StremioEnhancedAPI.registerSettings(
+      PREFERENCES.map((p) => ({
+        key: p.key,
+        type: p.options ? "select" : "toggle",
+        label: p.label,
+        description: p.description,
+        defaultValue: p.initial,
+        options: p.options
+      }))
+    );
+    const saved2 = await Promise.all(PREFERENCES.map((p) => StremioEnhancedAPI.getSetting(p.key)));
+    PREFERENCES.forEach((p, i) => accept(p.key, saved2[i]));
+    StremioEnhancedAPI.onSettingsSaved((changed) => {
+      for (const [key2, value] of Object.entries(changed ?? {})) accept(key2, value);
+    });
+  }
+
+  // src/plugins/glass-layout/switch.ts
+  function toggle(name, on2, changed) {
+    const node = el("div", `mg-switch toggle-container-mgown${on2 ? " checked" : ""}`);
+    node.setAttribute("role", "switch");
+    node.setAttribute("aria-label", name);
+    node.setAttribute("aria-checked", String(on2));
+    node.tabIndex = 0;
+    node.append(el("div", "toggle-mgown"));
+    const flip = () => {
+      on2 = !on2;
+      node.classList.toggle("checked", on2);
+      node.setAttribute("aria-checked", String(on2));
+      changed(on2);
+    };
+    node.addEventListener("click", flip);
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      flip();
+    });
+    return node;
+  }
+
+  // src/plugins/glass-layout/home-layout.ts
+  var SAVED = "mg-home";
+  var DRAG = 6;
+  var NEAR = 140;
+  var EDGE2 = 96;
+  var PACE = 900;
+  var BAR = 80;
+  var NAME_LENGTH = 40;
+  function read() {
+    const strings = (value) => Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    try {
+      const saved2 = JSON.parse(localStorage.getItem(SAVED) ?? "{}") ?? {};
+      const names = Object.entries(saved2.names ?? {}).filter(([, name]) => typeof name === "string" && name);
+      return { order: strings(saved2.order), hidden: strings(saved2.hidden), names: Object.fromEntries(names) };
+    } catch {
+      return { order: [], hidden: [], names: {} };
+    }
+  }
+  function sorted(rows2, order) {
+    const byKey = new Map(rows2.map((row) => [row.key, row]));
+    const keys = order.filter((key2) => byKey.has(key2));
+    rows2.forEach(({ key: key2 }, i) => {
+      if (!keys.includes(key2)) keys.splice(i === 0 ? 0 : keys.indexOf(rows2[i - 1].key) + 1, 0, key2);
+    });
+    return keys.map((key2) => byKey.get(key2));
+  }
+  var begin = null;
+  var wanted = false;
+  function editHome() {
+    if (begin && document.documentElement.dataset.mgRoute === "board") return begin();
+    wanted = true;
+    location.hash = "#/";
+    setTimeout(() => wanted && begin?.());
+  }
+  function createHomeLayout(list) {
+    let saved2 = read();
+    let rows2 = [];
+    let after = [];
+    let editing = false;
+    let dragging = false;
+    const drawn = /* @__PURE__ */ new Map();
+    const keep = () => localStorage.setItem(SAVED, JSON.stringify(saved2));
+    const nameOf = (row) => saved2.names[row.key] || row.name;
+    const shown = () => sorted(rows2, saved2.order).filter((row) => editing || !row.empty && !saved2.hidden.includes(row.key));
+    const nodes = () => shown().map((row) => drawn.get(row.key).node);
+    const scroller = () => list.closest(byClass("board-content"));
+    const spoken = el("p", "mg-spoken");
+    spoken.setAttribute("role", "status");
+    const say = (key2) => {
+      const now = shown();
+      const at = now.findIndex((row) => row.key === key2);
+      if (now[at]) spoken.textContent = `${nameOf(now[at])}, ${at + 1} of ${now.length}`;
+    };
+    const dress = (row, node) => {
+      const head = node.querySelector(".mg-row-head");
+      const hidden = saved2.hidden.includes(row.key);
+      const name = node.querySelector(".mg-row-name");
+      if (name) name.textContent = nameOf(row);
+      head.querySelector(".mg-row-grip")?.setAttribute("aria-label", `Move ${nameOf(row)}`);
+      node.toggleAttribute("data-hidden", editing && hidden);
+      const cards = node.querySelector(".mg-row-cards");
+      if (cards) cards.inert = editing;
+      const tools = head.querySelector(".mg-row-tools");
+      if (!editing) return tools?.remove();
+      if (tools) return;
+      const fresh = el("div", "mg-row-tools");
+      const field = el("input", "mg-row-field");
+      field.value = nameOf(row);
+      field.placeholder = row.name;
+      field.maxLength = NAME_LENGTH;
+      field.setAttribute("aria-label", `Name of the row ${row.name}`);
+      field.addEventListener("input", () => {
+        const typed = field.value.trim();
+        if (typed && typed !== row.name) saved2.names[row.key] = typed;
+        else delete saved2.names[row.key];
+        keep();
+        dress(row, node);
+      });
+      field.addEventListener("blur", () => field.value = nameOf(row));
+      for (const type of ["keydown", "keyup", "keypress"]) {
+        field.addEventListener(type, (event) => {
+          event.stopPropagation();
+          if (type === "keydown" && event.key === "Enter") field.blur();
+        });
+      }
+      fresh.append(
+        field,
+        toggle(`Show ${row.name}`, !hidden, (on2) => {
+          saved2.hidden = saved2.hidden.filter((key2) => key2 !== row.key);
+          if (!on2) saved2.hidden.push(row.key);
+          keep();
+          dress(row, node);
+        })
+      );
+      head.append(fresh);
+    };
+    const make = (row) => {
+      const node = row.build();
+      const head = node.querySelector(".mg-row-head");
+      const grip = el("button", "mg-row-grip");
+      grip.type = "button";
+      grip.append(icon(GLYPHS.grip));
+      grip.addEventListener("click", () => start(grip));
+      grip.addEventListener("keydown", (event) => {
+        const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+        if (!by) return;
+        event.preventDefault();
+        event.stopPropagation();
+        start(grip);
+        step(row.key, by);
+        grip.focus({ preventScroll: true });
+        node.scrollIntoView({ block: "nearest" });
+      });
+      head.prepend(grip);
+      head.addEventListener("pointerdown", (event) => {
+        const target = event.target;
+        if (event.button !== 0 || target.closest("input, [role='switch']") || !editing && !target.closest(".mg-row-grip")) return;
+        lift(row.key, node, grip, event);
+      });
+      return node;
+    };
+    const draw = () => {
+      if (dragging) return;
+      const now = shown();
+      for (const row of now) {
+        const old = drawn.get(row.key);
+        if (old?.sign !== row.sign) {
+          const node = make(row);
+          old?.node.replaceWith(node);
+          drawn.set(row.key, { node, sign: row.sign });
+        }
+        dress(row, drawn.get(row.key).node);
+      }
+      const want = [...now.map((row) => drawn.get(row.key).node), ...editing ? [] : [...after, edit], spoken];
+      for (const node of [...list.children]) if (!want.includes(node)) node.remove();
+      want.forEach((node, i) => {
+        if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null);
+      });
+    };
+    const glide2 = (change) => {
+      const before = new Map(nodes().map((node) => [node, node.getBoundingClientRect().top]));
+      change();
+      draw();
+      const all = nodes();
+      for (const node of all) {
+        node.dataset.still = "";
+        node.style.removeProperty("--mg-shift");
+      }
+      const by = all.map((node) => (before.get(node) ?? node.getBoundingClientRect().top) - node.getBoundingClientRect().top);
+      all.forEach((node, i) => node.style.setProperty("--mg-shift", `${by[i]}px`));
+      void list.offsetHeight;
+      for (const node of all) {
+        delete node.dataset.still;
+        node.style.removeProperty("--mg-shift");
+      }
+    };
+    const reorder = (key2, to) => {
+      const keys = shown().map((row) => row.key).filter((one) => one !== key2);
+      keys.splice(to, 0, key2);
+      saved2.order = keys;
+      keep();
+    };
+    const step = (key2, by) => {
+      const at = shown().findIndex((row) => row.key === key2);
+      const to = Math.min(Math.max(at + by, 0), rows2.length - 1);
+      if (to !== at) glide2(() => reorder(key2, to));
+      say(key2);
+    };
+    const lift = (key2, row, grip, down) => {
+      let y = down.clientY;
+      let frame = 0;
+      let to = 0;
+      let follow = () => {
+      };
+      const begun = () => {
+        start(grip);
+        const board = scroller();
+        const all = nodes();
+        const from = all.indexOf(row);
+        const scrolled = board?.scrollTop ?? 0;
+        const startY = down.clientY;
+        const middles = all.map((node) => node.offsetTop + node.offsetHeight / 2);
+        const room = all.length > 1 ? Math.abs(all[from ? from - 1 : 1].offsetTop - row.offsetTop) : 0;
+        to = from;
+        dragging = true;
+        row.dataset.dragging = "";
+        let top = scrolled;
+        let last = performance.now();
+        follow = () => {
+          const now = performance.now();
+          const near = (gap) => Math.min(Math.max(1 - gap / EDGE2, 0), 1);
+          const pull = y > startY ? near(innerHeight - y) : -near(y - BAR);
+          if (board && pull) {
+            const end = board.scrollHeight - board.clientHeight;
+            top = Math.min(Math.max(top + pull * PACE * Math.min(now - last, 50) / 1e3, 0), end);
+            board.scrollTop = top;
+          }
+          last = now;
+          const by = y - startY + top - scrolled;
+          const middle2 = middles[from] + by;
+          to = middles.filter((m, i) => i !== from && m < middle2).length;
+          row.style.setProperty("--mg-shift", `${by}px`);
+          all.forEach((node, i) => {
+            if (i === from) return;
+            const away = i > from && i <= to ? -room : i < from && i >= to ? room : 0;
+            node.style.setProperty("--mg-shift", `${away}px`);
+          });
+          frame = requestAnimationFrame(follow);
+        };
+        frame = requestAnimationFrame(follow);
+      };
+      const move2 = (event) => {
+        y = event.clientY;
+        if (!dragging && Math.abs(y - down.clientY) >= DRAG) begun();
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move2);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        if (!dragging) return;
+        cancelAnimationFrame(frame);
+        dragging = false;
+        delete row.dataset.dragging;
+        glide2(() => reorder(key2, to));
+        say(key2);
+      };
+      down.preventDefault();
+      grip.focus({ preventScroll: true });
+      window.addEventListener("pointermove", move2);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    const tray = el("div", "mg-tray mg-home-tray");
+    tray.dataset.mgGlass = "panel";
+    const face2 = el("div", "mg-tray-face");
+    face2.append(
+      el("span", "", "Drag rows into place, or type a new name"),
+      button("Reset", null, "plain", () => {
+        glide2(() => {
+          saved2 = { order: [], hidden: [], names: {} };
+          localStorage.removeItem(SAVED);
+          for (const { node } of drawn.values()) node.querySelector(".mg-row-tools")?.remove();
+        });
+      }),
+      button("Done", null, "primary", () => finish())
+    );
+    tray.append(face2);
+    const escape = (event) => {
+      if (event.key !== "Escape" || document.querySelector(".mg-menu, .mg-palette, .mg-intro")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish();
+    };
+    const left = () => finish();
+    const start = (anchor) => {
+      wanted = false;
+      if (editing) return;
+      const top = anchor?.getBoundingClientRect().top;
+      editing = true;
+      list.dataset.editing = "";
+      draw();
+      document.body.append(tray);
+      window.addEventListener("keydown", escape, true);
+      window.addEventListener("hashchange", left);
+      const board = scroller();
+      if (!board) return;
+      if (anchor && top !== void 0) board.scrollTop += anchor.getBoundingClientRect().top - top;
+      else board.scrollTop += list.getBoundingClientRect().top - NEAR;
+    };
+    const finish = () => {
+      if (!editing) return;
+      editing = false;
+      delete list.dataset.editing;
+      tray.remove();
+      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("hashchange", left);
+      draw();
+    };
+    const edit = button("Edit Home", icon(GLYPHS.edit), "plain", () => start());
+    edit.classList.add("mg-home-edit");
+    const open4 = () => start();
+    begin = open4;
+    return {
+      show(next, loading) {
+        rows2 = next;
+        after = loading;
+        draw();
+        if (wanted && rows2.length) start();
+      },
+      stop() {
+        finish();
+        if (begin === open4) begin = null;
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/route.ts
+  var TABS = [
+    { id: "home", label: "Home", hash: "#/" },
+    { id: "movies", label: "Movies", hash: "#/?tab=movies" },
+    { id: "shows", label: "Shows", hash: "#/?tab=shows" },
+    { id: "anime", label: "Anime", hash: "#/?tab=anime" }
+  ];
+  var routeOf = (hash = location.hash) => hash.replace(/^#\/?/, "").split(/[/?]/)[0] || "board";
+  var isSheet = (route) => route === "detail" || route === "settings";
+  function tabOf(hash = location.hash) {
+    if (routeOf(hash) !== "board") return null;
+    const id = new URLSearchParams(hash.split("?")[1]).get("tab");
+    return TABS.find((t) => t.id === id)?.id ?? "home";
+  }
+  var page = "#/";
+  var pageBehind = () => page;
+  function followRoute(changed) {
+    const update = () => {
+      const route = routeOf();
+      document.documentElement.dataset.mgRoute = route;
+      if (!isSheet(route) && route !== "player") page = location.hash || "#/";
+      changed();
+    };
+    window.addEventListener("hashchange", update);
+    update();
+    return () => {
+      window.removeEventListener("hashchange", update);
+      delete document.documentElement.dataset.mgRoute;
+    };
+  }
+  function markSheets() {
+    const mark2 = (kind) => (el2) => {
+      const container = el2.closest(".route-container");
+      if (!container) return;
+      container.dataset.mgKind = kind;
+      return () => {
+        delete container.dataset.mgKind;
+      };
+    };
+    const stops = [watch(`.route-content > ${byClass("details")}`, mark2("detail")), watch(`.route-content > ${byClass("settings-container")}`, mark2("settings"))];
+    return () => stops.forEach((stop) => stop());
+  }
+
+  // src/plugins/glass-layout/tv.ts
+  var root = document.documentElement;
+  var host2 = window;
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  var GLIDE_MS = 260;
+  var INVOKE = 6;
+  var FOCUSABLE = 'a[href], button:not(:disabled), input, textarea, [role="switch"], [role="radio"], [role="option"], [tabindex]:not([tabindex="-1"])';
+  var SKIPPED = '.mg-name, .mg-dot, .mg-row-grip, .mg-row-title *, .mg-home-edit, .mg-sheet-close, [inert] *, [aria-hidden="true"] *';
+  var OWN_KEYS = ".mg-menu:not([data-closing]), .mg-palette-backdrop:not([data-closing]), .mg-intro, .mg-categories:not([data-closing]), .mg-peek-veil, .mg-rows[data-editing]";
+  var WAYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+  var on = false;
+  var listeners3 = /* @__PURE__ */ new Set();
+  var isTv = () => on;
+  var onTv = (changed) => void listeners3.add(changed);
+  function fullScreen(full) {
+    const bridge = host2.chrome?.webview ?? host2.ipc;
+    if (bridge) bridge.postMessage(JSON.stringify({ id: 0, type: INVOKE, args: ["win-set-visibility", { fullscreen: full }] }));
+    else if (full) root.requestFullscreen?.().catch(() => {
+    });
+    else if (document.fullscreenElement) void document.exitFullscreen();
+  }
+  function setTv(next) {
+    if (next === on) return;
+    on = next;
+    root.toggleAttribute("data-mg-tv", on);
+    fullScreen(on);
+    listeners3.forEach((changed) => changed());
+    if (on) {
+      window.addEventListener("keydown", key, true);
+      document.addEventListener("focusin", mark);
+      setTimeout(() => on && focusOn(spots(page2())[0]), 80);
+    } else {
+      window.removeEventListener("keydown", key, true);
+      document.removeEventListener("focusin", mark);
+      delete root.dataset.mgTvAt;
+    }
+  }
+  function mark() {
+    const at = document.activeElement;
+    root.dataset.mgTvAt = at?.closest(".mg-bar") ? "bar" : at?.closest(".mg-hero") ? "hero" : "rows";
+  }
+  var bar = () => document.querySelector(".mg-bar");
+  var isShown = (node) => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden";
+  function page2() {
+    const dialogs = [...document.querySelectorAll(`.modals-container > *, ${byClass("modal-dialog-container")}`)].filter(isShown);
+    const sheet = document.querySelector(".mg-sheet-veil:not([data-closing]) .mg-sheet");
+    const search = document.querySelector(".mg-tv-search");
+    const pages = [...document.querySelectorAll(".route-container")].filter(isShown);
+    return dialogs.at(-1) ?? sheet ?? (search && isShown(search) ? search : null) ?? pages.at(-1) ?? document.body;
+  }
+  var spots = (within) => [...within?.querySelectorAll(FOCUSABLE) ?? []].filter((node) => !node.matches(SKIPPED) && isShown(node));
+  var middle = (box) => box.left + box.width / 2;
+  function across(from, nodes, sign) {
+    const centre = from.top + from.height / 2;
+    const ahead = nodes.map((node) => ({ node, box: node.getBoundingClientRect() })).filter(({ box }) => (box.top + box.height / 2 - centre) * sign > Math.min(from.height, box.height) / 2).map((one) => ({ ...one, gap: sign > 0 ? one.box.top - from.bottom : from.top - one.box.bottom }));
+    if (!ahead.length) return void 0;
+    const first = ahead.reduce((best, one) => one.gap < best.gap ? one : best);
+    const line2 = ahead.filter(({ gap }) => gap <= first.gap + first.box.height / 2);
+    const inSight = line2.filter(({ box }) => middle(box) > 0 && middle(box) < innerWidth);
+    const off = (box) => Math.abs(middle(box) - middle(from));
+    return (inSight.length ? inSight : line2).reduce((best, one) => off(one.box) < off(best.box) ? one : best).node;
+  }
+  function along(from, nodes, sign) {
+    const ahead = nodes.map((node) => ({ node, box: node.getBoundingClientRect() })).filter(({ box }) => {
+      const shared = Math.min(box.bottom, from.bottom) - Math.max(box.top, from.top);
+      return shared > Math.min(box.height, from.height) * 0.4 && (middle(box) - middle(from)) * sign > 1;
+    });
+    return ahead.length ? ahead.reduce((best, one) => Math.abs(middle(one.box) - middle(from)) < Math.abs(middle(best.box) - middle(from)) ? one : best).node : void 0;
+  }
+  var gliding = /* @__PURE__ */ new WeakMap();
+  function glide(node, axis, goal) {
+    const frames = gliding.get(node) ?? {};
+    gliding.set(node, frames);
+    cancelAnimationFrame(frames[axis] ?? 0);
+    const most = axis === "scrollTop" ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+    const to = Math.min(Math.max(goal, 0), most);
+    const from = node[axis];
+    if (calm.matches) return void (node[axis] = to);
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, Math.max(0, now - start) / GLIDE_MS);
+      node[axis] = from + (to - from) * (1 - (1 - t) ** 3);
+      if (t < 1) frames[axis] = requestAnimationFrame(step);
+    };
+    frames[axis] = requestAnimationFrame(step);
+  }
+  function scrollerOf(node) {
+    for (let at = node.parentElement; at; at = at.parentElement) {
+      if (at.scrollHeight > at.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+    }
+    return null;
+  }
+  function bring(node) {
+    if (node.closest(".mg-bar")) return;
+    const cards = node.closest(".mg-row-cards");
+    if (cards) {
+      const box2 = node.getBoundingClientRect();
+      const row = cards.getBoundingClientRect();
+      const gutter = parseFloat(getComputedStyle(cards).paddingLeft);
+      const over = box2.right - (row.right - gutter);
+      const under = box2.left - (row.left + gutter);
+      if (under < 0) glide(cards, "scrollLeft", cards.scrollLeft + under);
+      else if (over > 0) glide(cards, "scrollLeft", cards.scrollLeft + over);
+    }
+    const board = scrollerOf(cards ?? node);
+    if (!board) return;
+    if (node.closest(".mg-hero, .mg-tv-keys")) return glide(board, "scrollTop", 0);
+    const box = (node.closest(".mg-row") ?? node).getBoundingClientRect();
+    const view = board.getBoundingClientRect();
+    glide(board, "scrollTop", board.scrollTop + box.top + box.height / 2 - (view.top + view.height / 2));
+  }
+  function focusOn(node) {
+    if (!node) return;
+    node.focus({ preventScroll: true });
+    bring(node);
+    if (node.matches(".mg-tab:not(.selected)")) node.click();
+  }
+  function move(way) {
+    const front = page2();
+    const inFront = spots(front);
+    const strip = front.closest(".mg-sheet, .modals-container") ? [] : spots(bar());
+    const at = document.activeElement;
+    const inBar = Boolean(at && strip.includes(at));
+    if (!at || !(inBar || inFront.includes(at))) return focusOn(inFront[0] ?? strip[0]);
+    const from = at.getBoundingClientRect();
+    if (way === "left" || way === "right") return focusOn(along(from, inBar ? strip : inFront, way === "right" ? 1 : -1));
+    if (inBar) return way === "down" ? focusOn(inFront[0]) : void 0;
+    const next = across(from, inFront, way === "down" ? 1 : -1);
+    if (next || way === "down") return focusOn(next);
+    focusOn(strip.find((node) => node.matches("input")) ?? strip.find((node) => node.matches(".mg-tab.selected")) ?? strip[0]);
+  }
+  function key(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector(OWN_KEYS)) return;
+    const route = routeOf();
+    const take = () => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    if (event.key === "Escape") {
+      if (route === "detail" || route === "settings" || document.querySelector(".mg-tv-search")) return;
+      if (route === "player" && document.querySelector(`${byClass("player-container")} ${byClass("menu-layer")}`)) return;
+      take();
+      if (route !== "board") history.back();
+      return;
+    }
+    const way = WAYS[event.key];
+    if (!way || route === "player" || route === "intro") return;
+    const field = event.target;
+    if (field instanceof HTMLInputElement && field.type !== "checkbox" && (way === "left" || way === "right")) {
+      const edge = way === "left" ? 0 : field.value.length;
+      if (field.selectionStart !== edge || field.selectionEnd !== edge) return;
+    }
+    take();
+    move(way);
+  }
+
+  // src/plugins/glass-layout/bar.ts
+  var SCROLLED_PX = 16;
+  var COMMAND = /Mac/.test(navigator.platform) ? "\u2318" : "Ctrl ";
+  var TIP_SIDE = { top: "below", bottom: "above", side: "right" };
+  var bar2 = null;
+  var selected = "";
+  var go = (hash) => () => {
+    location.hash = hash;
+  };
+  function updateBar() {
+    const route = document.documentElement.dataset.mgRoute;
+    if (route !== "detail" && route !== "settings") selected = tabOf() ?? (route === "library" ? route : "");
+    bar2?.querySelectorAll(".mg-tab").forEach((tab) => {
+      const on2 = tab.dataset.tab === selected;
+      tab.classList.toggle("selected", on2);
+      if (on2) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+  }
+  async function accountItems() {
+    const inside = await signedIn().catch(() => false);
+    return [
+      { label: "Library", glyph: GLYPHS.library, run: go("#/library") },
+      { label: "Discover", glyph: GLYPHS.discover, run: go("#/discover") },
+      { label: "Calendar", glyph: GLYPHS.calendar, run: go("#/calendar") },
+      { label: "Add-ons", glyph: GLYPHS.addons, run: go("#/addons") },
+      {
+        label: isLight() ? "Dark mode" : "Light mode",
+        glyph: isLight() ? GLYPHS.moon : GLYPHS.sun,
+        run: () => setPreference("appearance", isLight() ? "dark" : "light")
+      },
+      { label: isTv() ? "Leave TV Mode" : "TV Mode", glyph: GLYPHS.tv, run: () => setTv(!isTv()) },
+      // Dragging is for the mouse.
+      ...isTv() ? [] : [{ label: "Edit Home", glyph: GLYPHS.edit, run: editHome }],
+      { label: "Settings", glyph: GLYPHS.settings, run: go("#/settings") },
+      inside ? { label: "Log out", glyph: GLYPHS.out, run: () => void dispatch("Ctx", { action: "Logout" }) } : { label: "Log in", glyph: GLYPHS.account, run: go("#/intro") }
+    ];
+  }
+  function buildTv(search) {
+    const node = el("header", "mg-bar");
+    node.dataset.mgSide = TIP_SIDE.top;
+    const key2 = (name2, glyphs, className, run) => {
+      const one = el("button", `mg-tv-key ${className}`);
+      one.type = "button";
+      one.setAttribute("aria-label", name2);
+      one.append(...glyphs.map((glyph) => icon(glyph)));
+      one.addEventListener("click", run);
+      return one;
+    };
+    const account = key2("Account and more", [GLYPHS.account, GLYPHS.down], "mg-tv-account", async () => openMenu(account, await accountItems()));
+    account.setAttribute("aria-haspopup", "menu");
+    const tabs = el("nav", "mg-tv-tabs");
+    tabs.setAttribute("aria-label", "Main");
+    for (const { id, label: label2, hash } of [...TABS, { id: "library", label: "Library", hash: "#/library" }]) {
+      const tab = el("a", "mg-tab");
+      tab.href = hash;
+      tab.dataset.tab = id;
+      tab.append(el("span", "", label2));
+      tabs.append(tab);
+    }
+    const middle2 = el("div", "mg-tv-middle");
+    middle2.append(key2("Search", [GLYPHS.search], "mg-tv-find", search), tabs);
+    const name = wordmark();
+    name.tabIndex = -1;
+    node.append(account, middle2, name);
+    return node;
+  }
+  function wordmark() {
+    const name = el("a", "mg-name", "Refract");
+    name.href = "#/";
+    name.append(" ", el("small", "", "for Stremio"));
+    return name;
+  }
+  function build(search) {
+    if (isTv()) return buildTv(search);
+    const position = preference("barPosition");
+    const node = el("header", "mg-bar");
+    node.dataset.mgSide = TIP_SIDE[position];
+    const name = wordmark();
+    const tabs = el("nav", "mg-tabs");
+    tabs.setAttribute("aria-label", "Main");
+    TABS.forEach(({ id, label: label2, hash }, i) => {
+      const tab = el("a", "mg-tab");
+      tab.href = hash;
+      tab.dataset.tab = id;
+      if (position === "top") tab.append(el("span", "", label2));
+      else {
+        tab.append(icon(GLYPHS[id]));
+        tab.setAttribute("aria-label", label2);
+        tab.dataset.mgTip = label2;
+        tab.dataset.mgKeys = `${COMMAND}${i + 1}`;
+      }
+      tabs.append(tab);
+    });
+    const find = button("Search", icon(GLYPHS.search), "round", search);
+    find.dataset.mgKeys = `${COMMAND}K`;
+    const account = button("Account and more", icon(GLYPHS.account), "round", async () => openMenu(account, await accountItems()));
+    account.setAttribute("aria-haspopup", "menu");
+    const end = el("div", "mg-bar-end");
+    end.append(find, account);
+    node.append(name, tabs, end);
+    return node;
+  }
+  function mountBar(search) {
+    let rebuild = () => {
+    };
+    onPreference((key2) => key2 === "barPosition" && rebuild());
+    onTv(() => rebuild());
+    const keys = (event) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || document.documentElement.dataset.mgRoute === "player") return;
+      const tab = TABS[Number(event.key) - 1];
+      if (!tab || document.querySelector(".mg-intro")) return;
+      event.preventDefault();
+      location.hash = tab.hash;
+    };
+    window.addEventListener("keydown", keys);
+    const stop = watch(".routes-container", (routes) => {
+      const place = () => {
+        document.documentElement.dataset.mgBar = isTv() ? "top" : preference("barPosition");
+        const node = build(search);
+        bar2?.remove();
+        bar2 = node;
+        routes.prepend(node);
+        updateBar();
+      };
+      rebuild = place;
+      place();
+      const scroll = (event) => {
+        const target = event.target;
+        if (target instanceof HTMLElement && target.scrollHeight > target.clientHeight && target.clientHeight > innerHeight / 2) {
+          bar2?.toggleAttribute("data-over", target.scrollTop > SCROLLED_PX);
+        }
+      };
+      const move2 = () => bar2?.removeAttribute("data-over");
+      routes.addEventListener("scroll", scroll, { capture: true, passive: true });
+      window.addEventListener("hashchange", move2);
+      return () => {
+        routes.removeEventListener("scroll", scroll, true);
+        window.removeEventListener("hashchange", move2);
+        bar2?.remove();
+        bar2 = null;
+        rebuild = () => {
+        };
+      };
+    });
+    return () => {
+      window.removeEventListener("keydown", keys);
+      stop();
+    };
+  }
+
+  // src/plugins/glass-layout/controls.css
+  var controls_default = `/* The top bar, buttons, menus and Quick Look. Every value comes from the
    Refract design system (the --ds-* and --mg-* variables). */
 
 /* ---------- Top bar ---------- */
@@ -509,7 +1844,579 @@ html:not([data-mg-live]) .mg-menu[data-closing] {
     opacity: 0;
     transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
 }
-`;var As=160,Ps=130,Cs=["--ds-color-action-light-9","--ds-color-decor-switch-on","--ds-color-warning-light-9","--ds-color-decor-wash-cool","--ds-color-decor-wash-teal","--ds-color-white"],Fa=e=>getComputedStyle(document.documentElement).getPropertyValue(e).trim();function rr(e){let t=n("canvas","mg-effect");t.setAttribute("aria-hidden","true");let a=t.getContext("2d"),o=Math.min(devicePixelRatio||1,2),r=()=>{t.width=innerWidth*o,t.height=innerHeight*o};r(),window.addEventListener("resize",r),document.body.append(t);let s=0,i=0,d=()=>{cancelAnimationFrame(i),window.removeEventListener("resize",r),t.remove()},c=m=>{let p=s?Math.min((m-s)/1e3,.05):0;if(s=m,!a)return d();a.setTransform(o,0,0,o,0,0),a.clearRect(0,0,innerWidth,innerHeight),e(a,p,innerWidth,innerHeight)?i=requestAnimationFrame(c):d()};return i=requestAnimationFrame(c),{canvas:t,stop:d}}function aa(){let e=Cs.map(Fa),t=Array.from({length:As},(a,o)=>{let r=o%2===0,s=(r?-62:-118)+(Math.random()-.5)*44,i=innerHeight*(1.1+Math.random()*.95);return{x:r?-10:innerWidth+10,y:innerHeight*.92,vx:Math.cos(s*Math.PI/180)*i*.75,vy:Math.sin(s*Math.PI/180)*i,size:6+Math.random()*6,long:.45+Math.random()*.9,spin:Math.random()*6,turn:(Math.random()-.5)*11,colour:e[o%e.length]}});rr((a,o,r,s)=>{let i=0;for(let d of t){let c=Math.exp(-1.5*o);d.vx*=c,d.vy=d.vy*c+s*.85*o,d.x+=d.vx*o+Math.sin(d.spin)*14*o,d.y+=d.vy*o,d.spin+=d.turn*o,!(d.y>s+20&&d.vy>0)&&(i+=1,a.save(),a.translate(d.x,d.y),a.rotate(d.spin*.6),a.scale(1,Math.cos(d.spin)),a.fillStyle=d.colour,a.fillRect(-d.size/2,-d.size*d.long/2,d.size,d.size*d.long),a.restore())}return i>0})}var Ce=null,ja=()=>!!(Ce&&!Ce.ending);function oa(){if(Ce){Ce.ending=!Ce.ending;return}let e=Array.from({length:Ps},()=>({x:Math.random(),y:-Math.random()*1.1,depth:.35+Math.random()*.65,sway:Math.random()*6.3})),t=Fa("--ds-color-white"),a=Fa("--ds-color-action-light-7"),o=rr((r,s,i,d)=>{let c=document.documentElement.dataset.theme==="light";r.fillStyle=c?a:t;let m=0;for(let p of e){if(p.y+=(.05+.1*p.depth)*s,p.sway+=s*(.5+p.depth*.6),p.y>1.03){if(Ce?.ending)continue;p.y=-.03,p.x=Math.random()}Ce?.ending&&p.y<0&&(p.y=2),m+=1,r.globalAlpha=.35+p.depth*.55,r.beginPath(),r.arc((p.x+Math.sin(p.sway)*.012)*i,p.y*d,1.2+p.depth*2.6,0,6.3),r.fill()}return m?!0:(Ce=null,!1)});Ce=Object.assign(o,{ending:!1})}function nr(){Ce?.stop(),Ce=null}var sa=/^tt\d+$/,Hs=24,$s=40;async function Tt(e,t="application/json"){let a=await fetch(e,{credentials:"omit",referrerPolicy:"no-referrer",headers:{Accept:t}});if(!a.ok)throw new Error(`${new URL(e).host} answered ${a.status}`);return a.json()}async function ra(e){let t=`https://query.wikidata.org/sparql?query=${encodeURIComponent(e)}`;return(await Tt(t,"application/sparql-results+json")).results.bindings}function ia(e){let t=new Map;return a=>{let o=t.get(a);return o||(o=e(a),t.set(a,o),o.catch(()=>t.delete(a))),o}}var Wa='SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }',dr=(e,t)=>e&&`${e.replace("http://","https://")}?width=${t}`,qa=e=>e?.match(/Q\d+$/)?.[0],sr=e=>e.normalize("NFD").replace(/[^\p{L}\p{N}]/gu,"").toLowerCase(),lr=ia(e=>Tt(`https://api.tvmaze.com/lookup/shows?imdb=${e}`));async function Rs(e){let t=await lr(e);return(await Tt(`https://api.tvmaze.com/shows/${t.id}/cast`)).map(({person:o,character:r})=>({name:o.name,role:r.name,photo:o.image?.medium}))}var Is=ia(async e=>{let t=await ra(`SELECT ?p ?pLabel ?photo ?role ?fame WHERE { ?f wdt:P345 "${e}"; p:P161 ?s. ?s ps:P161 ?p. ?p wikibase:sitelinks ?fame. OPTIONAL { ?s pq:P4633 ?said } OPTIONAL { ?s pq:P453/rdfs:label ?part FILTER(LANG(?part) = "en") } BIND(COALESCE(?said, ?part) AS ?role) OPTIONAL { ?p wdt:P18 ?photo } ${Wa} } ORDER BY DESC(?fame) LIMIT 80`),a=new Map;for(let o of t){let r=qa(o.p?.value),s=o.pLabel?.value;r&&s&&!/^Q\d+$/.test(s)&&!a.has(r)&&a.set(r,{name:s,item:r,role:o.role?.value,photo:dr(o.photo?.value,240)})}return[...a.values()]});async function cr(e){let t=Be(e,"Cast").map(s=>({name:s}));if(!sa.test(e.id))return t;let[a,o]=await Promise.all([e.type==="series"?Rs(e.id).catch(()=>[]):[],Is(e.id).catch(()=>[])]),r=new Map;for(let s of[...t,...a,...o]){let i=r.get(sr(s.name));if(!i)r.set(sr(s.name),{...s});else for(let d of["role","photo","item"])i[d]??=s[d]}return[...r.values()].slice(0,Hs)}async function zs(e){let t=`https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&type=item&limit=6&search=${encodeURIComponent(e)}`;return((await Tt(t)).search.find(o=>/\b(actor|actress|comedian|film|television|voice|director|singer|presenter)\b/i.test(o.description??""))??void 0)?.id}var ir=e=>e?new Date(e).toLocaleDateString(void 0,{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}):void 0,Os=ia(async e=>{let[t,a]=await Promise.all([ra(`SELECT ?photo ?born ?died ?fromLabel ?page WHERE { VALUES ?p { wd:${e} } OPTIONAL { ?p wdt:P18 ?photo } OPTIONAL { ?p wdt:P569 ?born } OPTIONAL { ?p wdt:P570 ?died } OPTIONAL { ?p wdt:P19 ?from } OPTIONAL { ?page schema:about ?p; schema:isPartOf <https://en.wikipedia.org/> } ${Wa} } LIMIT 1`),ra(`SELECT ?imdb ?fLabel (MIN(?day) AS ?first) (SAMPLE(?seasons) AS ?show) ?fame WHERE { ?f wdt:P161 wd:${e}; wdt:P345 ?imdb; wikibase:sitelinks ?fame. OPTIONAL { ?f wdt:P577 ?day } OPTIONAL { ?f wdt:P580 ?day } OPTIONAL { ?f wdt:P2437|wdt:P1113 ?seasons } ${Wa} } GROUP BY ?imdb ?fLabel ?fame ORDER BY DESC(?fame) LIMIT ${$s}`)]),o=t[0]??{},r=o.page?.value.split("/wiki/")[1],s=r?await Tt(`https://en.wikipedia.org/api/rest_v1/page/summary/${r}`).catch(()=>null):null;return{photo:dr(o.photo?.value,480)??s?.thumbnail?.source,known:s?.description,story:s?.extract,page:o.page?.value,born:ir(o.born?.value),died:ir(o.died?.value),from:o.fromLabel?.value,work:a.flatMap(i=>{let d=i.imdb?.value??"",c=i.fLabel?.value??"";return!sa.test(d)||!c||/^Q\d+$/.test(c)?[]:[{id:d,name:c,type:i.show?"series":"movie",releaseInfo:i.first?.value.slice(0,4),poster:`https://images.metahub.space/poster/medium/${d}/img`}]})}});async function mr(e){let t=e.item??await zs(e.name);return t?Os(t):null}var Ds=ia(async e=>{let t=await ra(`SELECT ?by ?how ?score ?day ?rt ?mc WHERE { ?f wdt:P345 "${e}". OPTIONAL { ?f wdt:P1258 ?rt } OPTIONAL { ?f wdt:P1712 ?mc } ?f p:P444 ?s. ?s ps:P444 ?score; pq:P447 ?by. OPTIONAL { ?s pq:P459 ?how } OPTIONAL { ?s pq:P585 ?day } } ORDER BY DESC(?day)`),a=(i,d,c)=>t.find(m=>qa(m.by?.value)===i&&d.test(m.score?.value??"")&&(!c||qa(m.how?.value)!==c))?.score?.value,o=a("Q105584",/^\d+%$/,"Q108403540"),r=a("Q150248",/^\d+\/100$/),s=t[0]??{};return[...o?[{source:"Rotten Tomatoes",score:o,url:`https://www.rottentomatoes.com/${s.rt?.value??""}`}]:[],...r?[{source:"Metacritic",score:r.replace("/100",""),url:`https://www.metacritic.com/${s.mc?.value??""}`}]:[]]});function na(e){let t=Be(e,"imdb")[0];return t&&sa.test(e.id)?[{source:"IMDb",score:t,url:`https://www.imdb.com/title/${e.id}/`}]:[]}async function pr(e){if(!sa.test(e.id))return na(e);let[t,a]=await Promise.all([Ds(e.id).catch(()=>[]),e.type==="series"?lr(e.id).catch(()=>null):null]),o=a?.rating?.average;return[...na(e),...t,...a&&o?[{source:"TVmaze",score:String(o),url:a.url}]:[]]}var Ns={IMDb:"|M12 3.200l2.700 5.500 6 .900-4.350 4.250 1.030 6L12 17l-5.380 2.850 1.030-6L3.300 9.600l6-.900z","Rotten Tomatoes":"M12 7.500c.200-1.800 1-3 2.500-3.800|M12.700 8.100c1.500-.700 3-.600 4.600-1.500-1.400-1.300-3.600-1.300-5.200-.200-1.700-1.200-3.900-1-5.300.400 1.300.900 2.500.700 3.700 1.200C6.700 7.600 4 10 4 13.700 4 17.700 7.300 20.500 12 20.500s8-2.800 8-6.800c0-3.300-2.500-5.900-7.300-5.600z",Metacritic:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 15.500V9.200l4 4 4-4v6.300",TVmaze:"M4 7h16v11H4zM8 21h8M9 3.500l3 3.500 3-3.500"},_s=(e,t)=>{e.href=t,e.target="_blank",e.rel="noreferrer"};function Fs({source:e,score:t,url:a}){let o=n("a","mg-rating");return _s(o,a),o.dataset.source=e,o.setAttribute("aria-label",`${t} on ${e}. Opens ${e}`),o.append(A(Ns[e]),n("strong","",t),n("span","",e)),o}function da(e){let t=n("div","mg-ratings"),a=o=>t.replaceChildren(...o.map(Fs));return a(na(e)),ee("people")&&pr(e).then(a,()=>{}),t}function Ka(e){let t=n("span","mg-person-face",e.name.split(/\s+/).map(a=>a[0]).slice(0,2).join(""));if(e.photo){let a=Se(e.photo,"");a.loading="lazy",t.append(a)}return t}function gr(e,t){let a=n("section","mg-cast");return a.hidden=!0,cr(e).then(o=>{if(o.length===0)return;let r=n("div","mg-cast-list");r.append(...o.map(s=>{let i=n("button","mg-person");return i.type="button",i.append(Ka(s),n("strong","",s.name),n("span","",s.role??"")),i.addEventListener("click",()=>t(s)),i})),a.replaceChildren(n("h2","","Cast"),r),a.hidden=!1},()=>{}),a}var js=e=>{let t=n("a","mg-poster");t.href=Me(e);let a=n("span","mg-poster-art",e.name),o=Se(e.poster,"");return o.loading="lazy",a.append(o),t.append(a,n("strong","",e.name),n("span","",e.releaseInfo??"")),nt(t,e),t};function ur(e,t){let a=document.activeElement,o=n("div","mg-person-page");o.setAttribute("role","region"),o.setAttribute("aria-label",t.name);let r=K("Back to the title",A(u.back),"round",()=>h());r.classList.add("mg-person-back");let s=n("div","mg-person-head"),i=n("div","mg-person-text"),d=n("p","mg-person-known",t.role?`Plays ${t.role}`:""),c=n("p","mg-person-story");i.append(n("h1","",t.name),d,c),s.append(Ka(t),i);let m=n("section","mg-person-work");m.append(n("p","mg-note","Looking up their life and work\u2026"));let p=n("div","mg-sheet-scroll");p.append(s,m),o.append(p,r),e.append(o),r.focus({preventScroll:!0}),mr(t).then(g=>{if(!g)return m.replaceChildren(n("p","mg-note","Wikidata and Wikipedia have nothing on this person."));g.photo&&s.querySelector(".mg-person-face")?.replaceWith(Ka({...t,photo:g.photo})),g.known&&(d.textContent=[g.known,t.role&&`plays ${t.role}`].filter(Boolean).join(" \xB7 ")),c.textContent=g.story??"";let v=n("p","mg-person-facts",[g.born&&`Born ${g.born}${g.from?` in ${g.from}`:""}`,g.died&&`Died ${g.died}`].filter(Boolean).join(" \xB7 "));if(i.append(v),g.page){let T=K("Read on Wikipedia",A(u.out),"plain",()=>window.open(g.page,"_blank","noreferrer"));i.append(T)}let f=n("div","mg-posters");f.append(...g.work.map(js)),m.replaceChildren(...g.work.length?[n("h2","","Known for"),f]:[])},()=>m.replaceChildren(n("p","mg-note","Their page could not be loaded. Check the connection and open it again.")));let h=()=>{"closing"in o.dataset||(o.dataset.closing="",setTimeout(()=>o.remove(),220),a instanceof HTMLElement&&a.isConnected&&a.focus({preventScroll:!0}))};return h}var Ba=6,Ws=12e3,qs=1200,Ks="https://trailerio.plaio.cc/meta",vr=e=>(/\/mezzanine\//.test(e.trailers??"")?1:0)+(/\b(SD|240p|360p|480p)\b/.test(e.provider??"")?2:0)+(/4K/.test(e.provider??"")?1:0),Va=new Map;function Ga(e,t){if(!ee("trailers")||!/^tt\d+$/.test(t))return Promise.resolve([]);let a=Va.get(t);return a||(a=Bs(e,t),Va.set(t,a),a.catch(()=>Va.delete(t))),a}async function Bs(e,t){let a=await fetch(`${Ks}/${e==="movie"?"movie":"series"}/${t}.json`,{credentials:"omit",referrerPolicy:"no-referrer"});return a.ok?((await a.json()).meta?.links??[]).filter(r=>r.trailers?.startsWith("https://")).sort((r,s)=>vr(r)-vr(s)).map(r=>r.trailers):[]}function hr(e,t,a){let o=!1,r=null,s=0,i=[],d=new Set,c=new IntersectionObserver(([h])=>{let g=r&&e.querySelector(".mg-trailer video");g&&(h.isIntersecting?g.play().catch(()=>{}):g.pause())},{threshold:.25});c.observe(e);let m=()=>{clearTimeout(s);let h=i.shift();o||r||!h||(p(h),s=window.setTimeout(m,qs))},p=h=>{let g=n("div","mg-trailer"),v=n("video","");v.muted=!0,v.autoplay=!0,v.playsInline=!0,v.disablePictureInPicture=!0,v.setAttribute("aria-label","Trailer");let f=K("Sound on",A(u.mute),"round",()=>{v.muted=!v.muted,v.volume=.7,f.replaceChildren(A(v.muted?u.mute:u.sound)),f.dataset.mgTip=v.muted?"Sound on":"Sound off",f.setAttribute("aria-label",f.dataset.mgTip)});f.classList.add("mg-trailer-sound"),g.append(v);let T={drop(I){clearTimeout(_),d.delete(T);let L=()=>{v.pause(),v.removeAttribute("src"),v.load(),g.remove()};r===T&&(delete e.dataset.mgTrailer,f.remove()),I?setTimeout(L,700):L()}},H=()=>{let I=r===T;T.drop(I),!I&&d.size===0&&m()},_=window.setTimeout(H,Ws);v.addEventListener("error",H),v.addEventListener("ended",H),v.addEventListener("loadedmetadata",()=>{v.duration>40&&v.currentTime<Ba&&(v.currentTime=Ba)}),v.addEventListener("timeupdate",()=>{if(!(r||v.seeking||v.paused||v.currentTime===0)){r=T,clearTimeout(_),clearTimeout(s);for(let I of[...d])I!==T&&I.drop(!1);e.dataset.mgTrailer="",e.append(f)}}),d.add(T);let M=e.querySelector(".mg-sheet-picture");M?M.after(g):e.prepend(g),v.src=`${h}#t=${Ba}`};return Ga(t,a).then(h=>{i=[...h],m()},()=>{}),()=>{o=!0,clearTimeout(s),c.disconnect();for(let h of[...d])h.drop(!1)}}var Vs=480,Gs=180,la=16,Us=90;function fr(){let e=matchMedia("(hover: hover) and (pointer: fine)"),t=0,a=0,o=null,r=null,s=(g=!1)=>{clearTimeout(t),clearTimeout(a),o=null;let v=r;if(r=null,!!v){if(g)return v.remove();v.dataset.closing="",setTimeout(()=>v.remove(),Gs)}},i=async(g,v)=>{Ga(v.type,v.id);let f=await Co(v);if(o!==g||!g.isConnected||!g.matches(":hover")||document.querySelector(".mg-menu, .mg-peek, .mg-categories, .mg-palette"))return;let T=n("div","mg-hover"),H=n("a","mg-hover-art");H.href=Me(f),H.setAttribute("aria-label",`${f.name}, details`),H.append(ye(f,"mg-hover-picture","card"),ge(f,"span","mg-hover-logo"));let _=n("div","mg-hover-body"),M=n("div","mg-actions"),I=Y=>()=>{s(!0),location.hash=Y};M.append(K(f.progress?"Resume":"Play",A(u.play,!0),"primary",I(st(f))),Mt(f),K("Details",A(u.info),"round",I(Me(f))));let L=$e({...f,links:f.links?.filter(Y=>Y.category!=="imdb")});_.append(n("p","mg-hover-facts",[L,f.left].filter(Boolean).join(" \xB7 ")),da(f),n("p","mg-hover-story",f.description??""),M),T.append(H,_),nt(T,f),document.body.append(T);let k=g.getBoundingClientRect(),[P,R]=[T.offsetWidth,T.offsetHeight],j=Math.max(la,Math.min(k.x+k.width/2-P/2,innerWidth-P-la)),D=Math.max(la,Math.min(k.y+k.height/2-R/2,innerHeight-R-la));T.style.left=`${j}px`,T.style.top=`${D}px`,T.style.transformOrigin=`${k.x+k.width/2-j}px ${k.y+k.height/2-D}px`,T.style.setProperty("--mg-from-scale",String(Math.max(.8,Math.min(k.width/P,1)))),r=T},d=g=>{if(g.pointerType!=="mouse"||!e.matches||g.buttons||ue()||!(g.target instanceof Element))return;if(r?.contains(g.target))return clearTimeout(a);let v=g.target.closest(rt);if(v&&v===o)return clearTimeout(a);if(r){clearTimeout(a),a=window.setTimeout(s,Us);return}if(clearTimeout(t),o=null,!v||v.closest("[data-editing], .mg-palette"))return;let f=Et(v);f&&(o=v,t=window.setTimeout(()=>void i(v,f),Vs))},c=()=>s(!0),m=g=>{r?.contains(g.target)||(r?s():clearTimeout(t))},p=g=>g.key==="Escape"&&r&&s(),h=g=>!g.relatedTarget&&s();return document.addEventListener("pointerover",d,{passive:!0}),document.addEventListener("pointerout",h,{passive:!0}),document.addEventListener("scroll",m,{capture:!0,passive:!0}),document.addEventListener("wheel",m,{passive:!0}),window.addEventListener("keydown",p),window.addEventListener("hashchange",c),window.addEventListener("blur",c),()=>{c(),document.removeEventListener("pointerover",d),document.removeEventListener("pointerout",h),document.removeEventListener("scroll",m,{capture:!0}),document.removeEventListener("wheel",m),window.removeEventListener("keydown",p),window.removeEventListener("hashchange",c),window.removeEventListener("blur",c)}}var br=`/* The introduction. Every value comes from the Refract design system. */
+`;
+
+  // src/plugins/glass-layout/effects.ts
+  var PIECES = 160;
+  var FLAKES = 130;
+  var CONFETTI = ["--ds-color-action-light-9", "--ds-color-decor-switch-on", "--ds-color-warning-light-9", "--ds-color-decor-wash-cool", "--ds-color-decor-wash-teal", "--ds-color-white"];
+  var colour = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  function layer(draw) {
+    const canvas = el("canvas", "mg-effect");
+    canvas.setAttribute("aria-hidden", "true");
+    const context = canvas.getContext("2d");
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    const fit2 = () => {
+      canvas.width = innerWidth * scale;
+      canvas.height = innerHeight * scale;
+    };
+    fit2();
+    window.addEventListener("resize", fit2);
+    document.body.append(canvas);
+    let last = 0;
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", fit2);
+      canvas.remove();
+    };
+    const step = (now) => {
+      const dt = last ? Math.min((now - last) / 1e3, 0.05) : 0;
+      last = now;
+      if (!context) return stop();
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.clearRect(0, 0, innerWidth, innerHeight);
+      if (draw(context, dt, innerWidth, innerHeight)) frame = requestAnimationFrame(step);
+      else stop();
+    };
+    frame = requestAnimationFrame(step);
+    return { canvas, stop };
+  }
+  function confetti() {
+    const colours = CONFETTI.map(colour);
+    const pieces = Array.from({ length: PIECES }, (_, i) => {
+      const left = i % 2 === 0;
+      const angle = (left ? -62 : -118) + (Math.random() - 0.5) * 44;
+      const speed = innerHeight * (1.1 + Math.random() * 0.95);
+      return {
+        x: left ? -10 : innerWidth + 10,
+        y: innerHeight * 0.92,
+        vx: Math.cos(angle * Math.PI / 180) * speed * 0.75,
+        vy: Math.sin(angle * Math.PI / 180) * speed,
+        size: 6 + Math.random() * 6,
+        long: 0.45 + Math.random() * 0.9,
+        spin: Math.random() * 6,
+        turn: (Math.random() - 0.5) * 11,
+        colour: colours[i % colours.length]
+      };
+    });
+    layer((c, dt, width, height) => {
+      let left = 0;
+      for (const p of pieces) {
+        const drag = Math.exp(-1.5 * dt);
+        p.vx *= drag;
+        p.vy = p.vy * drag + height * 0.85 * dt;
+        p.x += p.vx * dt + Math.sin(p.spin) * 14 * dt;
+        p.y += p.vy * dt;
+        p.spin += p.turn * dt;
+        if (p.y > height + 20 && p.vy > 0) continue;
+        left += 1;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.spin * 0.6);
+        c.scale(1, Math.cos(p.spin));
+        c.fillStyle = p.colour;
+        c.fillRect(-p.size / 2, -p.size * p.long / 2, p.size, p.size * p.long);
+        c.restore();
+      }
+      return left > 0;
+    });
+  }
+  var snowing = null;
+  var isSnowing = () => Boolean(snowing && !snowing.ending);
+  function snow() {
+    if (snowing) {
+      snowing.ending = !snowing.ending;
+      return;
+    }
+    const flakes = Array.from({ length: FLAKES }, () => ({ x: Math.random(), y: -Math.random() * 1.1, depth: 0.35 + Math.random() * 0.65, sway: Math.random() * 6.3 }));
+    const white = colour("--ds-color-white");
+    const shade = colour("--ds-color-action-light-7");
+    const mine = layer((c, dt, width, height) => {
+      const light = document.documentElement.dataset.theme === "light";
+      c.fillStyle = light ? shade : white;
+      let air = 0;
+      for (const f of flakes) {
+        f.y += (0.05 + 0.1 * f.depth) * dt;
+        f.sway += dt * (0.5 + f.depth * 0.6);
+        if (f.y > 1.03) {
+          if (snowing?.ending) continue;
+          f.y = -0.03;
+          f.x = Math.random();
+        }
+        if (snowing?.ending && f.y < 0) f.y = 2;
+        air += 1;
+        c.globalAlpha = 0.35 + f.depth * 0.55;
+        c.beginPath();
+        c.arc((f.x + Math.sin(f.sway) * 0.012) * width, f.y * height, 1.2 + f.depth * 2.6, 0, 6.3);
+        c.fill();
+      }
+      if (air) return true;
+      snowing = null;
+      return false;
+    });
+    snowing = Object.assign(mine, { ending: false });
+  }
+  function clearSnow() {
+    snowing?.stop();
+    snowing = null;
+  }
+
+  // src/core/people.ts
+  var IMDB = /^tt\d+$/;
+  var CAST = 24;
+  var WORK = 40;
+  async function json(url, accept2 = "application/json") {
+    const answer = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: accept2 } });
+    if (!answer.ok) throw new Error(`${new URL(url).host} answered ${answer.status}`);
+    return answer.json();
+  }
+  async function wikidata(query) {
+    const url = `https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}`;
+    return (await json(url, "application/sparql-results+json")).results.bindings;
+  }
+  function kept(ask4) {
+    const answers = /* @__PURE__ */ new Map();
+    return (key2) => {
+      let answer = answers.get(key2);
+      if (!answer) {
+        answer = ask4(key2);
+        answers.set(key2, answer);
+        answer.catch(() => answers.delete(key2));
+      }
+      return answer;
+    };
+  }
+  var LABELS = 'SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }';
+  var photoOf = (file, width) => file && `${file.replace("http://", "https://")}?width=${width}`;
+  var itemOf = (uri) => uri?.match(/Q\d+$/)?.[0];
+  var plain = (name) => name.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  var mazeShow = kept((id) => json(`https://api.tvmaze.com/lookup/shows?imdb=${id}`));
+  async function mazeCast(id) {
+    const show = await mazeShow(id);
+    const cast2 = await json(`https://api.tvmaze.com/shows/${show.id}/cast`);
+    return cast2.map(({ person, character }) => ({ name: person.name, role: character.name, photo: person.image?.medium }));
+  }
+  var wikidataCast = kept(async (id) => {
+    const rows2 = await wikidata(
+      `SELECT ?p ?pLabel ?photo ?role ?fame WHERE { ?f wdt:P345 "${id}"; p:P161 ?s. ?s ps:P161 ?p. ?p wikibase:sitelinks ?fame. OPTIONAL { ?s pq:P4633 ?said } OPTIONAL { ?s pq:P453/rdfs:label ?part FILTER(LANG(?part) = "en") } BIND(COALESCE(?said, ?part) AS ?role) OPTIONAL { ?p wdt:P18 ?photo } ${LABELS} } ORDER BY DESC(?fame) LIMIT 80`
+    );
+    const people = /* @__PURE__ */ new Map();
+    for (const row of rows2) {
+      const item = itemOf(row.p?.value);
+      const name = row.pLabel?.value;
+      if (item && name && !/^Q\d+$/.test(name) && !people.has(item)) people.set(item, { name, item, role: row.role?.value, photo: photoOf(row.photo?.value, 240) });
+    }
+    return [...people.values()];
+  });
+  async function castOf(t) {
+    const billed = linksOf(t, "Cast").map((name) => ({ name }));
+    if (!IMDB.test(t.id)) return billed;
+    const [show, wiki] = await Promise.all([t.type === "series" ? mazeCast(t.id).catch(() => []) : [], wikidataCast(t.id).catch(() => [])]);
+    const all = /* @__PURE__ */ new Map();
+    for (const one of [...billed, ...show, ...wiki]) {
+      const known = all.get(plain(one.name));
+      if (!known) all.set(plain(one.name), { ...one });
+      else for (const key2 of ["role", "photo", "item"]) known[key2] ??= one[key2];
+    }
+    return [...all.values()].slice(0, CAST);
+  }
+  async function findItem(name) {
+    const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=en&type=item&limit=6&search=${encodeURIComponent(name)}`;
+    const found2 = (await json(url)).search;
+    return (found2.find((f) => /\b(actor|actress|comedian|film|television|voice|director|singer|presenter)\b/i.test(f.description ?? "")) ?? void 0)?.id;
+  }
+  var dayOf = (iso) => iso ? new Date(iso).toLocaleDateString(void 0, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : void 0;
+  var lifeOfItem = kept(async (item) => {
+    const [facts, work] = await Promise.all([
+      wikidata(
+        `SELECT ?photo ?born ?died ?fromLabel ?page WHERE { VALUES ?p { wd:${item} } OPTIONAL { ?p wdt:P18 ?photo } OPTIONAL { ?p wdt:P569 ?born } OPTIONAL { ?p wdt:P570 ?died } OPTIONAL { ?p wdt:P19 ?from } OPTIONAL { ?page schema:about ?p; schema:isPartOf <https://en.wikipedia.org/> } ${LABELS} } LIMIT 1`
+      ),
+      wikidata(
+        `SELECT ?imdb ?fLabel (MIN(?day) AS ?first) (SAMPLE(?seasons) AS ?show) ?fame WHERE { ?f wdt:P161 wd:${item}; wdt:P345 ?imdb; wikibase:sitelinks ?fame. OPTIONAL { ?f wdt:P577 ?day } OPTIONAL { ?f wdt:P580 ?day } OPTIONAL { ?f wdt:P2437|wdt:P1113 ?seasons } ${LABELS} } GROUP BY ?imdb ?fLabel ?fame ORDER BY DESC(?fame) LIMIT ${WORK}`
+      )
+    ]);
+    const about = facts[0] ?? {};
+    const title = about.page?.value.split("/wiki/")[1];
+    const page3 = title ? await json(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`).catch(() => null) : null;
+    return {
+      photo: photoOf(about.photo?.value, 480) ?? page3?.thumbnail?.source,
+      known: page3?.description,
+      story: page3?.extract,
+      page: about.page?.value,
+      born: dayOf(about.born?.value),
+      died: dayOf(about.died?.value),
+      from: about.fromLabel?.value,
+      work: work.flatMap((row) => {
+        const id = row.imdb?.value ?? "";
+        const name = row.fLabel?.value ?? "";
+        if (!IMDB.test(id) || !name || /^Q\d+$/.test(name)) return [];
+        return [{ id, name, type: row.show ? "series" : "movie", releaseInfo: row.first?.value.slice(0, 4), poster: `https://images.metahub.space/poster/medium/${id}/img` }];
+      })
+    };
+  });
+  async function lifeOf(person) {
+    const item = person.item ?? await findItem(person.name);
+    return item ? lifeOfItem(item) : null;
+  }
+  var critics = kept(async (id) => {
+    const rows2 = await wikidata(
+      `SELECT ?by ?how ?score ?day ?rt ?mc WHERE { ?f wdt:P345 "${id}". OPTIONAL { ?f wdt:P1258 ?rt } OPTIONAL { ?f wdt:P1712 ?mc } ?f p:P444 ?s. ?s ps:P444 ?score; pq:P447 ?by. OPTIONAL { ?s pq:P459 ?how } OPTIONAL { ?s pq:P585 ?day } } ORDER BY DESC(?day)`
+    );
+    const score = (by, shape, not) => rows2.find((r) => itemOf(r.by?.value) === by && shape.test(r.score?.value ?? "") && (!not || itemOf(r.how?.value) !== not))?.score?.value;
+    const tomatoes = score("Q105584", /^\d+%$/, "Q108403540");
+    const meta = score("Q150248", /^\d+\/100$/);
+    const at = rows2[0] ?? {};
+    return [
+      ...tomatoes ? [{ source: "Rotten Tomatoes", score: tomatoes, url: `https://www.rottentomatoes.com/${at.rt?.value ?? ""}` }] : [],
+      ...meta ? [{ source: "Metacritic", score: meta.replace("/100", ""), url: `https://www.metacritic.com/${at.mc?.value ?? ""}` }] : []
+    ];
+  });
+  function ownRating(t) {
+    const score = linksOf(t, "imdb")[0];
+    return score && IMDB.test(t.id) ? [{ source: "IMDb", score, url: `https://www.imdb.com/title/${t.id}/` }] : [];
+  }
+  async function ratingsOf(t) {
+    if (!IMDB.test(t.id)) return ownRating(t);
+    const [found2, show] = await Promise.all([critics(t.id).catch(() => []), t.type === "series" ? mazeShow(t.id).catch(() => null) : null]);
+    const maze = show?.rating?.average;
+    return [...ownRating(t), ...found2, ...show && maze ? [{ source: "TVmaze", score: String(maze), url: show.url }] : []];
+  }
+
+  // src/plugins/glass-layout/people.ts
+  var MARKS = {
+    IMDb: "|M12 3.200l2.700 5.500 6 .900-4.350 4.250 1.030 6L12 17l-5.380 2.850 1.030-6L3.300 9.600l6-.900z",
+    "Rotten Tomatoes": "M12 7.500c.200-1.800 1-3 2.500-3.800|M12.700 8.100c1.500-.700 3-.600 4.600-1.500-1.400-1.300-3.600-1.300-5.200-.200-1.700-1.200-3.900-1-5.300.400 1.300.900 2.500.700 3.700 1.200C6.700 7.600 4 10 4 13.700 4 17.700 7.300 20.500 12 20.500s8-2.800 8-6.800c0-3.300-2.500-5.900-7.300-5.600z",
+    Metacritic: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 15.500V9.200l4 4 4-4v6.300",
+    TVmaze: "M4 7h16v11H4zM8 21h8M9 3.500l3 3.500 3-3.500"
+  };
+  var outside = (link, url) => {
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+  };
+  function badge({ source, score, url }) {
+    const node = el("a", "mg-rating");
+    outside(node, url);
+    node.dataset.source = source;
+    node.setAttribute("aria-label", `${score} on ${source}. Opens ${source}`);
+    node.append(icon(MARKS[source]), el("strong", "", score), el("span", "", source));
+    return node;
+  }
+  function ratings(t) {
+    const node = el("div", "mg-ratings");
+    const show = (list) => node.replaceChildren(...list.map(badge));
+    show(ownRating(t));
+    if (preference("people")) void ratingsOf(t).then(show, () => {
+    });
+    return node;
+  }
+  function face(p) {
+    const node = el("span", "mg-person-face", p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join(""));
+    if (p.photo) {
+      const shot = picture(p.photo, "");
+      shot.loading = "lazy";
+      node.append(shot);
+    }
+    return node;
+  }
+  function cast(t, open4) {
+    const node = el("section", "mg-cast");
+    node.hidden = true;
+    void castOf(t).then((people) => {
+      if (people.length === 0) return;
+      const list = el("div", "mg-cast-list");
+      list.append(
+        ...people.map((p) => {
+          const one = el("button", "mg-person");
+          one.type = "button";
+          one.append(face(p), el("strong", "", p.name), el("span", "", p.role ?? ""));
+          one.addEventListener("click", () => open4(p));
+          return one;
+        })
+      );
+      node.replaceChildren(el("h2", "", "Cast"), list);
+      node.hidden = false;
+    }, () => {
+    });
+    return node;
+  }
+  var poster = (t) => {
+    const node = el("a", "mg-poster");
+    node.href = detailsOf(t);
+    const art2 = el("span", "mg-poster-art", t.name);
+    const shot = picture(t.poster, "");
+    shot.loading = "lazy";
+    art2.append(shot);
+    node.append(art2, el("strong", "", t.name), el("span", "", t.releaseInfo ?? ""));
+    bindTitle(node, t);
+    return node;
+  };
+  function openPerson(sheet, p) {
+    const returnFocus = document.activeElement;
+    const node = el("div", "mg-person-page");
+    node.setAttribute("role", "region");
+    node.setAttribute("aria-label", p.name);
+    const back = button("Back to the title", icon(GLYPHS.back), "round", () => close3());
+    back.classList.add("mg-person-back");
+    const head = el("div", "mg-person-head");
+    const text = el("div", "mg-person-text");
+    const known = el("p", "mg-person-known", p.role ? `Plays ${p.role}` : "");
+    const story = el("p", "mg-person-story");
+    text.append(el("h1", "", p.name), known, story);
+    head.append(face(p), text);
+    const work = el("section", "mg-person-work");
+    work.append(el("p", "mg-note", "Looking up their life and work\u2026"));
+    const scroll = el("div", "mg-sheet-scroll");
+    scroll.append(head, work);
+    node.append(scroll, back);
+    sheet.append(node);
+    back.focus({ preventScroll: true });
+    void lifeOf(p).then(
+      (life) => {
+        if (!life) return work.replaceChildren(el("p", "mg-note", "Wikidata and Wikipedia have nothing on this person."));
+        if (life.photo) head.querySelector(".mg-person-face")?.replaceWith(face({ ...p, photo: life.photo }));
+        if (life.known) known.textContent = [life.known, p.role && `plays ${p.role}`].filter(Boolean).join(" \xB7 ");
+        story.textContent = life.story ?? "";
+        const facts = el("p", "mg-person-facts", [life.born && `Born ${life.born}${life.from ? ` in ${life.from}` : ""}`, life.died && `Died ${life.died}`].filter(Boolean).join(" \xB7 "));
+        text.append(facts);
+        if (life.page) {
+          const link = button("Read on Wikipedia", icon(GLYPHS.out), "plain", () => window.open(life.page, "_blank", "noreferrer"));
+          text.append(link);
+        }
+        const grid = el("div", "mg-posters");
+        grid.append(...life.work.map(poster));
+        work.replaceChildren(...life.work.length ? [el("h2", "", "Known for"), grid] : []);
+      },
+      () => work.replaceChildren(el("p", "mg-note", "Their page could not be loaded. Check the connection and open it again."))
+    );
+    const close3 = () => {
+      if ("closing" in node.dataset) return;
+      node.dataset.closing = "";
+      setTimeout(() => node.remove(), 220);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+    return close3;
+  }
+
+  // src/plugins/glass-layout/trailer.ts
+  var SKIP_S = 6;
+  var GIVE_UP_MS = 12e3;
+  var HEDGE_MS = 1200;
+  var SOURCE = "https://trailerio.plaio.cc/meta";
+  var rank = (t) => (/\/mezzanine\//.test(t.trailers ?? "") ? 1 : 0) + (/\b(SD|240p|360p|480p)\b/.test(t.provider ?? "") ? 2 : 0) + (/4K/.test(t.provider ?? "") ? 1 : 0);
+  var found = /* @__PURE__ */ new Map();
+  function findTrailers(type, id) {
+    if (!preference("trailers") || !/^tt\d+$/.test(id)) return Promise.resolve([]);
+    let urls = found.get(id);
+    if (!urls) {
+      urls = ask(type, id);
+      found.set(id, urls);
+      urls.catch(() => found.delete(id));
+    }
+    return urls;
+  }
+  async function ask(type, id) {
+    const answer = await fetch(`${SOURCE}/${type === "movie" ? "movie" : "series"}/${id}.json`, { credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!answer.ok) return [];
+    const links = (await answer.json()).meta?.links ?? [];
+    return links.filter((t) => t.trailers?.startsWith("https://")).sort((a, b) => rank(a) - rank(b)).map((t) => t.trailers);
+  }
+  function mountTrailer(box, type, id) {
+    let gone = false;
+    let shown = null;
+    let timer = 0;
+    let rest = [];
+    const tries = /* @__PURE__ */ new Set();
+    const seen2 = new IntersectionObserver(([entry]) => {
+      const film4 = shown && box.querySelector(".mg-trailer video");
+      if (!film4) return;
+      if (entry.isIntersecting) void film4.play().catch(() => {
+      });
+      else film4.pause();
+    }, { threshold: 0.25 });
+    seen2.observe(box);
+    const next = () => {
+      clearTimeout(timer);
+      const url = rest.shift();
+      if (gone || shown || !url) return;
+      start(url);
+      timer = window.setTimeout(next, HEDGE_MS);
+    };
+    const start = (url) => {
+      const holder = el("div", "mg-trailer");
+      const film4 = el("video", "");
+      film4.muted = true;
+      film4.autoplay = true;
+      film4.playsInline = true;
+      film4.disablePictureInPicture = true;
+      film4.setAttribute("aria-label", "Trailer");
+      const sound = button("Sound on", icon(GLYPHS.mute), "round", () => {
+        film4.muted = !film4.muted;
+        film4.volume = 0.7;
+        sound.replaceChildren(icon(film4.muted ? GLYPHS.mute : GLYPHS.sound));
+        sound.dataset.mgTip = film4.muted ? "Sound on" : "Sound off";
+        sound.setAttribute("aria-label", sound.dataset.mgTip);
+      });
+      sound.classList.add("mg-trailer-sound");
+      holder.append(film4);
+      const one = {
+        drop(slowly) {
+          clearTimeout(limit);
+          tries.delete(one);
+          const end = () => {
+            film4.pause();
+            film4.removeAttribute("src");
+            film4.load();
+            holder.remove();
+          };
+          if (shown === one) {
+            delete box.dataset.mgTrailer;
+            sound.remove();
+          }
+          if (slowly) setTimeout(end, 700);
+          else end();
+        }
+      };
+      const over = () => {
+        const was = shown === one;
+        one.drop(was);
+        if (!was && tries.size === 0) next();
+      };
+      const limit = window.setTimeout(over, GIVE_UP_MS);
+      film4.addEventListener("error", over);
+      film4.addEventListener("ended", over);
+      film4.addEventListener("loadedmetadata", () => {
+        if (film4.duration > 40 && film4.currentTime < SKIP_S) film4.currentTime = SKIP_S;
+      });
+      film4.addEventListener("timeupdate", () => {
+        if (shown || film4.seeking || film4.paused || film4.currentTime === 0) return;
+        shown = one;
+        clearTimeout(limit);
+        clearTimeout(timer);
+        for (const other of [...tries]) if (other !== one) other.drop(false);
+        box.dataset.mgTrailer = "";
+        box.append(sound);
+      });
+      tries.add(one);
+      const picture2 = box.querySelector(".mg-sheet-picture");
+      if (picture2) picture2.after(holder);
+      else box.prepend(holder);
+      film4.src = `${url}#t=${SKIP_S}`;
+    };
+    void findTrailers(type, id).then((urls) => {
+      rest = [...urls];
+      next();
+    }, () => {
+    });
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      seen2.disconnect();
+      for (const one of [...tries]) one.drop(false);
+    };
+  }
+
+  // src/plugins/glass-layout/hover-card.ts
+  var REST_MS = 480;
+  var LEAVE_MS = 180;
+  var EDGE3 = 16;
+  var SLIP_MS = 90;
+  function mountHoverCards() {
+    const mouse = matchMedia("(hover: hover) and (pointer: fine)");
+    let timer = 0;
+    let slip = 0;
+    let from = null;
+    let node = null;
+    const shut3 = (instant = false) => {
+      clearTimeout(timer);
+      clearTimeout(slip);
+      from = null;
+      const old = node;
+      node = null;
+      if (!old) return;
+      if (instant) return old.remove();
+      old.dataset.closing = "";
+      setTimeout(() => old.remove(), LEAVE_MS);
+    };
+    const open4 = async (card2, t) => {
+      void findTrailers(t.type, t.id);
+      const full = await fullTitle(t);
+      if (from !== card2 || !card2.isConnected || !card2.matches(":hover") || document.querySelector(".mg-menu, .mg-peek, .mg-categories, .mg-palette")) return;
+      const box = el("div", "mg-hover");
+      const art2 = el("a", "mg-hover-art");
+      art2.href = detailsOf(full);
+      art2.setAttribute("aria-label", `${full.name}, details`);
+      art2.append(artwork(full, "mg-hover-picture", "card"), logo(full, "span", "mg-hover-logo"));
+      const body = el("div", "mg-hover-body");
+      const actions = el("div", "mg-actions");
+      const go4 = (hash) => () => {
+        shut3(true);
+        location.hash = hash;
+      };
+      actions.append(button(full.progress ? "Resume" : "Play", icon(GLYPHS.play, true), "primary", go4(playOf(full))), listButton(full), button("Details", icon(GLYPHS.info), "round", go4(detailsOf(full))));
+      const facts = factsOf({ ...full, links: full.links?.filter((l) => l.category !== "imdb") });
+      body.append(el("p", "mg-hover-facts", [facts, full.left].filter(Boolean).join(" \xB7 ")), ratings(full), el("p", "mg-hover-story", full.description ?? ""), actions);
+      box.append(art2, body);
+      bindTitle(box, full);
+      document.body.append(box);
+      const a = card2.getBoundingClientRect();
+      const [w, h] = [box.offsetWidth, box.offsetHeight];
+      const x = Math.max(EDGE3, Math.min(a.x + a.width / 2 - w / 2, innerWidth - w - EDGE3));
+      const y = Math.max(EDGE3, Math.min(a.y + a.height / 2 - h / 2, innerHeight - h - EDGE3));
+      box.style.left = `${x}px`;
+      box.style.top = `${y}px`;
+      box.style.transformOrigin = `${a.x + a.width / 2 - x}px ${a.y + a.height / 2 - y}px`;
+      box.style.setProperty("--mg-from-scale", String(Math.max(0.8, Math.min(a.width / w, 1))));
+      node = box;
+    };
+    const over = (event) => {
+      if (event.pointerType !== "mouse" || !mouse.matches || event.buttons || isTv() || !(event.target instanceof Element)) return;
+      if (node?.contains(event.target)) return clearTimeout(slip);
+      const card2 = event.target.closest(TITLE);
+      if (card2 && card2 === from) return clearTimeout(slip);
+      if (node) {
+        clearTimeout(slip);
+        slip = window.setTimeout(shut3, SLIP_MS);
+        return;
+      }
+      clearTimeout(timer);
+      from = null;
+      if (!card2 || card2.closest("[data-editing], .mg-palette")) return;
+      const t = titleOf(card2);
+      if (!t) return;
+      from = card2;
+      timer = window.setTimeout(() => void open4(card2, t), REST_MS);
+    };
+    const away = () => shut3(true);
+    const scrolled = (event) => {
+      if (node?.contains(event.target)) return;
+      if (node) shut3();
+      else clearTimeout(timer);
+    };
+    const key2 = (event) => event.key === "Escape" && node && shut3();
+    const left = (event) => !event.relatedTarget && shut3();
+    document.addEventListener("pointerover", over, { passive: true });
+    document.addEventListener("pointerout", left, { passive: true });
+    document.addEventListener("scroll", scrolled, { capture: true, passive: true });
+    document.addEventListener("wheel", scrolled, { passive: true });
+    window.addEventListener("keydown", key2);
+    window.addEventListener("hashchange", away);
+    window.addEventListener("blur", away);
+    return () => {
+      away();
+      document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointerout", left);
+      document.removeEventListener("scroll", scrolled, { capture: true });
+      document.removeEventListener("wheel", scrolled);
+      window.removeEventListener("keydown", key2);
+      window.removeEventListener("hashchange", away);
+      window.removeEventListener("blur", away);
+    };
+  }
+
+  // src/plugins/glass-layout/introduction.css
+  var introduction_default = `/* The introduction. Every value comes from the Refract design system. */
 
 .mg-intro {
     position: fixed;
@@ -1256,7 +3163,1427 @@ html:not([data-mg-live]) .mg-menu[data-closing] {
         animation: none;
     }
 }
-`;function ca(e){let{origin:t,pathname:a,search:o}=new URL(e,location.href);return!location.pathname.startsWith("/proxy/")||t===location.origin?e:`${location.origin}/proxy/d=${encodeURIComponent(t)}${a}${o}`}var ma=96,pa=64,wr=e=>Math.min(255,Math.max(0,e));function Qs(e,t){let a=document.createElement("canvas"),o=a.getContext("2d",{willReadFrequently:!0});if(!o)return"";a.width=4,a.height=3,o.drawImage(e,0,0,4,3);let r=document.createElement("canvas");r.width=ma,r.height=pa;let s=r.getContext("2d");if(!s)return"";s.imageSmoothingQuality="high",s.drawImage(a,0,0,ma,pa);let i=s.getImageData(0,0,ma,pa),{data:d}=i,c=[0,0,0],m=0;for(let h=0;h<d.length;h+=4){let g=Math.max(d[h],d[h+1],d[h+2])-Math.min(d[h],d[h+1],d[h+2])+1;m+=g,c.forEach((v,f)=>c[f]+=d[h+f]*g)}let p=t?.35:.45;for(let h=0;h<d.length;h+=4){let[g,v,f]=c.map((I,L)=>I/m*(1-p)+d[h+L]*p),T=.3*g+.59*v+.11*f,H=Math.max(g,v,f,1);[g,v,f].forEach((I,L)=>{let k=wr(T+(I-T)*1.25)*(t?230/H:1);d[h+L]=wr(t?255-(255-k)*.5:k)});let _=Math.floor(h/4/ma)/(pa-1),M=1-Math.min(1,Math.max(0,(_-.35)/.65));d[h+3]=255*M*M*(3-2*M)}return s.putImageData(i,0,0),r.toDataURL("image/png")}function pt(){let e=n("div","mg-glow");e.setAttribute("aria-hidden","true");let t=null,a=async()=>{let r=t;if(!r)return;let s=new Image;s.crossOrigin="anonymous",s.src=ca(r);try{if(await s.decode(),r!==t)return;let i=n("img","");i.alt="",i.src=Qs(s,document.documentElement.dataset.theme==="light");let d=[...e.children];e.append(i),i.addEventListener("animationend",()=>d.forEach(c=>c.remove()),{once:!0})}catch{}};return new MutationObserver(()=>{e.isConnected&&a()}).observe(document.documentElement,{attributes:!0,attributeFilter:["data-theme"]}),{node:e,light(r){t=r,a()}}}var Js=1400,Xs=3200,yr=4,Z=(e,...t)=>{let a=n("span",e);return a.append(...t),a},Le=(e,t="")=>{let a=`mg-mode-art ${t}`.trim();return e?ye(e,a,"card"):n("div",a)};function Ye(e,t=e[yr+1]??e[0]){let a=n("div","mg-mode-home"),o=n("div","mg-mode-cards");for(let r=1;r<=yr;r++)o.append(Le(e[r]));return a.append(Le(t,"mg-mode-hero"),o),a}var kr=e=>{let t=Z("mg-mode-bar",...Array.from({length:4},()=>Z("")));return t.dataset.side=e,t};function Qe(e,...t){let a=n("div","mg-mode-film");return a.append(Le(e),...t),a}var Pt=()=>Z("mg-mode-track",Z("mg-mode-head")),xr=()=>Z("mg-mode-card",Z("mg-mode-keys",A(u.behind),A(u.pause),A(u.ahead)),Pt()),Er=()=>["one","two","three","four"].map(e=>Z(`mg-mode-tile mg-mode-${e}`));function At(e,t,a,o){return Qe(e,Z("mg-mode-widget",Z("",t),Z("mg-mode-big",a),Z("",o)))}var Tr=e=>new Date(e).toLocaleTimeString(void 0,{hour:"numeric",minute:"2-digit"}),Zs=e=>Tr(e).replace(/\s*[ap]\.?m\.?$/i,""),Mr={appearance:(e,t)=>{let a=o=>{let r=n("div","mg-mode-look");return r.dataset.look=o,r.append(kr("top"),Ye(e)),r};return t==="auto"?[a("dark"),a("light")]:[a(t)]},barPosition:(e,t)=>[Ye(e),kr(t)],ambient:e=>{let t=pt();return e[0]&&t.light(ve(e[0])),[t.node,Ye(e,e[0])]},rotateFeatured:e=>{let t=Ye(e,e[0]);return t.firstElementChild?.append(Le(e[5],"mg-mode-second"),Z("mg-mode-dots",Z(""),Z(""))),[t]},titleView:(e,t)=>{let a=n("div","mg-mode-title");a.dataset.view=t;let o=Le(e[0]);return e[0]&&o.append(ge(e[0],"span","mg-mode-logo")),a.append(o,Z("mg-mode-play"),Z("mg-mode-line"),Z("mg-mode-line")),[Ye(e),a]},trailers:e=>{let t=Qe(e[2],Z("mg-mode-corner",A(u.mute)),Pt());return t.classList.add("mg-mode-trailer"),[t]},quickLook:e=>[Ye(e),Z("mg-mode-peek",Le(e[2]),Z("mg-mode-line"),Z("mg-mode-line"))],hoverDetails:e=>[Ye(e),Z("mg-mode-peek",Le(e[4]),Z("mg-mode-line"),Z("mg-mode-line"))],people:e=>[Qe(e[2],Z("mg-mode-people",Z(""),Z(""),Z(""),Z("")))],skipIntro:(e,t)=>{let a=Pt();return a.dataset.skip=t,[Qe(e[4],...t==="off"?[]:[Z("mg-mode-skip",t==="auto"?"Skipped":"Skip intro")],a)]},pauseScreen:e=>{let t=Z("mg-mode-paused",Z("mg-mode-line"),Z("mg-mode-line"));return e[5]&&t.prepend(ge(e[5],"span","mg-mode-logo")),[Qe(e[5],t)]},playerWidgets:e=>[Qe(e[3],xr(),...Er())],widgetsPlaying:e=>[Qe(e[1],xr(),...Er())],widgetClock:e=>[At(e[2],new Date().toLocaleDateString(void 0,{weekday:"long"}),String(new Date().getDate()),Tr(Date.now()))],widgetEnds:e=>[At(e[3],"Ends at",Zs(Date.now()+42*6e4),"42 min left")],widgetNext:e=>[At(e[4],"Up next","E5","Season 1")],widgetSleep:e=>[At(e[5],"Sleep timer","30","min to go")],widgetWeather:e=>[At(e[1],"Weather","18\xB0","Clear")]},Sr=null,Ua=()=>Sr??=Wt().then(({rows:e})=>{let t=e.slice(0,2).flatMap(a=>a.titles.slice(0,12)).filter(ve);return t.length===0&&(Sr=null),t}),ei=4,ga=[];function Lr(e){if(ga.push(e)>1)return;let t=()=>{let a=performance.now()+ei;do ga.shift()?.();while(ga.length&&performance.now()<a);ga.length&&requestAnimationFrame(t)};requestAnimationFrame(t)}function Ar(e,t){let a=n("div","mg-mode-screen");a.setAttribute("aria-hidden","true");let o=Object.keys(Mr).indexOf(e)*3%12,r=[],s=!1,i=()=>{s=!0,a.replaceChildren(...Mr[e]([...r.slice(o),...r.slice(0,o)],t))};return Lr(i),Ua().then(d=>{r=d,s&&r.length&&Lr(i)}),a}function Pr(e){let t=0,a=o=>{e.toggleAttribute("data-open",o),t=window.setTimeout(()=>a(!o),o?Xs:Js)};new IntersectionObserver(([o])=>{clearTimeout(t),!o?.isIntersecting||matchMedia("(prefers-reduced-motion: reduce)").matches?e.dataset.open="":a(!1)}).observe(e)}function ua(e,t,a){let o=n("div","mg-modes");o.setAttribute("role","radiogroup"),o.setAttribute("aria-label",e.label);let r=(e.options??[]).map(({value:i,label:d})=>{let c=n("button","mg-mode");c.type="button",c.setAttribute("role","radio");let m=n("span","mg-mode-name");return m.append(A(u.check),d),c.append(Ar(e.key,i),m),c.addEventListener("click",()=>s(i)),{value:i,mode:c}}),s=(i,d=!0)=>{for(let{value:c,mode:m}of r)m.setAttribute("aria-checked",String(c===i)),m.tabIndex=c===i?0:-1;d&&a(i)};return s(t,!1),o.addEventListener("keydown",i=>{let d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[i.key];if(!d)return;i.preventDefault();let c=r[(r.findIndex(({mode:m})=>m===document.activeElement)+d+r.length)%r.length];c?.mode.focus(),c&&s(c.value)}),o.append(...r.map(({mode:i})=>i)),Pr(o),o}function Cr(e,t){let a=n("div","mg-shown");return a.toggleAttribute("data-on",t),a.dataset.shows=e,a.append(Ar(e,"")),Pr(a),a}var ti=420,ai=4,oi=3;function gt(e,t,a,o){let r=n("div","mg-intro-key");r.dataset.code=o;let s=n("div","mg-intro-cap");return s.append(n("b","",e)),t&&s.append(n("span","",t)),r.append(s),a&&r.append(n("small","",a)),r}function ri(e,t){let a=n("div","mg-intro-rows"),o=["Continue watching","Trending movies","Trending shows"],r=()=>[...a.children],s=(c,m)=>c.style.setProperty("--mg-shift",`${m}px`),i=(c,m)=>{let p=new Map(r().map(v=>[v,v.getBoundingClientRect().top])),h=r().indexOf(c)!==m,g=r().filter(v=>v!==c);a.dataset.still="",g.splice(m,0,c),g.slice(0,m).forEach(v=>c.before(v)),g.slice(m+1).reverse().forEach(v=>c.after(v)),r().forEach(v=>s(v,0)),r().forEach(v=>s(v,(p.get(v)??0)-v.getBoundingClientRect().top)),a.offsetHeight,delete a.dataset.still,r().forEach(v=>s(v,0)),h&&t()};return o.forEach((c,m)=>{let p=n("div","mg-intro-row"),h=n("button","mg-intro-grip");h.type="button",h.setAttribute("aria-label",`Move ${c}: up or down arrow`),h.append(A(u.grip));let g=n("div","mg-intro-row-cards");g.setAttribute("aria-hidden","true");for(let v=0;v<6;v++)g.append(Le(e[(m*6+v)%(e.length||1)]));p.append(h,n("span","",c),g),p.addEventListener("pointerdown",v=>{if(v.button!==0)return;v.preventDefault();let f=r().indexOf(p),T=r()[1].offsetTop-r()[0].offsetTop,H=f,_=I=>{let L=I.clientY-v.clientY;!("held"in p.dataset)&&Math.abs(L)<ai||(p.dataset.held=a.dataset.touched="",H=Math.min(Math.max(f+Math.round(L/T),0),o.length-1),s(p,L),r().forEach((k,P)=>{k!==p&&s(k,P>f&&P<=H?-T:P<f&&P>=H?T:0)}))},M=()=>{window.removeEventListener("pointermove",_),window.removeEventListener("pointerup",M),window.removeEventListener("pointercancel",M),"held"in p.dataset&&(delete p.dataset.held,i(p,H))};window.addEventListener("pointermove",_),window.addEventListener("pointerup",M),window.addEventListener("pointercancel",M)}),a.append(p)}),{node:a,key:c=>{let m={ArrowUp:-1,ArrowDown:1}[c.key];if(!m)return!1;let p=document.activeElement?.closest(".mg-intro-row")??r()[0],h=r().indexOf(p)+m;return a.dataset.touched="",h>=0&&h<o.length&&i(p,h),!0}}}function ni(e,t){let a=e.find(g=>g.description)??e[0],o=n("div","mg-intro-hold"),r=n("button","mg-intro-card");r.type="button",r.setAttribute("aria-label",`Look closer at ${a?.name??"this title"}`);let s=Le(a);a&&s.append(ge(a,"span","mg-intro-logo")),r.append(s);let i=n("div","mg-intro-peek");i.setAttribute("aria-hidden","true");let d=n("div","mg-intro-peek-body");d.append(n("b","",a?.name??""),n("span","",a?$e(a):""),n("p","",a?.description??"")),i.append(Se(a&&ve(a),""),d),o.append(r,i);let c=0,m=()=>{"open"in o.dataset||(o.dataset.open="",t())},p=()=>{clearTimeout(c),delete r.dataset.held};r.addEventListener("pointerdown",()=>{r.dataset.held="",c=window.setTimeout(m,ti)});for(let g of["pointerup","pointerleave","pointercancel"])r.addEventListener(g,p);return r.addEventListener("click",g=>g.detail===0&&m()),{node:o,key:g=>g.key!==" "||document.activeElement?.closest(".mg-intro-foot")?!1:(m(),!0)}}function si(){let e=n("div","mg-intro-looks");for(let t of Ae)t.key!=="appearance"&&t.key!=="barPosition"||e.append(ua(t,ee(t.key),a=>be(t.key,a)));return{node:e}}function ii(e,t){let a=new Date,o=m=>new Date(m).toLocaleTimeString(void 0,{hour:"numeric",minute:"2-digit"}),r=n("div","mg-intro-film"),s=n("div","mg-intro-widgets");s.setAttribute("aria-hidden","true");let i=(m,p,h)=>Z("mg-intro-widget",Z("",m),Z("mg-mode-big",p),Z("",h));s.append(i(a.toLocaleDateString(void 0,{weekday:"long"}),String(a.getDate()),o(a.getTime())),Z("mg-intro-widget mg-intro-controls",A(u.behind),A(u.pause),A(u.ahead)),i("Up next","E2","Season 1"));let d=Pt();d.dataset.skip="auto",d.setAttribute("aria-hidden","true");let c=K("Skip intro",A(u.skip),"plain",()=>{"open"in r.dataset||(r.dataset.open="",t())});return r.append(Le(e[3]??e[0]),s,d,c),{node:r}}function di(e,t){let o=n("div","mg-intro-tv"),r=n("div","mg-intro-set");r.setAttribute("aria-hidden","true");for(let h=0;h<6;h++)r.append(Le(e[(h+6)%(e.length||1)]));let s=n("div","mg-intro-pad"),i=[["\u2191","ArrowUp"],["\u2190","ArrowLeft"],["\u2193","ArrowDown"],["\u2192","ArrowRight"]].map(([h,g])=>{let v=gt(h,"","",g);return v.addEventListener("click",()=>p(g)),v});s.append(...i),o.append(r,s);let d=0,c=0,m=()=>[...r.children].forEach((h,g)=>h.toggleAttribute("data-at",g===d)),p=h=>{let g=d%3,v={ArrowLeft:g?d-1:d,ArrowRight:g<2?d+1:d,ArrowUp:d-3,ArrowDown:d+3}[h];return v===void 0?!1:(v!==d&&v>=0&&v<r.children.length&&(d=v,m(),++c===oi&&t()),!0)};return m(),{node:o,key:h=>p(h.key)}}var va=[{words:"Put Home in your *order*",praise:"Just like *that*",hint:"Drag a row. On Home, the dots show when you point at one.",build:ri},{words:"Hold a card for a *closer* *look*",praise:"No need to *leave* *the* *page*",hint:"Or press Space on it.",build:ni},{words:"Make it *yours*",hint:"Go on, pick. The app changes right away, and Settings has the rest.",build:si},{words:"Never sit through an *intro*",praise:"Straight to the *good* *part*",hint:"In the player, drag the clock and the other widgets wherever you want them.",build:ii},{words:"Lean back with *TV* *Mode*",praise:"Made for the *sofa*",hint:"Move with the arrow keys. TV Mode is in the account menu.",build:di}];var ha=e=>()=>{location.hash=e},li=[...Ve.map(e=>[e.label,e.hash,u[e.id]]),["Library","#/library",u.library,"saved my list"],["Discover","#/discover",u.discover,"browse catalogs"],["Calendar","#/calendar",u.calendar,"upcoming episodes"],["Add-ons","#/addons",u.addons,"addons extensions"],["Settings","#/settings",u.settings,"preferences options"]],ci=[["Player settings","#/settings/player"],["Streaming settings","#/settings/streaming"],["Shortcuts","#/settings/shortcuts"]],mi=[["Themes","themes"],["Plugins","plugins"],["Marketplace","marketplace"]],pi={appearance:u.moon,barPosition:u.bar,rotateFeatured:u.next,ambient:u.sun,quickLook:u.info,titleView:u.picture,trailers:u.movies,skipIntro:u.skip,pauseScreen:u.pause,playerWidgets:u.widgets,hoverDetails:u.info,people:u.account,widgetsPlaying:u.widgets,widgetClock:u.calendar,widgetEnds:u.pause,widgetNext:u.episodes,widgetSleep:u.moon,widgetWeather:u.sun},gi={appearance:"light dark theme appearance",barPosition:"top bottom side dock navigation tabs",titleView:"full screen sheet details",trailers:"video autoplay preview",skipIntro:"auto skip intro recap credits",ambient:"glow colours",playerWidgets:"video player widgets clock sleep timer weather",people:"actors cast ratings imdb rotten tomatoes metacritic",hoverDetails:"card hover preview"},Hr=[];async function $r(){Hr=(await it().catch(()=>[])).slice(0,3).map(e=>({section:"Continue watching",title:e.name,subtitle:e.left,poster:e.poster??"",verb:"Resume",run:ha(e.deepLinks?.player||e.deepLinks?.metaDetailsStreams||Me(e))}))}var Rr=()=>Hr;function Ya(){return[{section:"Do",title:ue()?"Leave TV Mode":"TV Mode",glyph:u.tv,words:"television full screen couch remote big",verb:ue()?"Leave":"Start",run:()=>ta(!ue())},...ue()?[]:[{section:"Do",title:"Edit Home",glyph:u.edit,words:"layout rows order customize rearrange hide rename",verb:"Edit",run:Ut}],...Ae.map(e=>{let t=ee(e.key);return{section:"Settings",title:e.label,glyph:pi[e.key],words:gi[e.key],state:e.options?e.options.find(a=>a.value===t)?.label??"":t,verb:e.options?"Change":t?"Turn off":"Turn on",stays:!0,run:()=>Fo(e)}}),...li.map(([e,t,a,o])=>({section:"Go to",title:e,glyph:a,words:o,verb:"Open",run:ha(t)})),...ci.map(([e,t])=>({section:"Go to",title:e,glyph:u.settings,words:"settings",verb:"Open",run:ha(t)})),...("__STREMIO_SHELL__"in window?mi:[]).map(([e,t])=>({section:"Go to",title:e,glyph:u.addons,words:"settings enhanced",verb:"Open",run:ha(`#/settings/enhanced/${t}`)})),{section:"Fun",title:"Confetti",glyph:u.party,words:"party celebrate",verb:"Throw",run:aa},{section:"Fun",title:ja()?"Stop the snow":"Let it snow",glyph:u.snow,words:"winter christmas snow",verb:ja()?"Stop":"Start",run:oa},{section:"Help",title:"Show the introduction",glyph:u.keyboard,words:"tutorial onboarding shortcut help",verb:"Show",run:()=>Ct()}]}function Ir(e,t){let a=t.trim().toLowerCase(),o=e.title.toLowerCase();return!a||o.startsWith(a)?3:` ${o}`.includes(` ${a}`)?2:o.includes(a)||a.length>1&&` ${e.words??""}`.includes(` ${a}`)?1:0}var zr=["Search titles, pages and settings","Try \u201CDune\u201D","Try \u201Clight mode\u201D","Try \u201Clet it snow\u201D","Try \u201Cbar position\u201D","Try \u201Cconfetti\u201D"];function Or(e,t){let a=0;if(e.placeholder=t[0],matchMedia("(prefers-reduced-motion: reduce)").matches)return()=>{};let o=0,r=window.setInterval(()=>{e.value||(e.dataset.turning="",o=window.setTimeout(()=>{a=(a+1)%t.length,e.placeholder=t[a],delete e.dataset.turning},180))},2600);return()=>{clearInterval(r),clearTimeout(o)}}var ui=180,Dr=4,Je=e=>()=>{location.hash=e},ut=null;var vi=()=>ut?.();function Ht(){if(ut)return;let e=document.activeElement,t=[],a=[],o=0,r=0,s,i=n("div","mg-palette-backdrop"),d=n("div","mg-palette");d.setAttribute("role","dialog"),d.setAttribute("aria-modal","true"),d.setAttribute("aria-label","Command bar");let c=n("label","mg-palette-field"),m=n("span","mg-palette-lead");m.append(A(u.search));let p=n("span","mg-palette-entry"),h=n("span","mg-palette-ghost");h.setAttribute("aria-hidden","true");let g=n("input","mg-palette-input");g.type="text",g.setAttribute("aria-label","Search titles, pages and settings"),g.setAttribute("role","combobox"),g.setAttribute("aria-expanded","true"),g.setAttribute("aria-autocomplete","both"),g.setAttribute("aria-controls","mg-palette-list"),g.autocomplete="off",g.spellcheck=!1,p.append(h,g),c.append(m,p);let v=n("div","mg-palette-chips");for(let[w,x,z]of[["Home",u.home,Je("#/")],["Movies",u.movies,Je("#/?tab=movies")],["Shows",u.shows,Je("#/?tab=shows")],["Library",u.library,Je("#/library")],["Settings",u.settings,Je("#/settings")],["Confetti",u.party,aa],["Snow",u.snow,oa]]){let C=n("button","mg-palette-chip");C.type="button",C.tabIndex=-1,C.setAttribute("aria-label",w),C.dataset.mgTip=w,C.append(A(x)),C.addEventListener("click",()=>{Q(),z()}),v.append(C)}let f=n("ul","mg-palette-list");f.id="mg-palette-list",f.setAttribute("role","listbox"),f.setAttribute("aria-label","Results");let T=w=>Number(w.target.closest?.('[role="option"]')?.id.replace("mg-palette-item-","")??-1);f.addEventListener("pointermove",w=>{let x=T(w);x>=0&&x!==o&&P(x)}),f.addEventListener("click",w=>R(T(w)));let H=n("div","mg-palette-footer"),_=(w,x)=>{let z=n("span","");return z.append(x,n("kbd","",w)),z},M=()=>{let w=g.value;if(w)return[t[o],...t].find(x=>x?.title.toLowerCase().startsWith(w.toLowerCase())&&x.title.length>w.length)},I=()=>{let w=M()?.title.slice(g.value.length)??"",x=n("span","",g.value);h.replaceChildren(...w?[x,w]:[]);let z=t[o];H.replaceChildren(...w?[_("\u21E5","Fill in")]:[],_("esc","Close"),...z?[_("\u21B5",z.verb)]:[])},L=()=>{let w=g.value.trim();if(!w)return[...Rr(),...Ya()];let x=Ya().map(C=>({c:C,score:Ir(C,w)})).filter(C=>C.score>0).sort((C,l)=>l.score-C.score),z=w.length>1?x.filter(C=>C.score===3):[];return[...z.map(({c:C})=>({...C,section:"Best match"})),...a,...x.filter(C=>!z.includes(C)).map(({c:C})=>C),{section:"Search",title:`Search Stremio for \u201C${w}\u201D`,glyph:u.search,verb:"Search",run:Je(`#/search?search=${encodeURIComponent(w)}`)}]},k=()=>{t=L(),o=Math.min(o,Math.max(t.length-1,0)),f.replaceChildren();let w="";t.forEach((x,z)=>{if(x.section!==w){w=x.section;let b=n("li","mg-palette-section",w);b.setAttribute("role","presentation"),f.append(b)}let C=n("li","mg-palette-item");if(C.id=`mg-palette-item-${z}`,C.setAttribute("role","option"),C.setAttribute("aria-selected",String(z===o)),x.poster!==void 0){let b=n("img","mg-palette-poster");b.alt="",b.loading="lazy",x.poster&&(b.src=x.poster),C.append(b)}else if(x.glyph){let b=n("span","mg-palette-glyph");b.append(A(x.glyph)),C.append(b)}let l=n("span","mg-palette-text");if(l.append(n("span","mg-palette-title",x.title)),x.subtitle&&l.append(n("span","mg-palette-subtitle",x.subtitle)),C.append(l),typeof x.state=="boolean"){let b=n("span","mg-palette-switch");b.toggleAttribute("data-on",x.state),b.setAttribute("role","img"),b.setAttribute("aria-label",x.state?"On":"Off"),C.append(b)}else x.state&&C.append(n("span","mg-palette-state",x.state));f.append(C)}),g.setAttribute("aria-activedescendant",`mg-palette-item-${o}`),v.hidden=g.value!=="",I()},P=w=>{t.length!==0&&(o=(w+t.length)%t.length,f.querySelectorAll('[role="option"]').forEach(x=>x.setAttribute("aria-selected",String(x.id===`mg-palette-item-${o}`))),g.setAttribute("aria-activedescendant",`mg-palette-item-${o}`),document.getElementById(`mg-palette-item-${o}`)?.scrollIntoView({block:"nearest"}),I())},R=w=>{let x=t[w];if(x){if(x.stays){x.run();let z=f.scrollTop;k(),f.scrollTop=z;return}Q(),x.run()}},j=()=>{clearTimeout(r),s?.abort();let w=g.value.trim();w.length<2||(r=window.setTimeout(async()=>{let x=s=new AbortController;try{let[z,C]=await Promise.all(["movie","series"].map(l=>qt(l,w,x.signal)));if(x.signal.aborted)return;a=[...z.slice(0,Dr),...C.slice(0,Dr)].map(l=>({section:"Titles",title:l.name,subtitle:[l.type==="series"?"Show":"Movie",l.releaseInfo,l.imdbRating&&`IMDb ${l.imdbRating}`].filter(Boolean).join(" \xB7 "),poster:l.poster??"",verb:"Open",run:Je(`#/detail/${l.type}/${encodeURIComponent(l.id)}`)})),k()}catch(z){x.signal.aborted||StremioEnhancedAPI.logger.warn(`Search failed: ${z}`)}},ui))},D=()=>{let w=M();return w?(g.value=w.title,Y(),!0):!1},Y=()=>{o=0,a=[],k(),f.scrollTop=0,j()};g.addEventListener("input",Y),g.addEventListener("keydown",w=>{let x=g.selectionStart===g.value.length&&g.selectionEnd===g.value.length;if(w.key==="ArrowDown")P(o+1);else if(w.key==="ArrowUp")P(o-1);else if(w.key==="Enter"&&!w.isComposing)R(o);else if(w.key==="Escape")Q();else if(w.key==="Tab")D();else if(!(w.key==="ArrowRight"&&x&&D()))return w.stopPropagation();w.preventDefault(),w.stopPropagation()}),i.addEventListener("mousedown",w=>{w.target===i&&Q()}),d.append(c,v,f,H),i.append(d),document.body.append(i);let G=Or(g,zr),Q=()=>{ut=null,clearTimeout(r),s?.abort(),G(),i.dataset.closing="",setTimeout(()=>i.remove(),160),e instanceof HTMLElement&&e.isConnected&&e.focus({preventScroll:!0})};ut=Q,k(),g.focus(),$r().then(()=>ut===Q&&g.value===""&&o===0&&k())}function Nr(){let e=new Set,t=()=>ut?vi():Ht(),a=()=>document.querySelector(".mg-intro")!==null;window.addEventListener("keydown",o=>{if(o.code==="MetaLeft"||o.code==="MetaRight"){e.add(o.code),e.size===2&&!o.repeat&&!a()&&t();return}(o.metaKey||o.ctrlKey)&&!o.altKey&&!o.shiftKey&&o.key.toLowerCase()==="k"&&!a()&&(o.preventDefault(),o.stopPropagation(),t())},!0),window.addEventListener("keyup",o=>void e.delete(o.code),!0),window.addEventListener("blur",()=>e.clear())}var Fr="mg-introduced",jr="2",hi=2e3,fi=3e3,Qa=Lt==="\u2318",Xe=e=>new Promise(t=>setTimeout(t,e));function vt(e){let t=n("h1","mg-intro-line");return t.setAttribute("aria-label",e.replace(/\*/g,"")),e.split(" ").forEach((a,o)=>{let r=n(a.startsWith("*")?"em":"span","",a.replace(/\*/g,""));r.setAttribute("aria-hidden","true"),r.style.setProperty("--mg-turn",String(o)),t.append(r," ")}),t}var _r=[[u.search,"Dune: Part Two"],[u.moon,"Light mode"],[u.bar,"Bar position"],[u.snow,"Let it snow"]],Ja=!1;function Ct(){if(Ja)return;Ja=!0;let e=document.activeElement,t=n("div","mg-intro");t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","Introduction"),t.tabIndex=-1;let a=n("div","mg-intro-stage");a.setAttribute("aria-live","polite");let o=n("div","mg-intro-foot"),r=n("div","mg-intro-dots");r.setAttribute("role","img"),r.append(...Array.from({length:va.length+1},()=>n("span",""))),o.append(K("Skip",null,"plain",()=>_()),r,K("Next",null,"plain",()=>d(!1))),t.append(n("div","mg-intro-mist"),a,o),document.body.append(t),t.focus({preventScroll:!0});let s=!1,i=()=>{},d=()=>{},c,m=L=>{o.dataset.on="",r.setAttribute("aria-label",`Step ${L+1} of ${r.childElementCount}`),[...r.children].forEach((k,P)=>k.toggleAttribute("data-now",P===L))},p=async(...L)=>{a.childElementCount&&(a.dataset.leaving="",await Xe(360),delete a.dataset.leaving),!s&&(a.replaceChildren(...L),t.contains(document.activeElement)||t.focus({preventScroll:!0}))},h=async(L,k)=>{a.dataset.done="",a.firstElementChild?.replaceWith(vt(L)),await Xe(k),delete a.dataset.done},g=Qa?[gt("\u2318","command","Left","MetaLeft"),gt("\u2318","command","Right","MetaRight")]:[gt("\u2303","ctrl","Hold","Control"),gt("K","","Press","KeyK")],v=(L,k)=>{for(let P of t.querySelectorAll(".mg-intro-key"))L.code.startsWith(P.dataset.code??"-")&&P.toggleAttribute("data-down",k)},f=L=>{if(v(L,!0),((L.metaKey||L.ctrlKey)&&L.key.toLowerCase()==="k"||g.every(R=>R.hasAttribute("data-down")))&&i(),L.key.startsWith("Arrow")&&document.activeElement?.closest(".mg-modes"))return;let P=document.activeElement instanceof HTMLButtonElement;if(L.key==="Escape")_();else if(!c?.(L)){if(L.key==="Enter"&&!P&&!a.querySelector(".mg-intro-demo"))d(!1);else if(L.key==="Enter"&&!P)M();else if(L.key==="Tab"){let R=[...t.querySelectorAll("button")].filter(D=>D.tabIndex>=0&&D.checkVisibility({visibilityProperty:!0})),j=R.indexOf(document.activeElement);R[(j+(L.shiftKey?R.length-1:1)+(j<0&&L.shiftKey?1:0))%R.length]?.focus()}else if(P&&(L.key==="Enter"||L.key===" "))return L.stopPropagation()}L.preventDefault(),L.stopPropagation()},T=L=>v(L,!1),H=()=>t.querySelectorAll(".mg-intro-key").forEach(L=>L.removeAttribute("data-down"));t.addEventListener("keydown",L=>L.stopPropagation()),window.addEventListener("keydown",f,!0),window.addEventListener("keyup",T,!0),window.addEventListener("blur",H);let _=()=>{s||(s=!0,Ja=!1,localStorage.setItem(Fr,jr),window.removeEventListener("keydown",f,!0),window.removeEventListener("keyup",T,!0),window.removeEventListener("blur",H),t.dataset.closing="",setTimeout(()=>t.remove(),500),e instanceof HTMLElement&&e.isConnected&&e.focus({preventScroll:!0}))},M=()=>{_(),Ht()},I=()=>{let L=n("div","mg-intro-demo"),k=n("span","mg-intro-demo-icon"),P=n("span","mg-intro-demo-text"),R=n("div","mg-intro-demo-bar");R.setAttribute("aria-hidden","true"),R.append(k,P);let j=n("div","mg-intro-demo-icons");j.setAttribute("aria-hidden","true"),j.append(...[u.home,u.movies,u.shows,u.library,u.settings,u.party,u.snow].map(Y=>A(Y)));let D=n("div","mg-actions");return D.append(K("Try it",null,"primary",M),K("Start watching",null,"plain",_)),L.append(R,j,n("p","mg-intro-hint",`Titles, pages and settings, always ${Lt}K away.`),D),(async()=>{let Y=matchMedia("(prefers-reduced-motion: reduce)").matches;for(let G=0;!s;G=(G+1)%_r.length){let[Q,w]=_r[G];k.replaceChildren(A(Q));for(let x=Y?w.length:1;x<=w.length&&!s;x+=1)P.textContent=w.slice(0,x),await Xe(55);await Xe(1500)}})(),L};(async()=>{await Xe(500),await p(vt("Welcome to *Refract*"));let[L]=await Promise.all([Ua().catch(()=>[]),Xe(1900)]);for(let[j,D]of va.entries()){if(s)return;let Y=new Promise(x=>d=x),{node:G,key:Q}=D.build(L,()=>d(!0));G.classList.add("mg-intro-step"),m(j),await p(vt(D.words),G,n("p","mg-intro-hint",D.hint)),c=Q,await Y&&D.praise&&await h(D.praise,hi),c=void 0}d=()=>{},m(va.length),await p(vt("One last *thing*")),await Xe(1700);let k=n("div","mg-intro-keys");k.append(...g);let P=n("p","mg-intro-hint mg-late-hint",Qa?"Or \u2318K, if yours has only one.":"Together.");if(setTimeout(()=>P.dataset.on="",fi),await p(vt(Qa?"Press both *command* keys":"Press *ctrl* and K"),k,P),s)return;let R=await new Promise(j=>{d=j,i=()=>j(!0)});s||(i=d=()=>{},R&&await h("Perfect",1200),await p(vt("Meet the *command* *bar*"),I()))})()}function Wr(){if(localStorage.getItem(Fr)===jr)return;let e=window.setInterval(()=>{document.documentElement.dataset.mgRoute!=="board"||!document.querySelector(".mg-hero-slide")||document.querySelector(".modals-container > *, .modal-container")||(clearInterval(e),Ct())},500)}var bi=200;function qr(e,t,a){let o=document.activeElement,r=n("div","mg-categories");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label","Categories");let s=n("div","mg-categories-list"),i=["",...e].map(h=>{let g=n("button","mg-category",h||"All categories");return g.type="button",h===t&&(g.setAttribute("aria-current","true"),g.append(A(u.check))),g.addEventListener("click",()=>{p(),h!==t&&a(h)}),g});s.append(...i);let d=K("Close",A(u.close),"round",()=>p());r.append(s,d),r.addEventListener("click",h=>h.target===r&&p());let c=[...i,d],m=h=>{let g=c.indexOf(document.activeElement),v=f=>c[(f+c.length)%c.length].focus();if(h.key==="Escape")p();else if(h.key==="ArrowDown"||h.key==="Tab"&&!h.shiftKey)v(g+1);else if(h.key==="ArrowUp"||h.key==="Tab")v(g<0?-1:g-1);else return h.stopPropagation();h.preventDefault(),h.stopPropagation()};window.addEventListener("keydown",m,!0),document.body.append(r),(i.find(h=>h.hasAttribute("aria-current"))??i[0]).focus();let p=()=>{window.removeEventListener("keydown",m,!0),r.dataset.closing="",setTimeout(()=>r.remove(),bi),o instanceof HTMLElement&&o.isConnected&&o.focus({preventScroll:!0})}}var Vr=7,wi=9e3,Gr=24,yi=matchMedia("(prefers-reduced-motion: reduce)");function ki(e,t=!1){let a=n("a","mg-card");a.href=t?st(e):Me(e),a.setAttribute("aria-label",[e.name,t&&e.left].filter(Boolean).join(", "));let o=ye(e,"mg-card-art","card");o.querySelector("img")?.setAttribute("loading","lazy");let r=n("div","mg-card-foot");if(r.append(ge(e,"span","mg-card-logo")),t){e.left&&r.append(n("span","mg-card-left",e.left));let s=n("span","mg-progress");s.style.setProperty("--mg-progress",`${e.progress??0}%`),r.append(s)}return o.append(r),a.append(o),nt(a,e),a}function $t(e,t=!1){let a=n("section","mg-row");a.dataset.key=e.key;let o=n("div","mg-row-head"),r=n("h2","mg-row-title"),s=n("span","mg-row-name",e.name);if(e.href){let d=n("a","");d.href=e.href,d.append(s,A(u.next)),r.append(d)}else r.append(s);o.append(r);let i=n("div","mg-row-cards");return i.append(...e.titles.slice(0,Gr).map(d=>ki(d,t))),e.titles.length===0&&i.append(n("p","mg-row-none","Nothing here yet")),a.append(o,i),a}function fa(e){let t=n("section","mg-row mg-loading");t.append(n("h2","mg-row-title",e));let a=n("div","mg-row-cards");return a.append(...Array.from({length:6},()=>n("div","mg-card"))),t.append(a),t}function xi(){let e=n("section","mg-hero mg-loading");e.setAttribute("aria-label","Featured");let t=n("div","mg-hero-art"),a=n("div","mg-hero-lead"),o=n("div","mg-dots");e.append(t,a,o);let r=pt(),s=[],i=-1,d=!1,c=p=>{if(p===i||!s[p])return;i=p;let h=s[p],g=[...t.children],v=ye(h,"mg-hero-slide","full"),f=()=>{if(i!==p)return v.remove();v.dataset.on="",v.addEventListener("animationend",()=>g.forEach(I=>I.remove()),{once:!0})},T=[...v.querySelectorAll("img")].at(-1);T?.addEventListener("load",f,{once:!0}),T?.addEventListener("error",f,{once:!0}),t.append(v);let H=n("div","mg-hero-text"),_=n("p","mg-hero-facts",$e(h));_.dataset.kind=h.type==="movie"?"Movie":"Show",H.append(ge(h,"h1","mg-hero-logo"),_,n("p","mg-hero-story",h.description??""),Kt(h,"details"));let M=[...a.querySelectorAll("button")].indexOf(document.activeElement);a.replaceChildren(H),H.querySelectorAll("button")[M]?.focus({preventScroll:!0}),[...o.children].forEach((I,L)=>I.setAttribute("aria-pressed",String(L===p))),ee("ambient")&&r.light(ve(h))},m=window.setInterval(()=>{let p=e.getBoundingClientRect();!ee("rotateFeatured")||d||yi.matches||document.hidden||!e.offsetParent||p.bottom<p.height/2||location.hash.startsWith("#/detail")||location.hash.startsWith("#/settings")||e.matches(ue()?":hover":":hover, :focus-within")||c((i+1)%s.length)},wi);return{node:e,glow:r.node,show(p){p.length===0||s.length>0||(s=p,e.classList.remove("mg-loading"),o.append(...s.map((h,g)=>{let v=n("button","mg-dot");return v.type="button",v.setAttribute("aria-label",h.name),v.addEventListener("click",()=>{d=!0,c(g)}),v})),c(0))},stop:()=>clearInterval(m)}}var Ur=e=>e.filter(t=>ve(t)&&t.description).slice(0,Vr),Kr=String(new Date().getFullYear()),Br=(e,t)=>t.map(a=>[a,()=>le(e,"top",a,a)]),Ei={movies:[["Trending",()=>le("movie","top","Trending")],["New",()=>le("movie","year","New",Kr)],["Featured",()=>le("movie","imdbRating","Featured")],...Br("movie",["Action","Comedy","Drama","Sci-Fi","Thriller","Animation","Documentary"])],shows:[["Trending",()=>le("series","top","Trending")],["New",()=>le("series","year","New",Kr)],["Featured",()=>le("series","imdbRating","Featured")],...Br("series",["Drama","Comedy","Crime","Sci-Fi","Mystery","Animation","Documentary"])],anime:[["Trending",()=>le("series","top","Trending","Anime")],["Movies",()=>le("movie","top","Movies","Anime")],["Featured",()=>le("series","imdbRating","Featured","Anime")]]},Mi=Object.fromEntries(["home","movies","shows"].map(e=>[e,["Action","Adventure","Animation","Comedy","Crime","Documentary","Drama","Family","Fantasy","History","Horror","Mystery","Romance","Sci-Fi","Thriller","War","Western"]])),Si=(e,t)=>{if(e==="home")return[[`${t} movies`,()=>le("movie","top",`${t} movies`,t)],[`${t} shows`,()=>le("series","top",`${t} shows`,t)],[`Featured ${t} movies`,()=>le("movie","imdbRating",`Featured ${t} movies`,t)],[`Featured ${t} shows`,()=>le("series","imdbRating",`Featured ${t} shows`,t)]];let a=e==="movies"?"movie":"series";return[[`Trending in ${t}`,()=>le(a,"top",`Trending in ${t}`,t)],[`Featured in ${t}`,()=>le(a,"imdbRating",`Featured in ${t}`,t)]]},Xa=new Map;function wa(e,t){let a=Xa.get(e);return a||(a=t(),Xa.set(e,a),a.catch(()=>Xa.delete(e))),a}function Li(e,t,a,o){let r=new Map,s=new IntersectionObserver(i=>i.forEach(({isIntersecting:d,target:c})=>{d&&(s.unobserve(c),r.get(c)?.())}),{rootMargin:"600px"});return(t||e==="home"?Si(e,t):Ei[e]).forEach(([i,d],c)=>{let m=fa(i);o.append(m),r.set(m,async()=>{try{let p=await wa(`${e}/${i}`,d);if(!m.isConnected)return;c===0&&a.show(Ur(p.titles)),p.titles.length===0?m.remove():m.replaceWith($t(p))}catch(p){m.remove(),StremioEnhancedAPI.logger.warn(`${i} did not load: ${p}`)}}),s.observe(m)}),()=>s.disconnect()}function Ti(e,t){let a=Wo(t),o=[fa("Trending movies"),fa("Trending shows")],r=[fa("Loading")];a.show([],o);let s=!1,i=async()=>{let[p,h]=await Promise.all([it().catch(()=>[]),Wt().catch(()=>null)]);if(s)return;let g=$o(Gr),v=(M,I,L=!1)=>({key:M.key,name:M.name,empty:M.titles.length===0,sign:JSON.stringify(I),build:()=>$t(M,L)}),f=new Map,T=(h?.rows??[]).map(M=>{let I=(f.get(M.key)??0)+1;return f.set(M.key,I),v(I>1?{...M,key:`${M.key}/${I}`}:M,"")});if(a.show([v({key:"watching",name:"Continue watching",titles:p},p.map(M=>[M.id,M.progress,M.left]),!0),v({key:"list",name:"My list",href:"#/library",titles:g},g.map(M=>M.id)),...T],h&&!h.loading?[]:T.length?r:o),!h)return;let[H,_]=["movie","series"].map(M=>Ur(h.rows.find(I=>I.type===M)?.titles??[]));H.length&&_.length?e.show(_.flatMap((M,I)=>H[I]?[H[I],M]:[M]).slice(0,Vr)):h.loading||e.show([...H,..._])},d=0,c=()=>{d||=window.setTimeout(()=>{d=0,i()},120)},m=[So(()=>{Po(),c()}),ot(["board","ctx","continue_watching_preview","library_items"],c)];return()=>{s=!0,clearTimeout(d),a.stop(),m.forEach(p=>p())}}var ba=()=>{},Yr=()=>ba();function Qr(){return pe(F("board-content"),e=>{if(!vo(e,"board-content"))return;let t=n("main","mg-page");e.prepend(t);let a=null,o="",r=()=>{},s=()=>{let d=Yt()??a??"home";d!==a&&(a=d,o="",i(d))},i=d=>{r();let c=xi(),m=Mi[d];if(m){let g=K(o||"Categories",null,"plain",()=>qr(m,o,v=>{o=v,i(d),t.querySelector(".mg-hero-pick")?.focus({preventScroll:!0})}));g.classList.add("mg-hero-pick"),g.append(A(u.down)),g.setAttribute("aria-haspopup","dialog"),c.node.append(g)}let p=n("div","mg-rows");t.replaceChildren(c.glow,c.node,p),e.scrollTop=0;let h=d==="home"&&!o?Ti(c,p):Li(d,o,c,p);r=()=>{c.stop(),h()}};return ba=s,s(),()=>{r(),t.remove(),ba===s&&(ba=()=>{})}})}var Jr=`/* Home, Movies, Shows and Anime. Every value comes from the Refract
+`;
+
+  // src/core/net.ts
+  function readable(url) {
+    const { origin, pathname, search } = new URL(url, location.href);
+    if (!location.pathname.startsWith("/proxy/") || origin === location.origin) return url;
+    return `${location.origin}/proxy/d=${encodeURIComponent(origin)}${pathname}${search}`;
+  }
+
+  // src/plugins/glass-layout/glow.ts
+  var WIDTH = 96;
+  var HEIGHT = 64;
+  var clamp = (n) => Math.min(255, Math.max(0, n));
+  function paint(image, light) {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return "";
+    canvas.width = 4;
+    canvas.height = 3;
+    context.drawImage(image, 0, 0, 4, 3);
+    const mid = document.createElement("canvas");
+    mid.width = WIDTH;
+    mid.height = HEIGHT;
+    const out = mid.getContext("2d");
+    if (!out) return "";
+    out.imageSmoothingQuality = "high";
+    out.drawImage(canvas, 0, 0, WIDTH, HEIGHT);
+    const pixels = out.getImageData(0, 0, WIDTH, HEIGHT);
+    const { data } = pixels;
+    const main = [0, 0, 0];
+    let weight = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const spread = Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) + 1;
+      weight += spread;
+      main.forEach((_, k) => main[k] += data[i + k] * spread);
+    }
+    const keep = light ? 0.35 : 0.45;
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = main.map((sum, k) => sum / weight * (1 - keep) + data[i + k] * keep);
+      const grey = 0.3 * r + 0.59 * g + 0.11 * b;
+      const peak = Math.max(r, g, b, 1);
+      [r, g, b].forEach((c, k) => {
+        const rich = clamp(grey + (c - grey) * 1.25) * (light ? 230 / peak : 1);
+        data[i + k] = clamp(light ? 255 - (255 - rich) * 0.5 : rich);
+      });
+      const down = Math.floor(i / 4 / WIDTH) / (HEIGHT - 1);
+      const fade = 1 - Math.min(1, Math.max(0, (down - 0.35) / 0.65));
+      data[i + 3] = 255 * fade * fade * (3 - 2 * fade);
+    }
+    out.putImageData(pixels, 0, 0);
+    return mid.toDataURL("image/png");
+  }
+  function createGlow() {
+    const node = el("div", "mg-glow");
+    node.setAttribute("aria-hidden", "true");
+    let wanted2 = null;
+    const show = async () => {
+      const url = wanted2;
+      if (!url) return;
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.src = readable(url);
+      try {
+        await image.decode();
+        if (url !== wanted2) return;
+        const next = el("img", "");
+        next.alt = "";
+        next.src = paint(image, document.documentElement.dataset.theme === "light");
+        const old = [...node.children];
+        node.append(next);
+        next.addEventListener("animationend", () => old.forEach((n) => n.remove()), { once: true });
+      } catch {
+      }
+    };
+    const theme = new MutationObserver(() => {
+      if (node.isConnected) void show();
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return {
+      node,
+      light(url) {
+        wanted2 = url;
+        void show();
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/previews.ts
+  var CLOSED_MS = 1400;
+  var OPEN_MS = 3200;
+  var CARDS = 4;
+  var bit = (className, ...inside) => {
+    const node = el("span", className);
+    node.append(...inside);
+    return node;
+  };
+  var art = (t, className = "") => {
+    const name = `mg-mode-art ${className}`.trim();
+    return t ? artwork(t, name, "card") : el("div", name);
+  };
+  function home(titles, featured = titles[CARDS + 1] ?? titles[0]) {
+    const node = el("div", "mg-mode-home");
+    const cards = el("div", "mg-mode-cards");
+    for (let i = 1; i <= CARDS; i++) cards.append(art(titles[i]));
+    node.append(art(featured, "mg-mode-hero"), cards);
+    return node;
+  }
+  var bar3 = (side) => {
+    const node = bit("mg-mode-bar", ...Array.from({ length: 4 }, () => bit("")));
+    node.dataset.side = side;
+    return node;
+  };
+  function film(t, ...over) {
+    const node = el("div", "mg-mode-film");
+    node.append(art(t), ...over);
+    return node;
+  }
+  var track = () => bit("mg-mode-track", bit("mg-mode-head"));
+  var controls = () => bit("mg-mode-card", bit("mg-mode-keys", icon(GLYPHS.behind), icon(GLYPHS.pause), icon(GLYPHS.ahead)), track());
+  var tiles = () => ["one", "two", "three", "four"].map((at) => bit(`mg-mode-tile mg-mode-${at}`));
+  function widget(t, label2, big, small2) {
+    return film(t, bit("mg-mode-widget", bit("", label2), bit("mg-mode-big", big), bit("", small2)));
+  }
+  var clock = (at) => new Date(at).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" });
+  var short = (at) => clock(at).replace(/\s*[ap]\.?m\.?$/i, "");
+  var SCENES = {
+    appearance: (titles, value) => {
+      const half = (look2) => {
+        const node = el("div", "mg-mode-look");
+        node.dataset.look = look2;
+        node.append(bar3("top"), home(titles));
+        return node;
+      };
+      return value === "auto" ? [half("dark"), half("light")] : [half(value)];
+    },
+    barPosition: (titles, value) => [home(titles), bar3(value)],
+    ambient: (titles) => {
+      const glow = createGlow();
+      if (titles[0]) glow.light(artOf(titles[0]));
+      return [glow.node, home(titles, titles[0])];
+    },
+    rotateFeatured: (titles) => {
+      const node = home(titles, titles[0]);
+      node.firstElementChild?.append(art(titles[5], "mg-mode-second"), bit("mg-mode-dots", bit(""), bit("")));
+      return [node];
+    },
+    titleView: (titles, value) => {
+      const title = el("div", "mg-mode-title");
+      title.dataset.view = value;
+      const picture2 = art(titles[0]);
+      if (titles[0]) picture2.append(logo(titles[0], "span", "mg-mode-logo"));
+      title.append(picture2, bit("mg-mode-play"), bit("mg-mode-line"), bit("mg-mode-line"));
+      return [home(titles), title];
+    },
+    trailers: (titles) => {
+      const node = film(titles[2], bit("mg-mode-corner", icon(GLYPHS.mute)), track());
+      node.classList.add("mg-mode-trailer");
+      return [node];
+    },
+    quickLook: (titles) => [home(titles), bit("mg-mode-peek", art(titles[2]), bit("mg-mode-line"), bit("mg-mode-line"))],
+    hoverDetails: (titles) => [home(titles), bit("mg-mode-peek", art(titles[4]), bit("mg-mode-line"), bit("mg-mode-line"))],
+    people: (titles) => [film(titles[2], bit("mg-mode-people", bit(""), bit(""), bit(""), bit("")))],
+    skipIntro: (titles, value) => {
+      const played = track();
+      played.dataset.skip = value;
+      return [film(titles[4], ...value === "off" ? [] : [bit("mg-mode-skip", value === "auto" ? "Skipped" : "Skip intro")], played)];
+    },
+    pauseScreen: (titles) => {
+      const words = bit("mg-mode-paused", bit("mg-mode-line"), bit("mg-mode-line"));
+      if (titles[5]) words.prepend(logo(titles[5], "span", "mg-mode-logo"));
+      return [film(titles[5], words)];
+    },
+    playerWidgets: (titles) => [film(titles[3], controls(), ...tiles())],
+    widgetsPlaying: (titles) => [film(titles[1], controls(), ...tiles())],
+    widgetClock: (titles) => [widget(titles[2], (/* @__PURE__ */ new Date()).toLocaleDateString(void 0, { weekday: "long" }), String((/* @__PURE__ */ new Date()).getDate()), clock(Date.now()))],
+    widgetEnds: (titles) => [widget(titles[3], "Ends at", short(Date.now() + 42 * 6e4), "42 min left")],
+    widgetNext: (titles) => [widget(titles[4], "Up next", "E5", "Season 1")],
+    widgetSleep: (titles) => [widget(titles[5], "Sleep timer", "30", "min to go")],
+    widgetWeather: (titles) => [widget(titles[1], "Weather", "18\xB0", "Clear")]
+  };
+  var shots = null;
+  var pictures = () => shots ??= boardRows().then(({ rows: rows2 }) => {
+    const titles = rows2.slice(0, 2).flatMap((row) => row.titles.slice(0, 12)).filter(artOf);
+    if (titles.length === 0) shots = null;
+    return titles;
+  });
+  var DRAW_MS = 4;
+  var undrawn = [];
+  function drawSoon(draw) {
+    if (undrawn.push(draw) > 1) return;
+    const some = () => {
+      const until = performance.now() + DRAW_MS;
+      do
+        undrawn.shift()?.();
+      while (undrawn.length && performance.now() < until);
+      if (undrawn.length) requestAnimationFrame(some);
+    };
+    requestAnimationFrame(some);
+  }
+  function screen2(key2, value) {
+    const node = el("div", "mg-mode-screen");
+    node.setAttribute("aria-hidden", "true");
+    const from = Object.keys(SCENES).indexOf(key2) * 3 % 12;
+    let titles = [];
+    let drawn = false;
+    const draw = () => {
+      drawn = true;
+      node.replaceChildren(...SCENES[key2]([...titles.slice(from), ...titles.slice(0, from)], value));
+    };
+    drawSoon(draw);
+    void pictures().then((found2) => {
+      titles = found2;
+      if (drawn && titles.length) drawSoon(draw);
+    });
+    return node;
+  }
+  function play(node) {
+    let timer = 0;
+    const turn = (open4) => {
+      node.toggleAttribute("data-open", open4);
+      timer = window.setTimeout(() => turn(!open4), open4 ? OPEN_MS : CLOSED_MS);
+    };
+    new IntersectionObserver(([seen2]) => {
+      clearTimeout(timer);
+      if (!seen2?.isIntersecting || matchMedia("(prefers-reduced-motion: reduce)").matches) node.dataset.open = "";
+      else turn(false);
+    }).observe(node);
+  }
+  function choicePreview(p, now, changed) {
+    const node = el("div", "mg-modes");
+    node.setAttribute("role", "radiogroup");
+    node.setAttribute("aria-label", p.label);
+    const modes = (p.options ?? []).map(({ value, label: label2 }) => {
+      const mode = el("button", "mg-mode");
+      mode.type = "button";
+      mode.setAttribute("role", "radio");
+      const words = el("span", "mg-mode-name");
+      words.append(icon(GLYPHS.check), label2);
+      mode.append(screen2(p.key, value), words);
+      mode.addEventListener("click", () => pick(value));
+      return { value, mode };
+    });
+    const pick = (chosen2, tell = true) => {
+      for (const { value, mode } of modes) {
+        mode.setAttribute("aria-checked", String(value === chosen2));
+        mode.tabIndex = value === chosen2 ? 0 : -1;
+      }
+      if (tell) changed(chosen2);
+    };
+    pick(now, false);
+    node.addEventListener("keydown", (event) => {
+      const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!by) return;
+      event.preventDefault();
+      const next = modes[(modes.findIndex(({ mode }) => mode === document.activeElement) + by + modes.length) % modes.length];
+      next?.mode.focus();
+      if (next) pick(next.value);
+    });
+    node.append(...modes.map(({ mode }) => mode));
+    play(node);
+    return node;
+  }
+  function switchPreview(key2, on2) {
+    const node = el("div", "mg-shown");
+    node.toggleAttribute("data-on", on2);
+    node.dataset.shows = key2;
+    node.append(screen2(key2, ""));
+    play(node);
+    return node;
+  }
+
+  // src/plugins/glass-layout/introduction-steps.ts
+  var HOLD_MS = 420;
+  var DRAG_PX = 4;
+  var MOVES = 3;
+  function cap(sign, name, where2, code3) {
+    const node = el("div", "mg-intro-key");
+    node.dataset.code = code3;
+    const face2 = el("div", "mg-intro-cap");
+    face2.append(el("b", "", sign));
+    if (name) face2.append(el("span", "", name));
+    node.append(face2);
+    if (where2) node.append(el("small", "", where2));
+    return node;
+  }
+  function rows(titles, done) {
+    const node = el("div", "mg-intro-rows");
+    const names = ["Continue watching", "Trending movies", "Trending shows"];
+    const all = () => [...node.children];
+    const shift = (row, by) => row.style.setProperty("--mg-shift", `${by}px`);
+    const place = (row, to) => {
+      const from = new Map(all().map((one) => [one, one.getBoundingClientRect().top]));
+      const changed = all().indexOf(row) !== to;
+      const others = all().filter((one) => one !== row);
+      node.dataset.still = "";
+      others.splice(to, 0, row);
+      others.slice(0, to).forEach((one) => row.before(one));
+      others.slice(to + 1).reverse().forEach((one) => row.after(one));
+      all().forEach((one) => shift(one, 0));
+      all().forEach((one) => shift(one, (from.get(one) ?? 0) - one.getBoundingClientRect().top));
+      void node.offsetHeight;
+      delete node.dataset.still;
+      all().forEach((one) => shift(one, 0));
+      if (changed) done();
+    };
+    names.forEach((name, n) => {
+      const row = el("div", "mg-intro-row");
+      const grip = el("button", "mg-intro-grip");
+      grip.type = "button";
+      grip.setAttribute("aria-label", `Move ${name}: up or down arrow`);
+      grip.append(icon(GLYPHS.grip));
+      const cards = el("div", "mg-intro-row-cards");
+      cards.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 6; i++) cards.append(art(titles[(n * 6 + i) % (titles.length || 1)]));
+      row.append(grip, el("span", "", name), cards);
+      row.addEventListener("pointerdown", (down) => {
+        if (down.button !== 0) return;
+        down.preventDefault();
+        const from = all().indexOf(row);
+        const room = all()[1].offsetTop - all()[0].offsetTop;
+        let to = from;
+        const move2 = (event) => {
+          const by = event.clientY - down.clientY;
+          if (!("held" in row.dataset) && Math.abs(by) < DRAG_PX) return;
+          row.dataset.held = node.dataset.touched = "";
+          to = Math.min(Math.max(from + Math.round(by / room), 0), names.length - 1);
+          shift(row, by);
+          all().forEach((one, i) => {
+            if (one !== row) shift(one, i > from && i <= to ? -room : i < from && i >= to ? room : 0);
+          });
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move2);
+          window.removeEventListener("pointerup", up);
+          window.removeEventListener("pointercancel", up);
+          if (!("held" in row.dataset)) return;
+          delete row.dataset.held;
+          place(row, to);
+        };
+        window.addEventListener("pointermove", move2);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+      });
+      node.append(row);
+    });
+    const key2 = (event) => {
+      const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      if (!by) return false;
+      const row = document.activeElement?.closest(".mg-intro-row") ?? all()[0];
+      const to = all().indexOf(row) + by;
+      node.dataset.touched = "";
+      if (to >= 0 && to < names.length) place(row, to);
+      return true;
+    };
+    return { node, key: key2 };
+  }
+  function hold(titles, done) {
+    const t = titles.find((one) => one.description) ?? titles[0];
+    const node = el("div", "mg-intro-hold");
+    const card2 = el("button", "mg-intro-card");
+    card2.type = "button";
+    card2.setAttribute("aria-label", `Look closer at ${t?.name ?? "this title"}`);
+    const face2 = art(t);
+    if (t) face2.append(logo(t, "span", "mg-intro-logo"));
+    card2.append(face2);
+    const peek = el("div", "mg-intro-peek");
+    peek.setAttribute("aria-hidden", "true");
+    const about = el("div", "mg-intro-peek-body");
+    about.append(el("b", "", t?.name ?? ""), el("span", "", t ? factsOf(t) : ""), el("p", "", t?.description ?? ""));
+    peek.append(picture(t && artOf(t), ""), about);
+    node.append(card2, peek);
+    let timer = 0;
+    const open4 = () => {
+      if ("open" in node.dataset) return;
+      node.dataset.open = "";
+      done();
+    };
+    const letGo = () => {
+      clearTimeout(timer);
+      delete card2.dataset.held;
+    };
+    card2.addEventListener("pointerdown", () => {
+      card2.dataset.held = "";
+      timer = window.setTimeout(open4, HOLD_MS);
+    });
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) card2.addEventListener(type, letGo);
+    card2.addEventListener("click", (event) => event.detail === 0 && open4());
+    const key2 = (event) => {
+      if (event.key !== " " || document.activeElement?.closest(".mg-intro-foot")) return false;
+      open4();
+      return true;
+    };
+    return { node, key: key2 };
+  }
+  function looks() {
+    const node = el("div", "mg-intro-looks");
+    for (const p of PREFERENCES) {
+      if (p.key !== "appearance" && p.key !== "barPosition") continue;
+      node.append(choicePreview(p, preference(p.key), (value) => setPreference(p.key, value)));
+    }
+    return { node };
+  }
+  function film2(titles, done) {
+    const now = /* @__PURE__ */ new Date();
+    const time = (at) => new Date(at).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" });
+    const node = el("div", "mg-intro-film");
+    const over = el("div", "mg-intro-widgets");
+    over.setAttribute("aria-hidden", "true");
+    const widget2 = (label2, big, small2) => bit("mg-intro-widget", bit("", label2), bit("mg-mode-big", big), bit("", small2));
+    over.append(
+      widget2(now.toLocaleDateString(void 0, { weekday: "long" }), String(now.getDate()), time(now.getTime())),
+      bit("mg-intro-widget mg-intro-controls", icon(GLYPHS.behind), icon(GLYPHS.pause), icon(GLYPHS.ahead)),
+      widget2("Up next", "E2", "Season 1")
+    );
+    const line2 = track();
+    line2.dataset.skip = "auto";
+    line2.setAttribute("aria-hidden", "true");
+    const skip = button("Skip intro", icon(GLYPHS.skip), "plain", () => {
+      if ("open" in node.dataset) return;
+      node.dataset.open = "";
+      done();
+    });
+    node.append(art(titles[3] ?? titles[0]), over, line2, skip);
+    return { node };
+  }
+  function tv(titles, done) {
+    const ACROSS = 3;
+    const node = el("div", "mg-intro-tv");
+    const set = el("div", "mg-intro-set");
+    set.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < ACROSS * 2; i++) set.append(art(titles[(i + 6) % (titles.length || 1)]));
+    const pad = el("div", "mg-intro-pad");
+    const caps = [["\u2191", "ArrowUp"], ["\u2190", "ArrowLeft"], ["\u2193", "ArrowDown"], ["\u2192", "ArrowRight"]].map(([sign, code3]) => {
+      const node2 = cap(sign, "", "", code3);
+      node2.addEventListener("click", () => go4(code3));
+      return node2;
+    });
+    pad.append(...caps);
+    node.append(set, pad);
+    let at = 0;
+    let moves = 0;
+    const show = () => [...set.children].forEach((one, i) => one.toggleAttribute("data-at", i === at));
+    const go4 = (key2) => {
+      const column = at % ACROSS;
+      const to = { ArrowLeft: column ? at - 1 : at, ArrowRight: column < ACROSS - 1 ? at + 1 : at, ArrowUp: at - ACROSS, ArrowDown: at + ACROSS }[key2];
+      if (to === void 0) return false;
+      if (to !== at && to >= 0 && to < set.children.length) {
+        at = to;
+        show();
+        if (++moves === MOVES) done();
+      }
+      return true;
+    };
+    show();
+    return { node, key: (event) => go4(event.key) };
+  }
+  var STEPS = [
+    { words: "Put Home in your *order*", praise: "Just like *that*", hint: "Drag a row. On Home, the dots show when you point at one.", build: rows },
+    { words: "Hold a card for a *closer* *look*", praise: "No need to *leave* *the* *page*", hint: "Or press Space on it.", build: hold },
+    { words: "Make it *yours*", hint: "Go on, pick. The app changes right away, and Settings has the rest.", build: looks },
+    { words: "Never sit through an *intro*", praise: "Straight to the *good* *part*", hint: "In the player, drag the clock and the other widgets wherever you want them.", build: film2 },
+    { words: "Lean back with *TV* *Mode*", praise: "Made for the *sofa*", hint: "Move with the arrow keys. TV Mode is in the account menu.", build: tv }
+  ];
+
+  // src/plugins/glass-layout/commands.ts
+  var go2 = (hash) => () => {
+    location.hash = hash;
+  };
+  var PAGES = [
+    ...TABS.map((t) => [t.label, t.hash, GLYPHS[t.id]]),
+    ["Library", "#/library", GLYPHS.library, "saved my list"],
+    ["Discover", "#/discover", GLYPHS.discover, "browse catalogs"],
+    ["Calendar", "#/calendar", GLYPHS.calendar, "upcoming episodes"],
+    ["Add-ons", "#/addons", GLYPHS.addons, "addons extensions"],
+    ["Settings", "#/settings", GLYPHS.settings, "preferences options"]
+  ];
+  var SETTINGS = [
+    ["Player settings", "#/settings/player"],
+    ["Streaming settings", "#/settings/streaming"],
+    ["Shortcuts", "#/settings/shortcuts"]
+  ];
+  var ENHANCED = [
+    ["Themes", "themes"],
+    ["Plugins", "plugins"],
+    ["Marketplace", "marketplace"]
+  ];
+  var GLYPH_OF = {
+    appearance: GLYPHS.moon,
+    barPosition: GLYPHS.bar,
+    rotateFeatured: GLYPHS.next,
+    ambient: GLYPHS.sun,
+    quickLook: GLYPHS.info,
+    titleView: GLYPHS.picture,
+    trailers: GLYPHS.movies,
+    skipIntro: GLYPHS.skip,
+    pauseScreen: GLYPHS.pause,
+    playerWidgets: GLYPHS.widgets,
+    hoverDetails: GLYPHS.info,
+    people: GLYPHS.account,
+    widgetsPlaying: GLYPHS.widgets,
+    widgetClock: GLYPHS.calendar,
+    widgetEnds: GLYPHS.pause,
+    widgetNext: GLYPHS.episodes,
+    widgetSleep: GLYPHS.moon,
+    widgetWeather: GLYPHS.sun
+  };
+  var WORDS = {
+    appearance: "light dark theme appearance",
+    barPosition: "top bottom side dock navigation tabs",
+    titleView: "full screen sheet details",
+    trailers: "video autoplay preview",
+    skipIntro: "auto skip intro recap credits",
+    ambient: "glow colours",
+    playerWidgets: "video player widgets clock sleep timer weather",
+    people: "actors cast ratings imdb rotten tomatoes metacritic",
+    hoverDetails: "card hover preview"
+  };
+  var recent = [];
+  async function refreshRecent() {
+    recent = (await continueWatching().catch(() => [])).slice(0, 3).map((t) => ({
+      section: "Continue watching",
+      title: t.name,
+      subtitle: t.left,
+      poster: t.poster ?? "",
+      verb: "Resume",
+      run: go2(t.deepLinks?.player || t.deepLinks?.metaDetailsStreams || detailsOf(t))
+    }));
+  }
+  var recentCommands = () => recent;
+  function commands() {
+    return [
+      {
+        section: "Do",
+        title: isTv() ? "Leave TV Mode" : "TV Mode",
+        glyph: GLYPHS.tv,
+        words: "television full screen couch remote big",
+        verb: isTv() ? "Leave" : "Start",
+        run: () => setTv(!isTv())
+      },
+      ...isTv() ? [] : [{ section: "Do", title: "Edit Home", glyph: GLYPHS.edit, words: "layout rows order customize rearrange hide rename", verb: "Edit", run: editHome }],
+      ...PREFERENCES.map((p) => {
+        const now = preference(p.key);
+        return {
+          section: "Settings",
+          title: p.label,
+          glyph: GLYPH_OF[p.key],
+          words: WORDS[p.key],
+          state: p.options ? p.options.find((o) => o.value === now)?.label ?? "" : now,
+          verb: p.options ? "Change" : now ? "Turn off" : "Turn on",
+          stays: true,
+          run: () => turnPreference(p)
+        };
+      }),
+      ...PAGES.map(([title, hash, glyph, words]) => ({ section: "Go to", title, glyph, words, verb: "Open", run: go2(hash) })),
+      ...SETTINGS.map(([title, hash]) => ({ section: "Go to", title, glyph: GLYPHS.settings, words: "settings", verb: "Open", run: go2(hash) })),
+      // Only where the app has put them.
+      ...("__STREMIO_SHELL__" in window ? ENHANCED : []).map(([title, page3]) => ({
+        section: "Go to",
+        title,
+        glyph: GLYPHS.addons,
+        words: "settings enhanced",
+        verb: "Open",
+        run: go2(`#/settings/enhanced/${page3}`)
+      })),
+      { section: "Fun", title: "Confetti", glyph: GLYPHS.party, words: "party celebrate", verb: "Throw", run: confetti },
+      { section: "Fun", title: isSnowing() ? "Stop the snow" : "Let it snow", glyph: GLYPHS.snow, words: "winter christmas snow", verb: isSnowing() ? "Stop" : "Start", run: snow },
+      { section: "Help", title: "Show the introduction", glyph: GLYPHS.keyboard, words: "tutorial onboarding shortcut help", verb: "Show", run: () => introduce() }
+    ];
+  }
+  function fit(command, query) {
+    const q = query.trim().toLowerCase();
+    const title = command.title.toLowerCase();
+    if (!q || title.startsWith(q)) return 3;
+    if (` ${title}`.includes(` ${q}`)) return 2;
+    return title.includes(q) || q.length > 1 && ` ${command.words ?? ""}`.includes(` ${q}`) ? 1 : 0;
+  }
+
+  // src/plugins/glass-layout/suggestions.ts
+  var SUGGESTIONS = ["Search titles, pages and settings", "Try \u201CDune\u201D", "Try \u201Clight mode\u201D", "Try \u201Clet it snow\u201D", "Try \u201Cbar position\u201D", "Try \u201Cconfetti\u201D"];
+  var TURN_MS = 2600;
+  var FADE_MS = 180;
+  function mountShimmer(input, words) {
+    let at = 0;
+    input.placeholder = words[0];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {
+    };
+    let fade = 0;
+    const timer = window.setInterval(() => {
+      if (input.value) return;
+      input.dataset.turning = "";
+      fade = window.setTimeout(() => {
+        at = (at + 1) % words.length;
+        input.placeholder = words[at];
+        delete input.dataset.turning;
+      }, FADE_MS);
+    }, TURN_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(fade);
+    };
+  }
+
+  // src/plugins/glass-layout/palette.ts
+  var SEARCH_DELAY_MS = 180;
+  var TITLES_PER_TYPE = 4;
+  var go3 = (hash) => () => {
+    location.hash = hash;
+  };
+  var shut = null;
+  var closePalette = () => shut?.();
+  function openPalette() {
+    if (shut) return;
+    const returnFocus = document.activeElement;
+    let items = [];
+    let titles = [];
+    let active = 0;
+    let searchTimer = 0;
+    let searchAbort;
+    const backdrop = el("div", "mg-palette-backdrop");
+    const dialog = el("div", "mg-palette");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", "Command bar");
+    const field = el("label", "mg-palette-field");
+    const lead = el("span", "mg-palette-lead");
+    lead.append(icon(GLYPHS.search));
+    const entry = el("span", "mg-palette-entry");
+    const ghost = el("span", "mg-palette-ghost");
+    ghost.setAttribute("aria-hidden", "true");
+    const input = el("input", "mg-palette-input");
+    input.type = "text";
+    input.setAttribute("aria-label", "Search titles, pages and settings");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-autocomplete", "both");
+    input.setAttribute("aria-controls", "mg-palette-list");
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    entry.append(ghost, input);
+    field.append(lead, entry);
+    const chips = el("div", "mg-palette-chips");
+    for (const [label2, glyph, run] of [
+      ["Home", GLYPHS.home, go3("#/")],
+      ["Movies", GLYPHS.movies, go3("#/?tab=movies")],
+      ["Shows", GLYPHS.shows, go3("#/?tab=shows")],
+      ["Library", GLYPHS.library, go3("#/library")],
+      ["Settings", GLYPHS.settings, go3("#/settings")],
+      ["Confetti", GLYPHS.party, confetti],
+      ["Snow", GLYPHS.snow, snow]
+    ]) {
+      const chip = el("button", "mg-palette-chip");
+      chip.type = "button";
+      chip.tabIndex = -1;
+      chip.setAttribute("aria-label", label2);
+      chip.dataset.mgTip = label2;
+      chip.append(icon(glyph));
+      chip.addEventListener("click", () => {
+        close3();
+        run();
+      });
+      chips.append(chip);
+    }
+    const list = el("ul", "mg-palette-list");
+    list.id = "mg-palette-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Results");
+    const indexAt = (event) => Number(event.target.closest?.('[role="option"]')?.id.replace("mg-palette-item-", "") ?? -1);
+    list.addEventListener("pointermove", (event) => {
+      const index = indexAt(event);
+      if (index >= 0 && index !== active) setActive(index);
+    });
+    list.addEventListener("click", (event) => choose(indexAt(event)));
+    const footer = el("div", "mg-palette-footer");
+    const hint = (key2, label2) => {
+      const node = el("span", "");
+      node.append(label2, el("kbd", "", key2));
+      return node;
+    };
+    const completed = () => {
+      const typed = input.value;
+      if (!typed) return void 0;
+      return [items[active], ...items].find((i) => i?.title.toLowerCase().startsWith(typed.toLowerCase()) && i.title.length > typed.length);
+    };
+    const showGhost = () => {
+      const rest = completed()?.title.slice(input.value.length) ?? "";
+      const typed = el("span", "", input.value);
+      ghost.replaceChildren(...rest ? [typed, rest] : []);
+      const item = items[active];
+      footer.replaceChildren(
+        ...rest ? [hint("\u21E5", "Fill in")] : [],
+        hint("esc", "Close"),
+        ...item ? [hint("\u21B5", item.verb)] : []
+      );
+    };
+    const collect = () => {
+      const query = input.value.trim();
+      if (!query) return [...recentCommands(), ...commands()];
+      const found2 = commands().map((c) => ({ c, score: fit(c, query) })).filter((f) => f.score > 0).sort((a, b) => b.score - a.score);
+      const sure = query.length > 1 ? found2.filter((f) => f.score === 3) : [];
+      return [
+        ...sure.map(({ c }) => ({ ...c, section: "Best match" })),
+        ...titles,
+        ...found2.filter((f) => !sure.includes(f)).map(({ c }) => c),
+        { section: "Search", title: `Search Stremio for \u201C${query}\u201D`, glyph: GLYPHS.search, verb: "Search", run: go3(`#/search?search=${encodeURIComponent(query)}`) }
+      ];
+    };
+    const draw = () => {
+      items = collect();
+      active = Math.min(active, Math.max(items.length - 1, 0));
+      list.replaceChildren();
+      let section = "";
+      items.forEach((item, index) => {
+        if (item.section !== section) {
+          section = item.section;
+          const header = el("li", "mg-palette-section", section);
+          header.setAttribute("role", "presentation");
+          list.append(header);
+        }
+        const row = el("li", "mg-palette-item");
+        row.id = `mg-palette-item-${index}`;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(index === active));
+        if (item.poster !== void 0) {
+          const img = el("img", "mg-palette-poster");
+          img.alt = "";
+          img.loading = "lazy";
+          if (item.poster) img.src = item.poster;
+          row.append(img);
+        } else if (item.glyph) {
+          const glyph = el("span", "mg-palette-glyph");
+          glyph.append(icon(item.glyph));
+          row.append(glyph);
+        }
+        const text = el("span", "mg-palette-text");
+        text.append(el("span", "mg-palette-title", item.title));
+        if (item.subtitle) text.append(el("span", "mg-palette-subtitle", item.subtitle));
+        row.append(text);
+        if (typeof item.state === "boolean") {
+          const mark2 = el("span", "mg-palette-switch");
+          mark2.toggleAttribute("data-on", item.state);
+          mark2.setAttribute("role", "img");
+          mark2.setAttribute("aria-label", item.state ? "On" : "Off");
+          row.append(mark2);
+        } else if (item.state) row.append(el("span", "mg-palette-state", item.state));
+        list.append(row);
+      });
+      input.setAttribute("aria-activedescendant", `mg-palette-item-${active}`);
+      chips.hidden = input.value !== "";
+      showGhost();
+    };
+    const setActive = (index) => {
+      if (items.length === 0) return;
+      active = (index + items.length) % items.length;
+      list.querySelectorAll('[role="option"]').forEach((row) => row.setAttribute("aria-selected", String(row.id === `mg-palette-item-${active}`)));
+      input.setAttribute("aria-activedescendant", `mg-palette-item-${active}`);
+      document.getElementById(`mg-palette-item-${active}`)?.scrollIntoView({ block: "nearest" });
+      showGhost();
+    };
+    const choose = (index) => {
+      const item = items[index];
+      if (!item) return;
+      if (item.stays) {
+        item.run();
+        const top = list.scrollTop;
+        draw();
+        list.scrollTop = top;
+        return;
+      }
+      close3();
+      item.run();
+    };
+    const search = () => {
+      clearTimeout(searchTimer);
+      searchAbort?.abort();
+      const query = input.value.trim();
+      if (query.length < 2) return;
+      searchTimer = window.setTimeout(async () => {
+        const abort = searchAbort = new AbortController();
+        try {
+          const [movies, series] = await Promise.all(["movie", "series"].map((type) => findTitles(type, query, abort.signal)));
+          if (abort.signal.aborted) return;
+          titles = [...movies.slice(0, TITLES_PER_TYPE), ...series.slice(0, TITLES_PER_TYPE)].map((m) => ({
+            section: "Titles",
+            title: m.name,
+            subtitle: [m.type === "series" ? "Show" : "Movie", m.releaseInfo, m.imdbRating && `IMDb ${m.imdbRating}`].filter(Boolean).join(" \xB7 "),
+            poster: m.poster ?? "",
+            verb: "Open",
+            run: go3(`#/detail/${m.type}/${encodeURIComponent(m.id)}`)
+          }));
+          draw();
+        } catch (error) {
+          if (!abort.signal.aborted) StremioEnhancedAPI.logger.warn(`Search failed: ${error}`);
+        }
+      }, SEARCH_DELAY_MS);
+    };
+    const fill = () => {
+      const whole2 = completed();
+      if (!whole2) return false;
+      input.value = whole2.title;
+      changed();
+      return true;
+    };
+    const changed = () => {
+      active = 0;
+      titles = [];
+      draw();
+      list.scrollTop = 0;
+      search();
+    };
+    input.addEventListener("input", changed);
+    input.addEventListener("keydown", (event) => {
+      const atEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+      if (event.key === "ArrowDown") setActive(active + 1);
+      else if (event.key === "ArrowUp") setActive(active - 1);
+      else if (event.key === "Enter" && !event.isComposing) choose(active);
+      else if (event.key === "Escape") close3();
+      else if (event.key === "Tab") fill();
+      else if (event.key === "ArrowRight" && atEnd && fill()) {
+      } else return event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    backdrop.addEventListener("mousedown", (event) => {
+      if (event.target === backdrop) close3();
+    });
+    dialog.append(field, chips, list, footer);
+    backdrop.append(dialog);
+    document.body.append(backdrop);
+    const stopShimmer = mountShimmer(input, SUGGESTIONS);
+    const close3 = () => {
+      shut = null;
+      clearTimeout(searchTimer);
+      searchAbort?.abort();
+      stopShimmer();
+      backdrop.dataset.closing = "";
+      setTimeout(() => backdrop.remove(), 160);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+    shut = close3;
+    draw();
+    input.focus();
+    void refreshRecent().then(() => shut === close3 && input.value === "" && active === 0 && draw());
+  }
+  function mountPaletteKeys() {
+    const held = /* @__PURE__ */ new Set();
+    const flip = () => shut ? closePalette() : openPalette();
+    const busy = () => document.querySelector(".mg-intro") !== null;
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.code === "MetaLeft" || event.code === "MetaRight") {
+          held.add(event.code);
+          if (held.size === 2 && !event.repeat && !busy()) flip();
+          return;
+        }
+        if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k" && !busy()) {
+          event.preventDefault();
+          event.stopPropagation();
+          flip();
+        }
+      },
+      true
+    );
+    window.addEventListener("keyup", (event) => void held.delete(event.code), true);
+    window.addEventListener("blur", () => held.clear());
+  }
+
+  // src/plugins/glass-layout/introduction.ts
+  var SEEN = "mg-introduced";
+  var EDITION = "2";
+  var PRAISE_MS = 2e3;
+  var HINT_MS = 3e3;
+  var MAC = COMMAND === "\u2318";
+  var wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  function line(text) {
+    const node = el("h1", "mg-intro-line");
+    node.setAttribute("aria-label", text.replace(/\*/g, ""));
+    text.split(" ").forEach((word, i) => {
+      const part = el(word.startsWith("*") ? "em" : "span", "", word.replace(/\*/g, ""));
+      part.setAttribute("aria-hidden", "true");
+      part.style.setProperty("--mg-turn", String(i));
+      node.append(part, " ");
+    });
+    return node;
+  }
+  var DEMOS = [
+    [GLYPHS.search, "Dune: Part Two"],
+    [GLYPHS.moon, "Light mode"],
+    [GLYPHS.bar, "Bar position"],
+    [GLYPHS.snow, "Let it snow"]
+  ];
+  var open = false;
+  function introduce() {
+    if (open) return;
+    open = true;
+    const returnFocus = document.activeElement;
+    const root3 = el("div", "mg-intro");
+    root3.setAttribute("role", "dialog");
+    root3.setAttribute("aria-modal", "true");
+    root3.setAttribute("aria-label", "Introduction");
+    root3.tabIndex = -1;
+    const stage = el("div", "mg-intro-stage");
+    stage.setAttribute("aria-live", "polite");
+    const foot = el("div", "mg-intro-foot");
+    const dots = el("div", "mg-intro-dots");
+    dots.setAttribute("role", "img");
+    dots.append(...Array.from({ length: STEPS.length + 1 }, () => el("span", "")));
+    foot.append(button("Skip", null, "plain", () => end()), dots, button("Next", null, "plain", () => next(false)));
+    root3.append(el("div", "mg-intro-mist"), stage, foot);
+    document.body.append(root3);
+    root3.focus({ preventScroll: true });
+    let gone = false;
+    let pressed = () => {
+    };
+    let next = () => {
+    };
+    let stepKey;
+    const reach = (n) => {
+      foot.dataset.on = "";
+      dots.setAttribute("aria-label", `Step ${n + 1} of ${dots.childElementCount}`);
+      [...dots.children].forEach((dot, i) => dot.toggleAttribute("data-now", i === n));
+    };
+    const show = async (...nodes) => {
+      if (stage.childElementCount) {
+        stage.dataset.leaving = "";
+        await wait(360);
+        delete stage.dataset.leaving;
+      }
+      if (gone) return;
+      stage.replaceChildren(...nodes);
+      if (!root3.contains(document.activeElement)) root3.focus({ preventScroll: true });
+    };
+    const praise = async (words, ms) => {
+      stage.dataset.done = "";
+      stage.firstElementChild?.replaceWith(line(words));
+      await wait(ms);
+      delete stage.dataset.done;
+    };
+    const caps = MAC ? [cap("\u2318", "command", "Left", "MetaLeft"), cap("\u2318", "command", "Right", "MetaRight")] : [cap("\u2303", "ctrl", "Hold", "Control"), cap("K", "", "Press", "KeyK")];
+    const light = (event, on2) => {
+      for (const c of root3.querySelectorAll(".mg-intro-key")) if (event.code.startsWith(c.dataset.code ?? "-")) c.toggleAttribute("data-down", on2);
+    };
+    const down = (event) => {
+      light(event, true);
+      const chord = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+      if (chord || caps.every((c) => c.hasAttribute("data-down"))) pressed();
+      if (event.key.startsWith("Arrow") && document.activeElement?.closest(".mg-modes")) return;
+      const inButton = document.activeElement instanceof HTMLButtonElement;
+      if (event.key === "Escape") end();
+      else if (stepKey?.(event)) ;
+      else if (event.key === "Enter" && !inButton && !stage.querySelector(".mg-intro-demo")) next(false);
+      else if (event.key === "Enter" && !inButton) tryIt();
+      else if (event.key === "Tab") {
+        const stops = [...root3.querySelectorAll("button")].filter((stop) => stop.tabIndex >= 0 && stop.checkVisibility({ visibilityProperty: true }));
+        const at = stops.indexOf(document.activeElement);
+        stops[(at + (event.shiftKey ? stops.length - 1 : 1) + (at < 0 && event.shiftKey ? 1 : 0)) % stops.length]?.focus();
+      } else if (inButton && (event.key === "Enter" || event.key === " ")) return event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const up = (event) => light(event, false);
+    const release = () => root3.querySelectorAll(".mg-intro-key").forEach((c) => c.removeAttribute("data-down"));
+    root3.addEventListener("keydown", (event) => event.stopPropagation());
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("blur", release);
+    const end = () => {
+      if (gone) return;
+      gone = true;
+      open = false;
+      localStorage.setItem(SEEN, EDITION);
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("blur", release);
+      root3.dataset.closing = "";
+      setTimeout(() => root3.remove(), 500);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+    const tryIt = () => {
+      end();
+      openPalette();
+    };
+    const demo = () => {
+      const node = el("div", "mg-intro-demo");
+      const mark2 = el("span", "mg-intro-demo-icon");
+      const typed = el("span", "mg-intro-demo-text");
+      const bar4 = el("div", "mg-intro-demo-bar");
+      bar4.setAttribute("aria-hidden", "true");
+      bar4.append(mark2, typed);
+      const icons = el("div", "mg-intro-demo-icons");
+      icons.setAttribute("aria-hidden", "true");
+      icons.append(...[GLYPHS.home, GLYPHS.movies, GLYPHS.shows, GLYPHS.library, GLYPHS.settings, GLYPHS.party, GLYPHS.snow].map((g) => icon(g)));
+      const choices = el("div", "mg-actions");
+      choices.append(button("Try it", null, "primary", tryIt), button("Start watching", null, "plain", end));
+      node.append(bar4, icons, el("p", "mg-intro-hint", `Titles, pages and settings, always ${COMMAND}K away.`), choices);
+      void (async () => {
+        const calm5 = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        for (let i = 0; !gone; i = (i + 1) % DEMOS.length) {
+          const [glyph, words] = DEMOS[i];
+          mark2.replaceChildren(icon(glyph));
+          for (let n = calm5 ? words.length : 1; n <= words.length && !gone; n += 1) {
+            typed.textContent = words.slice(0, n);
+            await wait(55);
+          }
+          await wait(1500);
+        }
+      })();
+      return node;
+    };
+    void (async () => {
+      await wait(500);
+      await show(line("Welcome to *Refract*"));
+      const [titles] = await Promise.all([pictures().catch(() => []), wait(1900)]);
+      for (const [n, step] of STEPS.entries()) {
+        if (gone) return;
+        const over = new Promise((resolve) => next = resolve);
+        const { node, key: key2 } = step.build(titles, () => next(true));
+        node.classList.add("mg-intro-step");
+        reach(n);
+        await show(line(step.words), node, el("p", "mg-intro-hint", step.hint));
+        stepKey = key2;
+        const done2 = await over;
+        if (done2 && step.praise) await praise(step.praise, PRAISE_MS);
+        stepKey = void 0;
+      }
+      next = () => {
+      };
+      reach(STEPS.length);
+      await show(line("One last *thing*"));
+      await wait(1700);
+      const keys = el("div", "mg-intro-keys");
+      keys.append(...caps);
+      const hint = el("p", "mg-intro-hint mg-late-hint", MAC ? "Or \u2318K, if yours has only one." : "Together.");
+      setTimeout(() => hint.dataset.on = "", HINT_MS);
+      await show(line(MAC ? "Press both *command* keys" : "Press *ctrl* and K"), keys, hint);
+      if (gone) return;
+      const done = await new Promise((resolve) => {
+        next = resolve;
+        pressed = () => resolve(true);
+      });
+      if (gone) return;
+      pressed = next = () => {
+      };
+      if (done) await praise("Perfect", 1200);
+      await show(line("Meet the *command* *bar*"), demo());
+    })();
+  }
+  function introduceOnce() {
+    if (localStorage.getItem(SEEN) === EDITION) return;
+    const timer = window.setInterval(() => {
+      if (document.documentElement.dataset.mgRoute !== "board" || !document.querySelector(".mg-hero-slide") || document.querySelector(".modals-container > *, .modal-container")) return;
+      clearInterval(timer);
+      introduce();
+    }, 500);
+  }
+
+  // src/plugins/glass-layout/categories.ts
+  var LEAVE_MS2 = 200;
+  function openCategories(names, now, pick) {
+    const returnFocus = document.activeElement;
+    const veil = el("div", "mg-categories");
+    veil.setAttribute("role", "dialog");
+    veil.setAttribute("aria-modal", "true");
+    veil.setAttribute("aria-label", "Categories");
+    const list = el("div", "mg-categories-list");
+    const rows2 = ["", ...names].map((name) => {
+      const row = el("button", "mg-category", name || "All categories");
+      row.type = "button";
+      if (name === now) {
+        row.setAttribute("aria-current", "true");
+        row.append(icon(GLYPHS.check));
+      }
+      row.addEventListener("click", () => {
+        close3();
+        if (name !== now) pick(name);
+      });
+      return row;
+    });
+    list.append(...rows2);
+    const shut3 = button("Close", icon(GLYPHS.close), "round", () => close3());
+    veil.append(list, shut3);
+    veil.addEventListener("click", (event) => event.target === veil && close3());
+    const stops = [...rows2, shut3];
+    const key2 = (event) => {
+      const at = stops.indexOf(document.activeElement);
+      const to = (index) => stops[(index + stops.length) % stops.length].focus();
+      if (event.key === "Escape") close3();
+      else if (event.key === "ArrowDown" || event.key === "Tab" && !event.shiftKey) to(at + 1);
+      else if (event.key === "ArrowUp" || event.key === "Tab") to(at < 0 ? -1 : at - 1);
+      else return event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", key2, true);
+    document.body.append(veil);
+    (rows2.find((row) => row.hasAttribute("aria-current")) ?? rows2[0]).focus();
+    const close3 = () => {
+      window.removeEventListener("keydown", key2, true);
+      veil.dataset.closing = "";
+      setTimeout(() => veil.remove(), LEAVE_MS2);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+  }
+
+  // src/plugins/glass-layout/pages.ts
+  var SLIDES = 7;
+  var SLIDE_MS = 9e3;
+  var PER_ROW = 24;
+  var calm2 = matchMedia("(prefers-reduced-motion: reduce)");
+  function card(t, resume = false) {
+    const node = el("a", "mg-card");
+    node.href = resume ? playOf(t) : detailsOf(t);
+    node.setAttribute("aria-label", [t.name, resume && t.left].filter(Boolean).join(", "));
+    const art2 = artwork(t, "mg-card-art", "card");
+    art2.querySelector("img")?.setAttribute("loading", "lazy");
+    const foot = el("div", "mg-card-foot");
+    foot.append(logo(t, "span", "mg-card-logo"));
+    if (resume) {
+      if (t.left) foot.append(el("span", "mg-card-left", t.left));
+      const track2 = el("span", "mg-progress");
+      track2.style.setProperty("--mg-progress", `${t.progress ?? 0}%`);
+      foot.append(track2);
+    }
+    art2.append(foot);
+    node.append(art2);
+    bindTitle(node, t);
+    return node;
+  }
+  function rowOf(row, resume = false) {
+    const node = el("section", "mg-row");
+    node.dataset.key = row.key;
+    const head = el("div", "mg-row-head");
+    const heading = el("h2", "mg-row-title");
+    const name = el("span", "mg-row-name", row.name);
+    if (row.href) {
+      const link = el("a", "");
+      link.href = row.href;
+      link.append(name, icon(GLYPHS.next));
+      heading.append(link);
+    } else heading.append(name);
+    head.append(heading);
+    const list = el("div", "mg-row-cards");
+    list.append(...row.titles.slice(0, PER_ROW).map((t) => card(t, resume)));
+    if (row.titles.length === 0) list.append(el("p", "mg-row-none", "Nothing here yet"));
+    node.append(head, list);
+    return node;
+  }
+  function placeholder(name) {
+    const node = el("section", "mg-row mg-loading");
+    node.append(el("h2", "mg-row-title", name));
+    const list = el("div", "mg-row-cards");
+    list.append(...Array.from({ length: 6 }, () => el("div", "mg-card")));
+    node.append(list);
+    return node;
+  }
+  function createHero() {
+    const node = el("section", "mg-hero mg-loading");
+    node.setAttribute("aria-label", "Featured");
+    const art2 = el("div", "mg-hero-art");
+    const lead = el("div", "mg-hero-lead");
+    const dots = el("div", "mg-dots");
+    node.append(art2, lead, dots);
+    const glow = createGlow();
+    let titles = [];
+    let current2 = -1;
+    let touched = false;
+    const go4 = (index) => {
+      if (index === current2 || !titles[index]) return;
+      current2 = index;
+      const t = titles[index];
+      const old = [...art2.children];
+      const next = artwork(t, "mg-hero-slide", "full");
+      const arrive = () => {
+        if (current2 !== index) return next.remove();
+        next.dataset.on = "";
+        next.addEventListener("animationend", () => old.forEach((n) => n.remove()), { once: true });
+      };
+      const image = [...next.querySelectorAll("img")].at(-1);
+      image?.addEventListener("load", arrive, { once: true });
+      image?.addEventListener("error", arrive, { once: true });
+      art2.append(next);
+      const text = el("div", "mg-hero-text");
+      const facts = el("p", "mg-hero-facts", factsOf(t));
+      facts.dataset.kind = t.type === "movie" ? "Movie" : "Show";
+      text.append(logo(t, "h1", "mg-hero-logo"), facts, el("p", "mg-hero-story", t.description ?? ""), titleActions(t, "details"));
+      const held = [...lead.querySelectorAll("button")].indexOf(document.activeElement);
+      lead.replaceChildren(text);
+      text.querySelectorAll("button")[held]?.focus({ preventScroll: true });
+      [...dots.children].forEach((dot, i) => dot.setAttribute("aria-pressed", String(i === index)));
+      if (preference("ambient")) glow.light(artOf(t));
+    };
+    const timer = window.setInterval(() => {
+      const box = node.getBoundingClientRect();
+      if (!preference("rotateFeatured") || touched || calm2.matches || document.hidden || !node.offsetParent || box.bottom < box.height / 2) return;
+      if (location.hash.startsWith("#/detail") || location.hash.startsWith("#/settings") || node.matches(isTv() ? ":hover" : ":hover, :focus-within")) return;
+      go4((current2 + 1) % titles.length);
+    }, SLIDE_MS);
+    return {
+      node,
+      glow: glow.node,
+      show(next) {
+        if (next.length === 0 || titles.length > 0) return;
+        titles = next;
+        node.classList.remove("mg-loading");
+        dots.append(
+          ...titles.map((t, i) => {
+            const dot = el("button", "mg-dot");
+            dot.type = "button";
+            dot.setAttribute("aria-label", t.name);
+            dot.addEventListener("click", () => {
+              touched = true;
+              go4(i);
+            });
+            return dot;
+          })
+        );
+        go4(0);
+      },
+      stop: () => clearInterval(timer)
+    };
+  }
+  var withArt = (titles) => titles.filter((t) => artOf(t) && t.description).slice(0, SLIDES);
+  var year = String((/* @__PURE__ */ new Date()).getFullYear());
+  var genres = (type, names) => names.map((g) => [g, () => cinemeta(type, "top", g, g)]);
+  var ROWS = {
+    movies: [
+      ["Trending", () => cinemeta("movie", "top", "Trending")],
+      ["New", () => cinemeta("movie", "year", "New", year)],
+      ["Featured", () => cinemeta("movie", "imdbRating", "Featured")],
+      ...genres("movie", ["Action", "Comedy", "Drama", "Sci-Fi", "Thriller", "Animation", "Documentary"])
+    ],
+    shows: [
+      ["Trending", () => cinemeta("series", "top", "Trending")],
+      ["New", () => cinemeta("series", "year", "New", year)],
+      ["Featured", () => cinemeta("series", "imdbRating", "Featured")],
+      ...genres("series", ["Drama", "Comedy", "Crime", "Sci-Fi", "Mystery", "Animation", "Documentary"])
+    ],
+    anime: [
+      ["Trending", () => cinemeta("series", "top", "Trending", "Anime")],
+      ["Movies", () => cinemeta("movie", "top", "Movies", "Anime")],
+      ["Featured", () => cinemeta("series", "imdbRating", "Featured", "Anime")]
+    ]
+  };
+  var CATEGORIES = Object.fromEntries(
+    ["home", "movies", "shows"].map((tab) => [
+      tab,
+      ["Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "History", "Horror", "Mystery", "Romance", "Sci-Fi", "Thriller", "War", "Western"]
+    ])
+  );
+  var genreRows = (tab, genre) => {
+    if (tab === "home") {
+      return [
+        [`${genre} movies`, () => cinemeta("movie", "top", `${genre} movies`, genre)],
+        [`${genre} shows`, () => cinemeta("series", "top", `${genre} shows`, genre)],
+        [`Featured ${genre} movies`, () => cinemeta("movie", "imdbRating", `Featured ${genre} movies`, genre)],
+        [`Featured ${genre} shows`, () => cinemeta("series", "imdbRating", `Featured ${genre} shows`, genre)]
+      ];
+    }
+    const type = tab === "movies" ? "movie" : "series";
+    return [
+      [`Trending in ${genre}`, () => cinemeta(type, "top", `Trending in ${genre}`, genre)],
+      [`Featured in ${genre}`, () => cinemeta(type, "imdbRating", `Featured in ${genre}`, genre)]
+    ];
+  };
+  var loaded = /* @__PURE__ */ new Map();
+  function once(key2, load2) {
+    let row = loaded.get(key2);
+    if (!row) {
+      row = load2();
+      loaded.set(key2, row);
+      row.catch(() => loaded.delete(key2));
+    }
+    return row;
+  }
+  function catalogPage(tab, genre, hero, rows2) {
+    const pending = /* @__PURE__ */ new Map();
+    const near = new IntersectionObserver(
+      (entries) => entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        near.unobserve(target);
+        pending.get(target)?.();
+      }),
+      { rootMargin: "600px" }
+    );
+    (genre || tab === "home" ? genreRows(tab, genre) : ROWS[tab]).forEach(([name, load2], index) => {
+      const place = placeholder(name);
+      rows2.append(place);
+      pending.set(place, async () => {
+        try {
+          const row = await once(`${tab}/${name}`, load2);
+          if (!place.isConnected) return;
+          if (index === 0) hero.show(withArt(row.titles));
+          if (row.titles.length === 0) place.remove();
+          else place.replaceWith(rowOf(row));
+        } catch (error) {
+          place.remove();
+          StremioEnhancedAPI.logger.warn(`${name} did not load: ${error}`);
+        }
+      });
+      near.observe(place);
+    });
+    return () => near.disconnect();
+  }
+  function homePage(hero, rows2) {
+    const layout = createHomeLayout(rows2);
+    const waiting = [placeholder("Trending movies"), placeholder("Trending shows")];
+    const more = [placeholder("Loading")];
+    layout.show([], waiting);
+    let gone = false;
+    const show = async () => {
+      const [watching, board] = await Promise.all([continueWatching().catch(() => []), boardRows().catch(() => null)]);
+      if (gone) return;
+      const list = myList(PER_ROW);
+      const own = (row, sign, resume = false) => ({
+        key: row.key,
+        name: row.name,
+        empty: row.titles.length === 0,
+        sign: JSON.stringify(sign),
+        build: () => rowOf(row, resume)
+      });
+      const seen2 = /* @__PURE__ */ new Map();
+      const catalogs = (board?.rows ?? []).map((row) => {
+        const count = (seen2.get(row.key) ?? 0) + 1;
+        seen2.set(row.key, count);
+        return own(count > 1 ? { ...row, key: `${row.key}/${count}` } : row, "");
+      });
+      layout.show(
+        [
+          own({ key: "watching", name: "Continue watching", titles: watching }, watching.map((t) => [t.id, t.progress, t.left]), true),
+          own({ key: "list", name: "My list", href: "#/library", titles: list }, list.map((t) => t.id)),
+          ...catalogs
+        ],
+        board && !board.loading ? [] : catalogs.length ? more : waiting
+      );
+      if (!board) return;
+      const [movies, shows] = ["movie", "series"].map((type) => withArt(board.rows.find((r) => r.type === type)?.titles ?? []));
+      if (movies.length && shows.length) hero.show(shows.flatMap((one, i) => movies[i] ? [movies[i], one] : [one]).slice(0, SLIDES));
+      else if (!board.loading) hero.show([...movies, ...shows]);
+    };
+    let timer = 0;
+    const later = () => {
+      timer ||= window.setTimeout(() => {
+        timer = 0;
+        void show();
+      }, 120);
+    };
+    const stops = [
+      whenReady(() => {
+        void loadBoard();
+        later();
+      }),
+      onState(["board", "ctx", "continue_watching_preview", "library_items"], later)
+    ];
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      layout.stop();
+      stops.forEach((stop) => stop());
+    };
+  }
+  var refresh = () => {
+  };
+  var updatePage = () => refresh();
+  function mountPages() {
+    return watch(byClass("board-content"), (board) => {
+      if (!hasClass(board, "board-content")) return;
+      const node = el("main", "mg-page");
+      board.prepend(node);
+      let shown = null;
+      let genre = "";
+      let stop = () => {
+      };
+      const show = () => {
+        const tab = tabOf() ?? shown ?? "home";
+        if (tab === shown) return;
+        shown = tab;
+        genre = "";
+        build2(tab);
+      };
+      const build2 = (tab) => {
+        stop();
+        const hero = createHero();
+        const names = CATEGORIES[tab];
+        if (names) {
+          const pick = button(
+            genre || "Categories",
+            null,
+            "plain",
+            () => openCategories(names, genre, (name) => {
+              genre = name;
+              build2(tab);
+              node.querySelector(".mg-hero-pick")?.focus({ preventScroll: true });
+            })
+          );
+          pick.classList.add("mg-hero-pick");
+          pick.append(icon(GLYPHS.down));
+          pick.setAttribute("aria-haspopup", "dialog");
+          hero.node.append(pick);
+        }
+        const rows2 = el("div", "mg-rows");
+        node.replaceChildren(hero.glow, hero.node, rows2);
+        board.scrollTop = 0;
+        const leave = tab === "home" && !genre ? homePage(hero, rows2) : catalogPage(tab, genre, hero, rows2);
+        stop = () => {
+          hero.stop();
+          leave();
+        };
+      };
+      refresh = show;
+      show();
+      return () => {
+        stop();
+        node.remove();
+        if (refresh === show) refresh = () => {
+        };
+      };
+    });
+  }
+
+  // src/plugins/glass-layout/pages.css
+  var pages_default = `/* Home, Movies, Shows and Anime. Every value comes from the Refract
    design system (the --ds-* and --mg-* variables). */
 
 /* Our pages stand in for Stremio's own Home. */
@@ -1768,7 +5095,10 @@ html:not([data-mg-live]) .mg-menu[data-closing] {
     -webkit-backdrop-filter: var(--mg-glass-blur);
     backdrop-filter: var(--mg-glass-blur);
 }
-`;var Xr=`/* The command bar. Every value comes from the Refract design system
+`;
+
+  // src/plugins/glass-layout/palette.css
+  var palette_default = `/* The command bar. Every value comes from the Refract design system
    (the --ds-* and --mg-* variables the theme defines). */
 
 .mg-palette-backdrop {
@@ -2051,7 +5381,1321 @@ html:not([data-mg-live]) .mg-menu[data-closing] {
         animation: none;
     }
 }
-`;var Zr=1600,ht=.5,Ci=5,Hi=50,$i=400,Ri=480,Ii=100,en=260,Za=1e3,Te=window,tn=e=>(Te.chrome?.webview??Te.ipc)?.postMessage(JSON.stringify(e)),zi=e=>tn({action:"requestThumbnail",time:e,maxWidth:$i});function an(e,t,a){let o=n("div","mg-film");o.setAttribute("aria-hidden","true"),e.querySelector(":scope > [class*='video-layer-']")?.after(o),o.isConnected||e.prepend(o);let r=new Map,s=null,i=0,d=-Zr,c=(k,P,R)=>{let j=k.getContext("2d");if(!j||!s)return;let{clientWidth:D,clientHeight:Y}=e,G=Math.min(D/s.naturalWidth,Y/s.naturalHeight),Q=s.naturalWidth*G,w=s.naturalHeight*G;j.globalAlpha=R,R===1&&j.fillRect(0,0,k.width,k.height),j.drawImage(s,((D-Q)/2-P.x)*ht,((Y-w)/2-P.y)*ht,Q*ht,w*ht)},m=()=>document.dispatchEvent(new CustomEvent("mg-film",{detail:o})),p=()=>{if(!s||f)return;let k=[...e.querySelectorAll("[data-mg-glass='panel'], [data-mg-glass='tile']"),...document.querySelectorAll("body > .mg-menu")].filter(D=>!D.closest(".mg-pause")&&!D.parentElement?.closest("[data-mg-glass]")),P=new Set(k);for(let[D,Y]of r)P.has(D)||(Y.remove(),r.delete(D));let R=k.map(D=>D.getBoundingClientRect()),j=!1;k.forEach((D,Y)=>{let G=R[Y],Q=r.get(D);Q||r.set(D,Q=n("canvas",D.closest(".mg-widgets")?"mg-film-widget":""));let w=[G.x,G.y,G.width,G.height].map(Math.round).join(" ");if(Q.dataset.at===w||(Q.dataset.at=w,j=!0,Q.hidden=!G.width,!G.width))return;let[x,z]=[Math.ceil(G.width*ht),Math.ceil(G.height*ht)];(Q.width!==x||Q.height!==z)&&(Q.width=x,Q.height=z,Object.assign(Q.style,{width:`${G.width-2}px`,height:`${G.height-2}px`,borderRadius:getComputedStyle(D).borderRadius})),Q.style.left=`${G.x+1}px`,Q.style.top=`${G.y+1}px`,c(Q,G,1),Q.isConnected||o.append(Q)}),j&&m()},h=k=>{let P=!s;if(s=k,clearInterval(i),p(),P)return;let R=Ci;i=window.setInterval(()=>{R-=1;for(let[j,D]of r)D.hidden||c(D,j.getBoundingClientRect(),R?1/(R+1):1);m(),R||clearInterval(i)},Hi)},g=Te.__receiveThumbnailPreview,v=k=>{g?.(k);let P=t()?.currentTime??-1;if(!k?.dataUrl||Math.abs(k.time-P)>12||!a())return;let R=new Image;R.src=k.dataUrl,R.decode().then(()=>o.isConnected&&h(R),()=>{})};Te.__receiveThumbnailPreview=v;let f=null,T=!1,H=async k=>{if(!(T||!a())){T=!0;try{let P=Uint8Array.from(atob(k),j=>j.charCodeAt(0)),R=await createImageBitmap(new Blob([P],{type:"image/jpeg"}));o.isConnected&&(f||(clearInterval(i),r.forEach(j=>j.remove()),r.clear(),f=n("canvas","mg-film-live"),o.append(f),document.documentElement.dataset.mgFilm="live"),(f.width!==R.width||f.height!==R.height)&&(f.width=R.width,f.height=R.height),f.getContext("2d")?.drawImage(R,0,0),m()),R.close()}finally{T=!1}}};Te.__receiveLiveFrame=H;let _=()=>{if(f)for(let k of e.querySelectorAll("canvas[data-lg-canvas]"))k.nextElementSibling?.matches("[data-mg-glass='panel'], [data-mg-glass='tile']")||k.closest(".mg-widgets")||k.animate([{opacity:0},{opacity:0,offset:Ii/en},{}],en)};Te.__receiveLiveCut=_;let M=-Za,I=()=>{f&&(f.remove(),f=null,m(),M=-Za,delete document.documentElement.dataset.mgFilm)},L=window.setInterval(()=>{if(!a())return I();if(Date.now()-M>=Za&&(M=Date.now(),tn({action:"requestLiveFrames",maxWidth:Ri})),f)return;p();let k=t();!k||!(k.duration>0)||Date.now()-d<Zr||k.paused&&s||(d=Date.now(),zi(k.currentTime))},200);return{place:p,stop(){clearInterval(L),clearInterval(i),Te.__receiveLiveFrame===H&&delete Te.__receiveLiveFrame,Te.__receiveLiveCut===_&&delete Te.__receiveLiveCut,delete document.documentElement.dataset.mgFilm,Te.__receiveThumbnailPreview===v&&(Te.__receiveThumbnailPreview=g),o.remove()}}}var Oi=1100,Di=matchMedia("(prefers-reduced-motion: reduce)");function Ni(e){let t=Math.max(0,Math.round(e)),a=[Math.floor(t/60)%60,t%60].map(o=>String(o).padStart(2,"0")).join(":");return t>=3600?`${Math.floor(t/3600)}:${a}`:a.replace(/^0/,"")}function on(e){let t=n("div","mg-flash");t.setAttribute("role","status");let a=n("div","mg-flash-pill");a.dataset.mgGlass="capsule";let o=n("span","mg-flash-mark"),r=n("strong",""),s=n("span","mg-flash-small"),i=n("span","mg-flash-track"),d=n("div","mg-flash-face");d.append(o,r,s,i),a.append(d),t.append(a);let c=0,m="",p=0,h=0,g=()=>"on"in t.dataset,v=(f,T,H,_,M)=>{t.dataset.kind!==f&&(t.dataset.kind=f),m!==T&&o.replaceChildren(A(m=T)),r.textContent=H,s.textContent=_,M&&!Di.matches&&o.animate([{transform:`translateX(${M*7}px) rotate(${M*24}deg)`},{transform:"none"}],{duration:380,easing:"cubic-bezier(0.23, 1, 0.32, 1)"}),t.dataset.on="",e(),clearTimeout(c),c=window.setTimeout(()=>delete t.dataset.on,Oi)};return{node:t,skip(f,T,H){(!g()||t.dataset.kind!=="skip"||Math.sign(p)!==Math.sign(f))&&(p=0,h=T-f),p+=f;let _=Math.min(Math.max(h+p,0),H);i.style.setProperty("--mg-progress",`${H>0?_/H*100:0}%`),v("skip",f<0?u.behind:u.ahead,`${f<0?"\u2212":"+"}${Math.abs(p)} s`,Ni(_),Math.sign(f))},volume(f,T,H){i.style.setProperty("--mg-progress",`${H?0:f*100}%`),v("volume",H||f===0?u.mute:f<.5?u.soft:u.sound,H?"Muted":T,"",0)},speed(f){v("speed",u.speed,`${f}\xD7`,"Speed",0)},stop(){clearTimeout(c),t.remove()}}}var eo={recap:"recap",intro:"intro",outro:"credits"},_i="https://api.introdb.app/segments",Fi=10080*60*1e3,ji="mg-skip:",Wi=8e3;function qi(e){return["recap","intro","outro"].flatMap(t=>{let a=Number(e[t]?.start_ms??NaN)/1e3,o=Number(e[t]?.end_ms??NaN)/1e3;return Number.isFinite(a)&&Number.isFinite(o)&&a>=0&&o-a>=2?[{kind:t,from:a,to:o}]:[]})}function Ki(e){try{let{until:t,segments:a}=JSON.parse(localStorage.getItem(e)??"null")??{};if(t>Date.now()&&Array.isArray(a))return a}catch{}return localStorage.removeItem(e),null}async function rn(e){let[,t,a,o]=e.match(/^(tt\d+):(\d+):(\d+)$/)??[];if(!t)return[];let r=ji+e,s=Ki(r);if(s)return s;let i=await fetch(ca(`${_i}?imdb_id=${t}&season=${a}&episode=${o}`),{signal:AbortSignal.timeout(Wi)});if(!i.ok&&i.status!==404)throw new Error(`introdb.app answered ${i.status}`);let d=i.ok?qi(await i.json()):[];try{localStorage.setItem(r,JSON.stringify({until:Date.now()+Fi,segments:d}))}catch{}return d}var Bi=700,Vi=700,Gi=5e3;function Ui(e,t){let a=new Image;a.onload=()=>{let o=n("canvas","");[o.width,o.height]=[20,11],o.getContext("2d")?.drawImage(a,0,0,20,11),[t.width,t.height]=[240,135];let r=t.getContext("2d");r&&(r.imageSmoothingQuality="high",r.drawImage(o,0,0,240,135),t.dataset.here="")},a.src=e}function nn(e){let t=n("div","mg-splash");t.setAttribute("role","status");let a=n("canvas","mg-splash-soft"),o=n("div","mg-splash-face"),r=n("div","mg-splash-logo"),s=n("p","mg-splash-line"),i=n("p","mg-splash-words","Loading");o.append(r,s,i),t.append(a,o);let d=e.querySelector(`:scope > ${F("nav-bar-layer")}`);d?d.before(t):e.append(t);let c=performance.now(),m="",p=0,h=!1,g=v=>{p=Math.max(p,Math.min(v,1)),r.style.setProperty("--mg-filled",`${(p*100).toFixed(1)}%`)};return{tell(v,f){let T=`${v.id}/${f?.id}`;if(m===T)return;m=T;let H=dt(ve(v));t.querySelector(".mg-splash-art")?.remove(),t.prepend(ye(v,"mg-splash-art","full")),H&&Ui(H,a);let _=ge(v,"span","mg-splash-lit");_.setAttribute("aria-hidden","true"),r.replaceChildren(ge(v,"span","mg-splash-dim"),_),s.textContent=f?[f.season!=null&&`Season ${f.season}, episode ${f.episode}`,f.title].filter(Boolean).join(" \xB7 "):v.releaseInfo??""},tick(){if(h)return;let v=e.querySelector(`:scope > ${F("buffering-layer")}`),[f,T]=[...v?.querySelectorAll(F("stat"))??[]].map(M=>parseFloat(M.textContent??""));if(f===void 0){g(.95*(1-Math.exp((c-performance.now())/Gi))),i.textContent=performance.now()-c>12e3?"Still loading. This source is slow.":"Loading";return}let H=[...v?.querySelectorAll("img")??[]].map(M=>M.style.clipPath).find(Boolean),_=H?100-parseFloat(H.split(/\s+/)[1]):0;g(_/100),i.textContent=f?[`${Math.round(_)}%`,`${f} ${f===1?"peer":"peers"}`,T?`${T} MB/s`:""].filter(Boolean).join(" \xB7 "):"Finding peers"},leave(v=!1){if(!h){if(h=!0,v)return t.remove();g(1),setTimeout(()=>{t.dataset.closing="",setTimeout(()=>t.remove(),Vi)},Math.max(0,Bi-(performance.now()-c)))}}}}var to="mg-city";var Yi=[[0,"Clear"],[2,"Partly cloudy"],[3,"Cloudy"],[48,"Fog"],[57,"Drizzle"],[67,"Rain"],[77,"Snow"],[82,"Showers"],[86,"Snow showers"],[99,"Thunderstorm"]],Rt=()=>localStorage.getItem(to)??"";function dn(e){e.trim()?localStorage.setItem(to,e.trim()):localStorage.removeItem(to)}var ft=null,sn=async(e,t)=>{let a=await fetch(`${e}?${new URLSearchParams(t)}`,{credentials:"omit",referrerPolicy:"no-referrer"});if(!a.ok)throw new Error(`Open-Meteo answered ${a.status}`);return a.json()};async function Qi(e){let t=(await sn("https://geocoding-api.open-meteo.com/v1/search",{name:e,count:"1"})).results?.[0];if(!t)return null;let a=await sn("https://api.open-meteo.com/v1/forecast",{latitude:String(t.latitude),longitude:String(t.longitude),timezone:"auto",forecast_days:"1",current:"temperature_2m,weather_code",daily:"temperature_2m_max,temperature_2m_min",temperature_unit:t.country_code==="US"?"fahrenheit":"celsius"});return{city:t.name,now:Math.round(a.current.temperature_2m),high:Math.round(a.daily.temperature_2m_max[0]),low:Math.round(a.daily.temperature_2m_min[0]),sky:Yi.find(([o])=>a.current.weather_code<=o)?.[1]??""}}function ln(){let e=Rt();if(!ft||ft.city!==e||Date.now()-ft.at>18e5){let t=Qi(e);ft={city:e,at:Date.now(),weather:t},t.catch(()=>ft=null)}return ft.weather}var It={clock:"widgetClock",ends:"widgetEnds",next:"widgetNext",sleep:"widgetSleep",weather:"widgetWeather"},ao={clock:"Clock",ends:"Time left",next:"Up next",sleep:"Sleep timer",weather:"Weather"},cn=Object.keys(It),Ji={clock:[-2,0],ends:[-1,0],next:[1,0],sleep:[2,0],weather:[0,1]},Xi={clock:[-1,-.5],ends:[-1,.5],next:[1,-.5],sleep:[1,.5],weather:[0,1.13]},Zi=1008,pn=128,mn=pn+16,ed=400,td=160,oo="mg-widgets",Ze=16,ad=10,od=6,ya=[15,30,45,60],rd={sleep:u.moon},nd=()=>{try{return JSON.parse(localStorage.getItem(oo)??"{}")}catch{return{}}};function gn(e){let{container:t}=e,a=n("div","mg-widgets"),o=new Map,r=[],s=nd(),i=!1,d=l=>{let b=(innerWidth>=Zi?Ji:Xi)[l];if(!b)return[0,0];let[E,N]=b;return[E&&Math.sign(E)*(ed/2+Ze+pn/2+(Math.abs(E)-1)*mn),N===1||N>1?N*td:N*mn]},c=(l,b,[E,N])=>{let $=Math.max(0,t.clientWidth/2-l.offsetWidth/2-Ze),W=Math.max(0,t.clientHeight/2-l.offsetHeight/2-Ze),q=[Math.min(Math.max(E,-$),$),Math.min(Math.max(N,-W),W)];return l.style.setProperty("--mg-x",`${Math.round(q[0])}px`),l.style.setProperty("--mg-y",`${Math.round(q[1])}px`),l.dataset.mgAt=q.map(Math.round).join(" "),l.dataset.mgWidget=b,q},m=()=>{for(let[l,b]of o)c(b,l,s[l]??d(l)),b.toggleAttribute("data-free",!s[l]);e.moved()},p=(l,b)=>{s[l]=b.map(Math.round),o.get(l)?.removeAttribute("data-free"),localStorage.setItem(oo,JSON.stringify(s))},h=l=>(l.dataset.mgAt??"0 0").split(" ").map(Number),g=(l,[b,E])=>{let N=[...o.values()].filter(W=>W!==l),$=(W,q,B)=>{let oe=[0];for(let te of N){let J=h(te)[B],re=(B?te.offsetHeight:te.offsetWidth)/2;oe.push(J,J-re+q,J+re-q,J-re-Ze-q,J+re+Ze+q)}let ae=oe.reduce((te,J)=>Math.abs(J-W)<Math.abs(te-W)?J:te);return Math.abs(ae-W)<=ad?ae:W};return[$(b,l.offsetWidth/2,0),$(E,l.offsetHeight/2,1)]},v=(l,b)=>{let E=$=>{if($.button!==0||$.target.closest('button, input, [class*="slider-"], [class*="button-container-"]'))return;let W=h(l),q=!1,B=0,oe=[0,0],ae=()=>{B=0,c(l,b,g(l,[W[0]+oe[0],W[1]+oe[1]])),e.moved()},te=re=>{let[ne,he]=[re.clientX-$.clientX,re.clientY-$.clientY];!q&&Math.hypot(ne,he)<od||(q=!0,l.dataset.mgDragging="",oe=[ne,he],B||=requestAnimationFrame(ae))},J=()=>{if(window.removeEventListener("pointermove",te),window.removeEventListener("pointerup",J),window.removeEventListener("pointercancel",J),delete l.dataset.mgDragging,B&&(cancelAnimationFrame(B),ae()),!q)return;p(b,h(l));let re=ne=>{ne.stopPropagation(),ne.preventDefault()};window.addEventListener("click",re,{capture:!0,once:!0}),setTimeout(()=>window.removeEventListener("click",re,!0))};window.addEventListener("pointermove",te),window.addEventListener("pointerup",J),window.addEventListener("pointercancel",J)},N=$=>{let q={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[$.key];if(!i||!q||$.target!==l)return;$.preventDefault(),$.stopPropagation();let[B,oe]=h(l);p(b,c(l,b,[B+q[0]*Ze,oe+q[1]*Ze])),e.moved()};return l.addEventListener("pointerdown",E),l.addEventListener("keydown",N),()=>{l.removeEventListener("pointerdown",E),l.removeEventListener("keydown",N)}},f=0,T=!1,H=-1,_=()=>{H=H+1>ya.length?-1:H+1,T=H===ya.length,f=ya[H]?Date.now()+ya[H]*6e4:0,D()},M=()=>{let l=e.film();return l&&l.duration>0?(l.duration-l.currentTime)*1e3/(l.playbackRate||1):null},I=l=>new Date(l).toLocaleTimeString(void 0,{hour:"numeric",minute:"2-digit"}),L=l=>new Intl.DateTimeFormat(void 0,{hour:"numeric",minute:"2-digit"}).formatToParts(l).filter(b=>b.type!=="dayPeriod").map(b=>b.value).join("").trim(),k={label:"Weather",big:"\u2013",line:""},P={clock:()=>{let l=new Date;return{label:l.toLocaleDateString(void 0,{weekday:"long"}),big:String(l.getDate()),line:I(Date.now()),small:l.toLocaleDateString(void 0,{month:"long"})}},ends:()=>{let l=M(),b=e.film();return l===null||!b?{label:"Ends at",big:"\u2013",line:""}:{label:"Ends at",big:L(Date.now()+l),line:`${xt(l)} left`,progress:b.currentTime/b.duration*100}},next:()=>{let{meta:l,next:b}=e.now();if(b)return{label:"Up next",big:b.episode!=null?`E${b.episode}`:"Next",line:b.title,small:b.season!=null?`Season ${b.season}`:"",picture:b.thumbnail,act:e.playNext,says:`Play the next episode, ${b.title}`};let E=l?.links?.find(N=>N.category==="imdb")?.name;return{label:E?"IMDb rating":"Now playing",big:E??l?.releaseInfo??"\u2013",line:l?.name??"",small:l?.links?.find(N=>N.category==="Genres")?.name}},sleep:()=>({label:"Sleep timer",big:f?`${Math.max(1,Math.ceil((f-Date.now())/6e4))}`:T?"End":"Off",line:f?"minutes to go":T?"then it pauses":"Click to set",small:f?`Pauses at ${I(f)}`:"",glyph:rd.sleep,act:_,says:"Change the sleep timer"}),weather:()=>k},R=()=>{let l=Rt();l?ln().then(b=>{k=b?{label:b.city,big:`${b.now}\xB0`,line:b.sky,small:`H: ${b.high}\xB0  L: ${b.low}\xB0`}:{label:l,big:"\u2013",line:"City not found"},D()}).catch(()=>{k={label:l,big:"\u2013",line:"No weather now"},D()}):k={label:"Weather",big:"\u2013",line:""}},j=()=>{let l=n("input","mg-tile-city");l.placeholder="Your city",l.setAttribute("aria-label","City for the weather"),l.value=Rt();for(let b of["keydown","keyup","keypress"])l.addEventListener(b,E=>E.stopPropagation());return l.addEventListener("change",()=>{dn(l.value),R(),o.get("weather")?.removeAttribute("data-key"),D()}),l.addEventListener("keydown",b=>b.key==="Enter"&&l.blur()),l},D=()=>{for(let[l,b]of o){let E=P[l](),N=l==="weather"&&(i||!Rt()),$=JSON.stringify([E.label,E.big,E.line,E.small,E.picture,Math.round(E.progress??0),!!E.act,N,i]);if(b.dataset.key===$||N&&b.contains(document.activeElement))continue;b.dataset.key=$;let W=b.firstElementChild,q=n("div","mg-tile-face"),B=n("strong","mg-tile-big",E.big);if(E.glyph&&B.append(A(E.glyph)),q.append(n("span","mg-tile-label",E.label),B),N?q.append(j()):q.append(n("span","mg-tile-line",E.line),n("span","mg-tile-small",E.small??"")),E.progress!==void 0){let ae=n("span","mg-tile-track");ae.style.setProperty("--mg-progress",`${E.progress}%`),q.append(ae)}if(E.picture){let ae=n("div","mg-tile-picture");ae.append(Se(E.picture,"")),q.prepend(ae)}W.querySelector(".mg-tile-face")?.remove(),W.append(q);let oe=!!E.act&&!i;W.toggleAttribute("data-acts",oe);for(let[ae,te]of Object.entries({role:"button",tabindex:"0","aria-label":`${E.says}. ${E.label}: ${E.big} ${E.line}`}))oe?W.setAttribute(ae,te):W.removeAttribute(ae)}},Y=l=>{let b=n("div","mg-spot"),E=n("div","mg-tile");E.dataset.mgGlass="tile",E.addEventListener("click",()=>!i&&P[l]().act?.()),E.addEventListener("keydown",$=>{i||$.target!==E||$.key!=="Enter"&&$.key!==" "||($.preventDefault(),$.stopPropagation(),P[l]().act?.())});let N=K(`Remove ${ao[l].toLowerCase()}`,A("M6 12h12"),"round",()=>be(It[l],!1));N.classList.add("mg-tile-remove"),b.append(E,N),a.append(b),o.set(l,b),r.push(v(b,l))},G=n("div","mg-tray");G.dataset.mgGlass="panel";let Q=()=>{let l=cn.filter(E=>!ee(It[E]));G.querySelector(".mg-tray-face")?.remove();let b=n("div","mg-tray-face");b.append(n("span","",l.length?"Drag to move":"Drag to move. Every widget is on."),...l.map(E=>K(ao[E],A(u.plus),"plain",()=>be(It[E],!0))),K(ee("widgetsPlaying")?"Hide while playing":"Show while playing",A(ee("widgetsPlaying")?u.hide:u.eye),"plain",()=>be("widgetsPlaying",!ee("widgetsPlaying"))),K("Reset",null,"plain",()=>{s={},localStorage.removeItem(oo),m()}),K("Done",null,"primary",()=>x(!1))),G.append(b)},w=l=>{l.key==="Escape"&&(l.preventDefault(),l.stopPropagation(),x(!1))},x=l=>{i=l,t.toggleAttribute("data-mg-arranging",l);for(let[b,E]of o)l?(E.tabIndex=0,E.setAttribute("aria-label",`${ao[b]}. Move it with the arrow keys.`),E.setAttribute("role","group")):["tabindex","aria-label","role"].forEach(N=>E.removeAttribute(N));l?(Q(),a.append(G),window.addEventListener("keydown",w,!0)):(G.remove(),window.removeEventListener("keydown",w,!0)),D(),e.moved()},z=()=>{if(t.isConnected){for(let l of cn){let b=ee("playerWidgets")&&!!ee(It[l]);b&&!o.has(l)?Y(l):!b&&o.has(l)&&(o.get(l)?.remove(),o.delete(l))}o.has("weather")&&R(),D(),m(),i&&x(!0)}};je(l=>(l.startsWith("widget")||l==="playerWidgets")&&z()),t.append(a);for(let l of["mousedown","click","dblclick"])a.addEventListener(l,b=>b.stopPropagation());let C=new ResizeObserver(m);return C.observe(t),z(),{arrange:()=>x(!i),tick(){D();let l=M();(f&&Date.now()>=f||T&&l!==null&&l<1500)&&(f=0,T=!1,H=-1,e.pause())},stop(){window.removeEventListener("keydown",w,!0),C.disconnect(),r.forEach(l=>l()),a.remove()}}}var un=250,He=10,sd=900,vn=6e3,id=4e3,dd=[[/^(play|pause)$/,"play"],[/^next$/,"next"],[/^volume/,"volume"],[/^network$/,"stats"],[/^speed$/,"speed"],[/^cast$/,"cast"],[/^subtitles$/,"subtitles"],[/^audio-tracks$/,"audio"],[/^episodes$/,"episodes"],[/^video-scale/,"scale"],[/^pip/,"pip"],[/^more-horizontal$/,"options"]],ka={play:"Play or pause",next:"Next episode",volume:"Sound on or off",stats:"Statistics",speed:"Playback speed",cast:"Play on another device",subtitles:"Subtitles",audio:"Audio",episodes:"Episodes",scale:"Picture size",pip:"Picture in picture",options:"More options"},hn={play:"Space",next:"\u21E7N",volume:"M",subtitles:"S",audio:"A",episodes:"I"},ld={next:u.skip,subtitles:u.captions,audio:u.audio,episodes:u.episodes,speed:u.speed,cast:u.cast,pip:u.pip},cd={scale:u.scale,cast:u.cast,pip:u.pip,stats:u.stats,options:u.settings};function md(e){let t=Object.keys(e).find(r=>r.startsWith("__reactProps$"));return[t?e[t]?.children:void 0].flat(3).find(r=>typeof r?.props?.name=="string")?.props?.name??""}function fn(e){let a=(e.querySelector(F("thumb"))?.style.marginLeft.match(/[\d.]+/g)??["0"]).map(Number);return Math.min(1,Math.max(0,a.reduce((o,r)=>o*r,1)/100))}function pd(e){let t=n("canvas","mg-pause-mist"),a=new Image;a.onload=()=>{let r=n("canvas","");[r.width,r.height]=[12,7],r.getContext("2d")?.drawImage(a,0,0,12,7),[t.width,t.height]=[192,108];let s=t.getContext("2d");if(s){s.imageSmoothingQuality="high",s.drawImage(r,0,0,192,108),s.globalAlpha=.5,s.fillRect(0,0,192,108),s.globalCompositeOperation="destination-out";for(let i=0;i<108;i++){let d=Math.min(1,Math.max(0,(i/108-.34)/.34));s.globalAlpha=1-d*d*(3-2*d),s.fillRect(0,i,192,1)}}};let o=dt(ve(e));return o&&(a.src=o),t}var bn=e=>e?.season!=null&&e.episode!=null?`S${e.season} E${e.episode}`:"",we=()=>document.querySelector(`#stremio-shell-bridge-video, ${F("player-container")} video`);function gd(e){let t=[],a=null,o,r,s,i="",d=[],c=new Set,m=y=>a?.querySelector(`[data-mg-part="${y}"]`)??null,p=y=>{let S=m(y);return S&&!S.classList.contains("disabled")?S:null},h=y=>{let S=we();S&&Number.isFinite(S.duration)&&(S.currentTime=Math.max(0,Math.min(y,S.duration-1)))},g=y=>{let S=we();if(!S)return;let U=Math.max(0,Math.min(S.currentTime+y,S.duration||0));D.skip(y,U,S.duration||0),h(U)},v=n("div","mg-now"),f=n("div","mg-now-text");v.append(f);let T=K(`Back ${He} seconds`,A(u.behind),"round",()=>g(-He)),H=K(`Ahead ${He} seconds`,A(u.ahead),"round",()=>g(He));for(let y of[T,H])y.append(n("span","mg-ten",String(He)));T.dataset.mgPart="behind",H.dataset.mgPart="ahead";let _=K("More",A(u.more),"round",()=>{let y=["scale","cast","pip","stats","options"].flatMap(O=>{let X=p(O);return!X||X.getClientRects().length?[]:[{label:ka[O],glyph:cd[O],run:()=>X.click()}]}),S=ee("playerWidgets"),U=M();Fe(_,[...U?[{label:"Change source",glyph:u.sources,run:()=>void(location.hash=U)}]:[],...y,...S?[{label:"Edit widgets",glyph:u.edit,run:()=>z.arrange()}]:[],{label:S?"Hide widgets":"Show widgets",glyph:u.widgets,run:()=>be("playerWidgets",!S)}])});_.dataset.mgPart="more",_.setAttribute("aria-haspopup","menu");let M=()=>{let y=o?.selected?.streamRequest?.path;return y&&r?`#/detail/${y.type}/${encodeURIComponent(r.id)}/${encodeURIComponent(y.id)}`:""},I=n("span","mg-level-fill"),L=n("span","mg-level-value"),k=(y,S)=>{if(!y||!S||y.dataset.mgLook===S)return;y.dataset.mgLook=S,y.querySelector(":scope > .mg-look")?.remove();let U=A(S);U.classList.add("mg-look"),y.append(U)},P=()=>{let y=we();k(m("play"),y?.paused===!1?u.pause:u.play);for(let[X,ce]of Object.entries(ld))k(m(X),ce);let S=m("level");if(!S)return;let U=fn(S);k(m("volume"),U===0||y?.muted?u.mute:U<.5?u.soft:u.sound),I.parentElement!==S&&S.append(I,L);let O=String(Math.round(U*(S.querySelector(F("audio-boost"))?200:100)));S.dataset.mgLevel===U.toFixed(3)&&L.textContent===O||(S.dataset.mgLevel=U.toFixed(3),I.style.setProperty("--mg-level",U.toFixed(3)),L.textContent=O)};for(let y of["play","pause","volumechange"])e.addEventListener(y,P,!0),t.push(()=>e.removeEventListener(y,P,!0));let R=y=>{for(let U of y.querySelectorAll(F("control-bar-button"))){let O=dd.find(([X])=>X.test(md(U)))?.[1];!O||O==="level"||(U.dataset.mgPart=O,U.dataset.mgTip=ka[O],U.setAttribute("aria-label",ka[O]),U.removeAttribute("title"),hn[O]&&(U.dataset.mgKeys=hn[O]))}let S=y.querySelector(F("volume-slider"));S&&(S.dataset.mgPart="level"),P()},j=()=>h(0),D=on(()=>x.place());e.append(D.node),t.push(D.stop);let Y=n("div","mg-chips"),G=["tools","words"].map(y=>{let S=n("div","mg-capsule");return S.dataset.for=y,S.dataset.mgGlass="capsule",S}),Q=()=>!te&&(!e.className.includes("overlayHidden")||"mgArranging"in e.dataset||e.querySelector("[data-mg-open]")!==null||N.hasAttribute("data-on")||D.node.hasAttribute("data-on")),w=()=>{let y={tools:["pip","cast"],words:["subtitles","audio","speed","more"]};for(let S of G){let O=y[S.dataset.for].map(X=>{let ce=X==="more"?_:m(X);return ce?.toggleAttribute("data-mg-off",S.dataset.for==="tools"&&!p(X)),ce}).filter(X=>X!==null&&!X.hasAttribute("data-mg-off"));O.forEach((X,ce)=>X.style.setProperty("--mg-at",String(ce))),S.hidden=O.length===0;for(let X of[S,...O])X.style.setProperty("--mg-count",String(O.length))}},x=an(e,we,Q),z=gn({container:e,film:we,now:()=>({meta:r,next:o?.nextVideo??void 0}),playNext:()=>p("next")?.click(),pause:()=>{we()?.paused||m("play")?.click()},moved:()=>x.place()});t.push(x.stop,z.stop);let C=(y,S)=>{y instanceof HTMLElement&&(y.dataset.mgGlass??null)!==S&&(S?y.dataset.mgGlass=S:delete y.dataset.mgGlass)},l=()=>{e.toggleAttribute("data-mg-tiles-wait",!ee("widgetsPlaying")),C(m("level"),"level");for(let S of[T,H,m("play")])C(S,"orb");for(let S of e.querySelectorAll(`${F("nav-bar-layer")} ${F("player-button")}, ${F("nav-bar-layer")} ${F("back-button-container")}`))C(S,"orb");w();let y=`${!!p("episodes")} ${!!p("next")}`;if(Y.dataset.has!==y){Y.dataset.has=y,Y.replaceChildren(...[K("From the start",A(u.behind),"plain",j),p("episodes")&&K("Episodes",A(u.episodes),"plain",()=>p("episodes")?.click()),p("next")&&K("Next episode",A(u.skip,!0),"plain",()=>p("next")?.click())].filter(S=>S instanceof HTMLElement));for(let S of Y.children)C(S,"orb")}x.place()},b=n("div","mg-marks"),E=()=>{let y=we()?.duration??0,S=a?.querySelector(`${F("seek-bar-container")} ${F("slider-container")}`);if(!S||!(y>0)||ee("skipIntro")==="off")return b.remove();let U=`${y}|${d.map(O=>[O.kind,O.from,O.to])}`;b.parentElement!==S&&S.append(b),b.dataset.key!==U&&(b.dataset.key=U,b.replaceChildren(...d.filter(O=>O.from<y).map(O=>{let X=n("span","mg-mark");return X.dataset.kind=O.kind,X.style.left=`${O.from/y*100}%`,X.style.width=`${(Math.min(O.to,y)-O.from)/y*100}%`,X.append(n("span","mg-mark-name",eo[O.kind])),X})))},N=n("div","mg-skip"),$=null,W=0,q=0,B=()=>{W&&(clearTimeout(W),W=0,oe(null))},oe=(y,S="",U=()=>{})=>{if($===y||($=y,N.toggleAttribute("data-on",!!y),N.inert=!y,!y))return;let O=K(S,A(u.skip,!0),"plain",()=>{U(),oe(null)});O.dataset.mgGlass="orb",N.replaceChildren(O)},ae=y=>{let S=ee("skipIntro");if(W&&$&&y>=$.from&&y-$.to<vn/500&&(y>=$.to-2||Date.now()-q<id))return;B();let U=e.querySelector(F("intro-outro-popup")),O=S==="off"||U?void 0:d.find(Ke=>y>=Ke.from&&y<Ke.to-1);if(!O)return oe(null);let X=eo[O.kind];if(O.kind!=="outro"&&S==="auto"&&!c.has(O)){c.add(O),q=Date.now(),h(O.to),oe(O,`Skipped the ${X} \xB7 Undo`,()=>h(O.from)),W=window.setTimeout(B,vn);return}let ce=O.kind==="outro"?p("next"):null;oe(O,ce?"Next episode":`Skip ${X}`,()=>ce?ce.click():h(O.to))},te=null,J=!1,re=()=>{ne(),we()?.paused&&m("play")?.click()},ne=()=>{let y=te;y&&(te=null,delete e.dataset.mgPaused,y.dataset.closing="",setTimeout(()=>y.remove(),420))},he=()=>{let y=we();if(te||!y||!r)return;let S=n("div","mg-pause");S.setAttribute("role","region"),S.setAttribute("aria-label","Paused"),S.dataset.mgSide="above";let U=ye(r,"mg-pause-art","full"),O=pt();O.node.className="mg-pause-glow",O.light(U.querySelector("img")?.src??null);let X=n("div","mg-pause-face"),ce=n("div","mg-pause-pill"),Ke=s?n("h1","mg-pause-title",s.title):ge(r,"h1","mg-pause-title");ce.append(A(u.shows),n("span","",s?[r.name,bn(s)].filter(Boolean).join(" \xB7 "):"Paused"));let go=n("div","mg-pause-controls"),Ot=(Ee,_e,tt,Vn=!1)=>{let La=K(Ee,A(_e,Vn),"round",tt);return La.dataset.mgGlass="orb",(_e===u.behind||_e===u.ahead)&&La.append(n("span","mg-ten",String(He))),La},Dt=(Ee,_e)=>{let tt=p(Ee);return!tt||Ee==="level"?null:Ot(ka[Ee],_e,()=>{Ee!=="volume"&&(J=!0,ne()),tt.click()})},Ma=(...Ee)=>{let _e=n("div","mg-pause-side");return _e.append(...Ee.filter(tt=>tt!==null)),_e},Sa=Ot("Play",u.play,re,!0);Sa.classList.add("mg-pause-play"),Sa.dataset.mgKeys="Space",go.append(Ma(Dt("episodes",u.episodes),Dt("subtitles",u.captions)),Ma(Ot(`Back ${He} seconds`,u.behind,()=>g(-He)),Sa,Ot(`Ahead ${He} seconds`,u.ahead,()=>g(He))),Ma(Dt("next",u.skip),Dt("volume",u.sound)));let Kn=n("p","mg-pause-note"),Bn=n("div","mg-pause-line");X.append(ce,Ke,go,Bn,Kn);let Nt=K("Show the picture",A(u.picture),"round",()=>{J=!0,ne()});Nt.classList.add("mg-pause-look"),Nt.dataset.mgGlass="orb",Nt.dataset.mgSide="below",S.append(O.node,U,pd(r),X,Nt),S.addEventListener("click",Ee=>{Ee.stopPropagation(),Ee.target instanceof Element&&Ee.target.closest("button")||re()}),e.append(S),e.dataset.mgPaused="",te=S,Ie()},Ie=()=>{let y=we(),S=te?.querySelector(".mg-pause-note"),U=te?.querySelector(".mg-pause-line");if(!y||!S||!U||!(y.duration>0))return;let O=Math.max(0,y.duration-y.currentTime),X=new Date(Date.now()+O*1e3/(y.playbackRate||1)).toLocaleTimeString(void 0,{hour:"numeric",minute:"2-digit"}),ce=`${xt(O*1e3)} left`;S.firstChild?.textContent!==ce&&S.replaceChildren(n("strong","",ce),n("span","",`Ends at ${X} if you go on now.`)),U.style.setProperty("--mg-progress",`${y.currentTime/y.duration*100}%`)},ke={long:He,short:3};zo().then(y=>ke=y,()=>{});let qe=1,V=y=>{let S=we();if(y.metaKey||y.ctrlKey||y.altKey||!S||!(S.duration>0)||se()||y.target instanceof Element&&y.target.closest("input, textarea, [contenteditable]"))return;let U=y.shiftKey?ke.short:ke.long;y.key==="ArrowLeft"?D.skip(-U,S.currentTime-U,S.duration):y.key==="ArrowRight"?D.skip(U,S.currentTime+U,S.duration):(y.key==="ArrowUp"||y.key==="ArrowDown"||y.key.toLowerCase()==="m")&&setTimeout(()=>{P();let O=m("level");O&&D.volume(fn(O),L.textContent??"",we()?.muted??!1)},60)};window.addEventListener("keydown",V,!0);let de=()=>{let y=we()?.playbackRate??1;y!==qe&&(qe=y,D.speed(y))};e.addEventListener("ratechange",de,!0),t.push(()=>window.removeEventListener("keydown",V,!0),()=>e.removeEventListener("ratechange",de,!0));let se=()=>"mgArranging"in e.dataset||!!(e.querySelector(`${F("menu-layer")}:not(${F("next-video-popup-container")}), ${F("side-drawer")}:not(${F("side-drawer-button")}):not(${F("side-drawer-button-layer")})`)||document.querySelector(".mg-menu, .mg-palette, .mg-intro")),xe=async()=>{o=await Ro().catch(()=>{});let y=o?.metaItem;r=y?.type==="Ready"?y.content:void 0;let S=o?.selected?.streamRequest?.path.id??"";s=r?.type==="series"?r.videos?.find(O=>O.id===S):void 0;let U=JSON.stringify([r?.id,S]);if(v.dataset.key!==U){v.dataset.key=U;let O=r?.name??o?.title??"";f.replaceChildren(n("strong","",O),n("span","",s?[bn(s),s.title].filter(Boolean).join(" \xB7 "):r?.releaseInfo??""))}if(r&&ie?.tell(r,s),S!==i){i=S,d=[],c=new Set,J=!1,ne();try{let O=await rn(S);i===S&&(d=O)}catch(O){StremioEnhancedAPI.logger.warn(`No skip times: ${O}`)}}};t.push(ot(["player"],()=>void xe())),xe();let ie=null,ze=-1,fe=!1,Oe=0,Ne=()=>{let y=we(),S=!(y&&y.duration>0);e.toggleAttribute("data-mg-waiting",S);let U=e.querySelector(`:scope > ${F("error-layer")}`)!==null;if(S&&!U&&!ie&&(ie=nn(e),r&&ie.tell(r,s)),ie?.tick(),ie&&(U||!S&&!e.querySelector(`:scope > ${F("buffering-layer")}`))&&(ie.leave(U),ie=null),!y||!(y.duration>0))return;e.toggleAttribute("data-mg-still",y.paused),P();let O=y.currentTime;!y.paused&&O!==ze&&ze>=0&&(fe=!0),ae(O),E(),z.tick();let X=y.paused&&fe&&!se()&&!y.ended&&y.duration-O>1;Oe=X?Oe+un:0,y.paused||(J=!1),X?!J&&ee("pauseScreen")&&Oe>=sd&&he():ne(),te&&Ie(),ze=O},wt=window.setInterval(Ne,un);return je(()=>{e.isConnected&&(E(),l())}),Ne(),t.push(pe(`${F("player-container")} > ${F("menu-layer")}`,y=>C(y,"panel"))),t.push(pe(`${F("player-container")} > ${F("side-drawer-layer")}`,y=>C(y,"panel"))),e.append(N),N.inert=!0,t.push(pe(`${F("player-container")} ${F("control-bar-container")}`,y=>{a=y,y.dataset.mgSide="above",R(y),y.append(...G,v,T,H,_,Y),l();let S=new MutationObserver(X=>{X.every(ce=>[...ce.addedNodes,...ce.removedNodes].every(Ke=>!(Ke instanceof HTMLElement)||Ke.matches("canvas, [class^='mg-']")))||(R(y),l())});S.observe(y,{childList:!0,subtree:!0});let U=new MutationObserver(P),O=m("level");return O&&U.observe(O,{subtree:!0,attributes:!0,attributeFilter:["style"]}),()=>{S.disconnect(),U.disconnect(),[...G,v,T,H,_,Y].forEach(X=>X.remove()),a===y&&(a=null)}})),()=>{clearInterval(wt),clearTimeout(W),t.forEach(y=>y()),ie?.leave(!0),[N,b,te].forEach(y=>y?.remove())}}var wn=()=>pe(`${F("player-container")}:has(${F("control-bar-container")})`,gd);var yn=`/* The player: its controls over the picture, what a key just did, the loading
+`;
+
+  // src/plugins/glass-layout/film.ts
+  var EVERY_MS = 1600;
+  var SCALE = 0.5;
+  var STEPS2 = 5;
+  var STEP_MS = 50;
+  var WIDTH2 = 400;
+  var LIVE_WIDTH = 480;
+  var CUT_MS = 100;
+  var CUT_BACK_MS = 260;
+  var LIVE_EVERY_MS = 1e3;
+  var host3 = window;
+  var post = (message) => (host3.chrome?.webview ?? host3.ipc)?.postMessage(JSON.stringify(message));
+  var ask2 = (time) => post({ action: "requestThumbnail", time, maxWidth: WIDTH2 });
+  function mountFilm(container, video, showing) {
+    const layer2 = el("div", "mg-film");
+    layer2.setAttribute("aria-hidden", "true");
+    container.querySelector(":scope > [class*='video-layer-']")?.after(layer2);
+    if (!layer2.isConnected) container.prepend(layer2);
+    const pieces = /* @__PURE__ */ new Map();
+    let picture2 = null;
+    let fading = 0;
+    let asked = -EVERY_MS;
+    const paint2 = (canvas, box, strength) => {
+      const pen = canvas.getContext("2d");
+      if (!pen || !picture2) return;
+      const { clientWidth: width, clientHeight: height } = container;
+      const fit2 = Math.min(width / picture2.naturalWidth, height / picture2.naturalHeight);
+      const w = picture2.naturalWidth * fit2;
+      const h = picture2.naturalHeight * fit2;
+      pen.globalAlpha = strength;
+      if (strength === 1) pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(picture2, ((width - w) / 2 - box.x) * SCALE, ((height - h) / 2 - box.y) * SCALE, w * SCALE, h * SCALE);
+    };
+    const tell = () => document.dispatchEvent(new CustomEvent("mg-film", { detail: layer2 }));
+    const place = () => {
+      if (!picture2 || live) return;
+      const glass = [...container.querySelectorAll("[data-mg-glass='panel'], [data-mg-glass='tile']"), ...document.querySelectorAll("body > .mg-menu")].filter((g) => !g.closest(".mg-pause") && !g.parentElement?.closest("[data-mg-glass]"));
+      const kept3 = new Set(glass);
+      for (const [g, canvas] of pieces) {
+        if (kept3.has(g)) continue;
+        canvas.remove();
+        pieces.delete(g);
+      }
+      const boxes = glass.map((g) => g.getBoundingClientRect());
+      let moved = false;
+      glass.forEach((g, i) => {
+        const box = boxes[i];
+        let canvas = pieces.get(g);
+        if (!canvas) pieces.set(g, canvas = el("canvas", g.closest(".mg-widgets") ? "mg-film-widget" : ""));
+        const at = [box.x, box.y, box.width, box.height].map(Math.round).join(" ");
+        if (canvas.dataset.at === at) return;
+        canvas.dataset.at = at;
+        moved = true;
+        canvas.hidden = !box.width;
+        if (!box.width) return;
+        const [width, height] = [Math.ceil(box.width * SCALE), Math.ceil(box.height * SCALE)];
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          Object.assign(canvas.style, { width: `${box.width - 2}px`, height: `${box.height - 2}px`, borderRadius: getComputedStyle(g).borderRadius });
+        }
+        canvas.style.left = `${box.x + 1}px`;
+        canvas.style.top = `${box.y + 1}px`;
+        paint2(canvas, box, 1);
+        if (!canvas.isConnected) layer2.append(canvas);
+      });
+      if (moved) tell();
+    };
+    const show = (next) => {
+      const first = !picture2;
+      picture2 = next;
+      clearInterval(fading);
+      place();
+      if (first) return;
+      let left = STEPS2;
+      fading = window.setInterval(() => {
+        left -= 1;
+        for (const [g, canvas] of pieces) if (!canvas.hidden) paint2(canvas, g.getBoundingClientRect(), left ? 1 / (left + 1) : 1);
+        tell();
+        if (!left) clearInterval(fading);
+      }, STEP_MS);
+    };
+    const theirs = host3.__receiveThumbnailPreview;
+    const receive = (frame) => {
+      theirs?.(frame);
+      const now = video()?.currentTime ?? -1;
+      if (!frame?.dataUrl || Math.abs(frame.time - now) > 12 || !showing()) return;
+      const next = new Image();
+      next.src = frame.dataUrl;
+      next.decode().then(() => layer2.isConnected && show(next), () => {
+      });
+    };
+    host3.__receiveThumbnailPreview = receive;
+    let live = null;
+    let decoding = false;
+    const receiveLive = async (jpeg) => {
+      if (decoding || !showing()) return;
+      decoding = true;
+      try {
+        const bytes = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0));
+        const frame = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }));
+        if (layer2.isConnected) {
+          if (!live) {
+            clearInterval(fading);
+            pieces.forEach((canvas) => canvas.remove());
+            pieces.clear();
+            live = el("canvas", "mg-film-live");
+            layer2.append(live);
+            document.documentElement.dataset.mgFilm = "live";
+          }
+          if (live.width !== frame.width || live.height !== frame.height) {
+            live.width = frame.width;
+            live.height = frame.height;
+          }
+          live.getContext("2d")?.drawImage(frame, 0, 0);
+          tell();
+        }
+        frame.close();
+      } finally {
+        decoding = false;
+      }
+    };
+    host3.__receiveLiveFrame = receiveLive;
+    const receiveCut = () => {
+      if (!live) return;
+      for (const glass of container.querySelectorAll("canvas[data-lg-canvas]")) {
+        if (glass.nextElementSibling?.matches("[data-mg-glass='panel'], [data-mg-glass='tile']") || glass.closest(".mg-widgets")) continue;
+        glass.animate([{ opacity: 0 }, { opacity: 0, offset: CUT_MS / CUT_BACK_MS }, {}], CUT_BACK_MS);
+      }
+    };
+    host3.__receiveLiveCut = receiveCut;
+    let askedLive = -LIVE_EVERY_MS;
+    const dropLive = () => {
+      if (!live) return;
+      live.remove();
+      live = null;
+      tell();
+      askedLive = -LIVE_EVERY_MS;
+      delete document.documentElement.dataset.mgFilm;
+    };
+    const timer = window.setInterval(() => {
+      if (!showing()) return dropLive();
+      if (Date.now() - askedLive >= LIVE_EVERY_MS) {
+        askedLive = Date.now();
+        post({ action: "requestLiveFrames", maxWidth: LIVE_WIDTH });
+      }
+      if (live) return;
+      place();
+      const v = video();
+      if (!v || !(v.duration > 0) || Date.now() - asked < EVERY_MS || v.paused && picture2) return;
+      asked = Date.now();
+      ask2(v.currentTime);
+    }, 200);
+    return {
+      place,
+      stop() {
+        clearInterval(timer);
+        clearInterval(fading);
+        if (host3.__receiveLiveFrame === receiveLive) delete host3.__receiveLiveFrame;
+        if (host3.__receiveLiveCut === receiveCut) delete host3.__receiveLiveCut;
+        delete document.documentElement.dataset.mgFilm;
+        if (host3.__receiveThumbnailPreview === receive) host3.__receiveThumbnailPreview = theirs;
+        layer2.remove();
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/flash.ts
+  var STAY_MS = 1100;
+  var calm3 = matchMedia("(prefers-reduced-motion: reduce)");
+  function clock2(seconds) {
+    const s = Math.max(0, Math.round(seconds));
+    const rest = [Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+    return s >= 3600 ? `${Math.floor(s / 3600)}:${rest}` : rest.replace(/^0/, "");
+  }
+  function createFlash(shown) {
+    const node = el("div", "mg-flash");
+    node.setAttribute("role", "status");
+    const pill = el("div", "mg-flash-pill");
+    pill.dataset.mgGlass = "capsule";
+    const mark2 = el("span", "mg-flash-mark");
+    const big = el("strong", "");
+    const small2 = el("span", "mg-flash-small");
+    const track2 = el("span", "mg-flash-track");
+    const face2 = el("div", "mg-flash-face");
+    face2.append(mark2, big, small2, track2);
+    pill.append(face2);
+    node.append(pill);
+    let timer = 0;
+    let glyph = "";
+    let sum = 0;
+    let base = 0;
+    const on2 = () => "on" in node.dataset;
+    const show = (kind, next, words, rest, push) => {
+      if (node.dataset.kind !== kind) node.dataset.kind = kind;
+      if (glyph !== next) mark2.replaceChildren(icon(glyph = next));
+      big.textContent = words;
+      small2.textContent = rest;
+      if (push && !calm3.matches) {
+        mark2.animate([{ transform: `translateX(${push * 7}px) rotate(${push * 24}deg)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+      }
+      node.dataset.on = "";
+      shown();
+      clearTimeout(timer);
+      timer = window.setTimeout(() => delete node.dataset.on, STAY_MS);
+    };
+    return {
+      node,
+      skip(by, to, length) {
+        if (!on2() || node.dataset.kind !== "skip" || Math.sign(sum) !== Math.sign(by)) {
+          sum = 0;
+          base = to - by;
+        }
+        sum += by;
+        const at = Math.min(Math.max(base + sum, 0), length);
+        track2.style.setProperty("--mg-progress", `${length > 0 ? at / length * 100 : 0}%`);
+        show("skip", by < 0 ? GLYPHS.behind : GLYPHS.ahead, `${by < 0 ? "\u2212" : "+"}${Math.abs(sum)} s`, clock2(at), Math.sign(by));
+      },
+      volume(level, words, muted) {
+        track2.style.setProperty("--mg-progress", `${muted ? 0 : level * 100}%`);
+        show("volume", muted || level === 0 ? GLYPHS.mute : level < 0.5 ? GLYPHS.soft : GLYPHS.sound, muted ? "Muted" : words, "", 0);
+      },
+      speed(rate) {
+        show("speed", GLYPHS.speed, `${rate}\xD7`, "Speed", 0);
+      },
+      stop() {
+        clearTimeout(timer);
+        node.remove();
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/skip.ts
+  var SEGMENT_NAMES = { recap: "recap", intro: "intro", outro: "credits" };
+  var API = "https://api.introdb.app/segments";
+  var KEPT_MS = 7 * 24 * 60 * 60 * 1e3;
+  var KEY = "mg-skip:";
+  var TIMEOUT_MS = 8e3;
+  function read2(answer) {
+    return ["recap", "intro", "outro"].flatMap((kind) => {
+      const from = Number(answer[kind]?.start_ms ?? NaN) / 1e3;
+      const to = Number(answer[kind]?.end_ms ?? NaN) / 1e3;
+      return Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to - from >= 2 ? [{ kind, from, to }] : [];
+    });
+  }
+  function remembered(key2) {
+    try {
+      const { until, segments } = JSON.parse(localStorage.getItem(key2) ?? "null") ?? {};
+      if (until > Date.now() && Array.isArray(segments)) return segments;
+    } catch {
+    }
+    localStorage.removeItem(key2);
+    return null;
+  }
+  async function segmentsOf(video) {
+    const [, show, season, episode] = video.match(/^(tt\d+):(\d+):(\d+)$/) ?? [];
+    if (!show) return [];
+    const key2 = KEY + video;
+    const known = remembered(key2);
+    if (known) return known;
+    const response = await fetch(readable(`${API}?imdb_id=${show}&season=${season}&episode=${episode}`), { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok && response.status !== 404) throw new Error(`introdb.app answered ${response.status}`);
+    const segments = response.ok ? read2(await response.json()) : [];
+    try {
+      localStorage.setItem(key2, JSON.stringify({ until: Date.now() + KEPT_MS, segments }));
+    } catch {
+    }
+    return segments;
+  }
+
+  // src/plugins/glass-layout/splash.ts
+  var LEAST_MS = 700;
+  var LEAVE_MS3 = 700;
+  var PACE_MS = 5e3;
+  function soften(url, onto) {
+    const image = new Image();
+    image.onload = () => {
+      const tiny = el("canvas", "");
+      [tiny.width, tiny.height] = [20, 11];
+      tiny.getContext("2d")?.drawImage(image, 0, 0, 20, 11);
+      [onto.width, onto.height] = [240, 135];
+      const pen = onto.getContext("2d");
+      if (!pen) return;
+      pen.imageSmoothingQuality = "high";
+      pen.drawImage(tiny, 0, 0, 240, 135);
+      onto.dataset.here = "";
+    };
+    image.src = url;
+  }
+  function openSplash(container) {
+    const node = el("div", "mg-splash");
+    node.setAttribute("role", "status");
+    const soft = el("canvas", "mg-splash-soft");
+    const face2 = el("div", "mg-splash-face");
+    const name = el("div", "mg-splash-logo");
+    const line2 = el("p", "mg-splash-line");
+    const words = el("p", "mg-splash-words", "Loading");
+    face2.append(name, line2, words);
+    node.append(soft, face2);
+    const bar4 = container.querySelector(`:scope > ${byClass("nav-bar-layer")}`);
+    if (bar4) bar4.before(node);
+    else container.append(node);
+    const since = performance.now();
+    let shown = "";
+    let filled = 0;
+    let left = false;
+    const fill = (part) => {
+      filled = Math.max(filled, Math.min(part, 1));
+      name.style.setProperty("--mg-filled", `${(filled * 100).toFixed(1)}%`);
+    };
+    return {
+      tell(meta, episode) {
+        const key2 = `${meta.id}/${episode?.id}`;
+        if (shown === key2) return;
+        shown = key2;
+        const url = small(artOf(meta));
+        node.querySelector(".mg-splash-art")?.remove();
+        node.prepend(artwork(meta, "mg-splash-art", "full"));
+        if (url) soften(url, soft);
+        const lit = logo(meta, "span", "mg-splash-lit");
+        lit.setAttribute("aria-hidden", "true");
+        name.replaceChildren(logo(meta, "span", "mg-splash-dim"), lit);
+        line2.textContent = episode ? [episode.season != null && `Season ${episode.season}, episode ${episode.episode}`, episode.title].filter(Boolean).join(" \xB7 ") : meta.releaseInfo ?? "";
+      },
+      tick() {
+        if (left) return;
+        const layer2 = container.querySelector(`:scope > ${byClass("buffering-layer")}`);
+        const [peers, speed] = [...layer2?.querySelectorAll(byClass("stat")) ?? []].map((n) => parseFloat(n.textContent ?? ""));
+        if (peers === void 0) {
+          fill(0.95 * (1 - Math.exp((since - performance.now()) / PACE_MS)));
+          words.textContent = performance.now() - since > 12e3 ? "Still loading. This source is slow." : "Loading";
+          return;
+        }
+        const clip = [...layer2?.querySelectorAll("img") ?? []].map((i) => i.style.clipPath).find(Boolean);
+        const percent = clip ? 100 - parseFloat(clip.split(/\s+/)[1]) : 0;
+        fill(percent / 100);
+        words.textContent = !peers ? "Finding peers" : [`${Math.round(percent)}%`, `${peers} ${peers === 1 ? "peer" : "peers"}`, speed ? `${speed} MB/s` : ""].filter(Boolean).join(" \xB7 ");
+      },
+      leave(instant = false) {
+        if (left) return;
+        left = true;
+        if (instant) return node.remove();
+        fill(1);
+        setTimeout(() => {
+          node.dataset.closing = "";
+          setTimeout(() => node.remove(), LEAVE_MS3);
+        }, Math.max(0, LEAST_MS - (performance.now() - since)));
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/weather.ts
+  var KEY2 = "mg-city";
+  var KEEP_MS = 30 * 6e4;
+  var SKIES = [
+    [0, "Clear"],
+    [2, "Partly cloudy"],
+    [3, "Cloudy"],
+    [48, "Fog"],
+    [57, "Drizzle"],
+    [67, "Rain"],
+    [77, "Snow"],
+    [82, "Showers"],
+    [86, "Snow showers"],
+    [99, "Thunderstorm"]
+  ];
+  var cityNow = () => localStorage.getItem(KEY2) ?? "";
+  function setCity(name) {
+    if (name.trim()) localStorage.setItem(KEY2, name.trim());
+    else localStorage.removeItem(KEY2);
+  }
+  var kept2 = null;
+  var ask3 = async (url, query) => {
+    const answer = await fetch(`${url}?${new URLSearchParams(query)}`, { credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!answer.ok) throw new Error(`Open-Meteo answered ${answer.status}`);
+    return answer.json();
+  };
+  async function load(city) {
+    const place = (await ask3("https://geocoding-api.open-meteo.com/v1/search", { name: city, count: "1" })).results?.[0];
+    if (!place) return null;
+    const w = await ask3("https://api.open-meteo.com/v1/forecast", {
+      latitude: String(place.latitude),
+      longitude: String(place.longitude),
+      timezone: "auto",
+      forecast_days: "1",
+      current: "temperature_2m,weather_code",
+      daily: "temperature_2m_max,temperature_2m_min",
+      temperature_unit: place.country_code === "US" ? "fahrenheit" : "celsius"
+    });
+    return {
+      city: place.name,
+      now: Math.round(w.current.temperature_2m),
+      high: Math.round(w.daily.temperature_2m_max[0]),
+      low: Math.round(w.daily.temperature_2m_min[0]),
+      sky: SKIES.find(([code3]) => w.current.weather_code <= code3)?.[1] ?? ""
+    };
+  }
+  function weatherNow() {
+    const city = cityNow();
+    if (!kept2 || kept2.city !== city || Date.now() - kept2.at > KEEP_MS) {
+      const weather = load(city);
+      kept2 = { city, at: Date.now(), weather };
+      weather.catch(() => kept2 = null);
+    }
+    return kept2.weather;
+  }
+
+  // src/plugins/glass-layout/widgets.ts
+  var KEYS = { clock: "widgetClock", ends: "widgetEnds", next: "widgetNext", sleep: "widgetSleep", weather: "widgetWeather" };
+  var NAMES = { clock: "Clock", ends: "Time left", next: "Up next", sleep: "Sleep timer", weather: "Weather" };
+  var IDS = Object.keys(KEYS);
+  var ROW = { clock: [-2, 0], ends: [-1, 0], next: [1, 0], sleep: [2, 0], weather: [0, 1] };
+  var STACK = { clock: [-1, -0.5], ends: [-1, 0.5], next: [1, -0.5], sleep: [1, 0.5], weather: [0, 1.13] };
+  var ROW_FITS = 1008;
+  var TILE = 128;
+  var STEP = TILE + 16;
+  var MIDDLE = 400;
+  var BELOW = 160;
+  var PLACES = "mg-widgets";
+  var EDGE4 = 16;
+  var SNAP = 10;
+  var DRAG2 = 6;
+  var SLEEP_MIN = [15, 30, 45, 60];
+  var ICONS = { sleep: GLYPHS.moon };
+  var readPlaces = () => {
+    try {
+      return JSON.parse(localStorage.getItem(PLACES) ?? "{}");
+    } catch {
+      return {};
+    }
+  };
+  function mountWidgets(scene) {
+    const { container } = scene;
+    const layer2 = el("div", "mg-widgets");
+    const tiles2 = /* @__PURE__ */ new Map();
+    const stops = [];
+    let places = readPlaces();
+    let arranging = false;
+    const home2 = (id) => {
+      const spot = (innerWidth >= ROW_FITS ? ROW : STACK)[id];
+      if (!spot) return [0, 0];
+      const [x, y] = spot;
+      return [x && Math.sign(x) * (MIDDLE / 2 + EDGE4 + TILE / 2 + (Math.abs(x) - 1) * STEP), y === 1 || y > 1 ? y * BELOW : y * STEP];
+    };
+    const put = (node, id, [x, y]) => {
+      const sideways = Math.max(0, container.clientWidth / 2 - node.offsetWidth / 2 - EDGE4);
+      const upright = Math.max(0, container.clientHeight / 2 - node.offsetHeight / 2 - EDGE4);
+      const at = [Math.min(Math.max(x, -sideways), sideways), Math.min(Math.max(y, -upright), upright)];
+      node.style.setProperty("--mg-x", `${Math.round(at[0])}px`);
+      node.style.setProperty("--mg-y", `${Math.round(at[1])}px`);
+      node.dataset.mgAt = at.map(Math.round).join(" ");
+      node.dataset.mgWidget = id;
+      return at;
+    };
+    const placeAll = () => {
+      for (const [id, node] of tiles2) {
+        put(node, id, places[id] ?? home2(id));
+        node.toggleAttribute("data-free", !places[id]);
+      }
+      scene.moved();
+    };
+    const keep = (id, at) => {
+      places[id] = at.map(Math.round);
+      tiles2.get(id)?.removeAttribute("data-free");
+      localStorage.setItem(PLACES, JSON.stringify(places));
+    };
+    const spotOf = (node) => (node.dataset.mgAt ?? "0 0").split(" ").map(Number);
+    const snapped = (node, [x, y]) => {
+      const others = [...tiles2.values()].filter((n) => n !== node);
+      const along2 = (value, half, axis) => {
+        const lines = [0];
+        for (const o of others) {
+          const middle2 = spotOf(o)[axis];
+          const reach = (axis ? o.offsetHeight : o.offsetWidth) / 2;
+          lines.push(middle2, middle2 - reach + half, middle2 + reach - half, middle2 - reach - EDGE4 - half, middle2 + reach + EDGE4 + half);
+        }
+        const near = lines.reduce((best, line2) => Math.abs(line2 - value) < Math.abs(best - value) ? line2 : best);
+        return Math.abs(near - value) <= SNAP ? near : value;
+      };
+      return [along2(x, node.offsetWidth / 2, 0), along2(y, node.offsetHeight / 2, 1)];
+    };
+    const draggable = (node, id) => {
+      const down = (event) => {
+        if (event.button !== 0 || event.target.closest('button, input, [class*="slider-"], [class*="button-container-"]')) return;
+        const from = spotOf(node);
+        let moved = false;
+        let frame = 0;
+        let by = [0, 0];
+        const follow = () => {
+          frame = 0;
+          put(node, id, snapped(node, [from[0] + by[0], from[1] + by[1]]));
+          scene.moved();
+        };
+        const move2 = (e) => {
+          const [dx, dy] = [e.clientX - event.clientX, e.clientY - event.clientY];
+          if (!moved && Math.hypot(dx, dy) < DRAG2) return;
+          moved = true;
+          node.dataset.mgDragging = "";
+          by = [dx, dy];
+          frame ||= requestAnimationFrame(follow);
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move2);
+          window.removeEventListener("pointerup", up);
+          window.removeEventListener("pointercancel", up);
+          delete node.dataset.mgDragging;
+          if (frame) {
+            cancelAnimationFrame(frame);
+            follow();
+          }
+          if (!moved) return;
+          keep(id, spotOf(node));
+          const swallow = (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+          };
+          window.addEventListener("click", swallow, { capture: true, once: true });
+          setTimeout(() => window.removeEventListener("click", swallow, true));
+        };
+        window.addEventListener("pointermove", move2);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+      };
+      const key2 = (event) => {
+        const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        const step = by[event.key];
+        if (!arranging || !step || event.target !== node) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const [x, y] = spotOf(node);
+        keep(id, put(node, id, [x + step[0] * EDGE4, y + step[1] * EDGE4]));
+        scene.moved();
+      };
+      node.addEventListener("pointerdown", down);
+      node.addEventListener("keydown", key2);
+      return () => {
+        node.removeEventListener("pointerdown", down);
+        node.removeEventListener("keydown", key2);
+      };
+    };
+    let sleepAt = 0;
+    let sleepEnd = false;
+    let sleepFor = -1;
+    const turnSleep = () => {
+      sleepFor = sleepFor + 1 > SLEEP_MIN.length ? -1 : sleepFor + 1;
+      sleepEnd = sleepFor === SLEEP_MIN.length;
+      sleepAt = SLEEP_MIN[sleepFor] ? Date.now() + SLEEP_MIN[sleepFor] * 6e4 : 0;
+      draw();
+    };
+    const rest = () => {
+      const f = scene.film();
+      return f && f.duration > 0 ? (f.duration - f.currentTime) * 1e3 / (f.playbackRate || 1) : null;
+    };
+    const clock3 = (at) => new Date(at).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" });
+    const short2 = (at) => new Intl.DateTimeFormat(void 0, { hour: "numeric", minute: "2-digit" }).formatToParts(at).filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
+    let sky = { label: "Weather", big: "\u2013", line: "" };
+    const faces = {
+      clock: () => {
+        const today = /* @__PURE__ */ new Date();
+        return {
+          label: today.toLocaleDateString(void 0, { weekday: "long" }),
+          big: String(today.getDate()),
+          line: clock3(Date.now()),
+          small: today.toLocaleDateString(void 0, { month: "long" })
+        };
+      },
+      ends: () => {
+        const left = rest();
+        const f = scene.film();
+        return left === null || !f ? { label: "Ends at", big: "\u2013", line: "" } : { label: "Ends at", big: short2(Date.now() + left), line: `${minutes(left)} left`, progress: f.currentTime / f.duration * 100 };
+      },
+      next: () => {
+        const { meta, next } = scene.now();
+        if (next) {
+          return {
+            label: "Up next",
+            big: next.episode != null ? `E${next.episode}` : "Next",
+            line: next.title,
+            small: next.season != null ? `Season ${next.season}` : "",
+            picture: next.thumbnail,
+            act: scene.playNext,
+            says: `Play the next episode, ${next.title}`
+          };
+        }
+        const rating = meta?.links?.find((l) => l.category === "imdb")?.name;
+        return { label: rating ? "IMDb rating" : "Now playing", big: rating ?? (meta?.releaseInfo ?? "\u2013"), line: meta?.name ?? "", small: meta?.links?.find((l) => l.category === "Genres")?.name };
+      },
+      sleep: () => ({
+        label: "Sleep timer",
+        big: sleepAt ? `${Math.max(1, Math.ceil((sleepAt - Date.now()) / 6e4))}` : sleepEnd ? "End" : "Off",
+        line: sleepAt ? "minutes to go" : sleepEnd ? "then it pauses" : "Click to set",
+        small: sleepAt ? `Pauses at ${clock3(sleepAt)}` : "",
+        glyph: ICONS.sleep,
+        act: turnSleep,
+        says: "Change the sleep timer"
+      }),
+      weather: () => sky
+    };
+    const readSky = () => {
+      const city = cityNow();
+      if (!city) sky = { label: "Weather", big: "\u2013", line: "" };
+      else {
+        weatherNow().then((w) => {
+          sky = w ? { label: w.city, big: `${w.now}\xB0`, line: w.sky, small: `H: ${w.high}\xB0  L: ${w.low}\xB0` } : { label: city, big: "\u2013", line: "City not found" };
+          draw();
+        }).catch(() => {
+          sky = { label: city, big: "\u2013", line: "No weather now" };
+          draw();
+        });
+      }
+    };
+    const cityField = () => {
+      const field = el("input", "mg-tile-city");
+      field.placeholder = "Your city";
+      field.setAttribute("aria-label", "City for the weather");
+      field.value = cityNow();
+      for (const type of ["keydown", "keyup", "keypress"]) field.addEventListener(type, (event) => event.stopPropagation());
+      field.addEventListener("change", () => {
+        setCity(field.value);
+        readSky();
+        tiles2.get("weather")?.removeAttribute("data-key");
+        draw();
+      });
+      field.addEventListener("keydown", (event) => event.key === "Enter" && field.blur());
+      return field;
+    };
+    const draw = () => {
+      for (const [id, node] of tiles2) {
+        const face2 = faces[id]();
+        const asks = id === "weather" && (arranging || !cityNow());
+        const key2 = JSON.stringify([face2.label, face2.big, face2.line, face2.small, face2.picture, Math.round(face2.progress ?? 0), Boolean(face2.act), asks, arranging]);
+        if (node.dataset.key === key2) continue;
+        if (asks && node.contains(document.activeElement)) continue;
+        node.dataset.key = key2;
+        const tile = node.firstElementChild;
+        const side = el("div", "mg-tile-face");
+        const big = el("strong", "mg-tile-big", face2.big);
+        if (face2.glyph) big.append(icon(face2.glyph));
+        side.append(el("span", "mg-tile-label", face2.label), big);
+        if (asks) side.append(cityField());
+        else side.append(el("span", "mg-tile-line", face2.line), el("span", "mg-tile-small", face2.small ?? ""));
+        if (face2.progress !== void 0) {
+          const track2 = el("span", "mg-tile-track");
+          track2.style.setProperty("--mg-progress", `${face2.progress}%`);
+          side.append(track2);
+        }
+        if (face2.picture) {
+          const shot = el("div", "mg-tile-picture");
+          shot.append(picture(face2.picture, ""));
+          side.prepend(shot);
+        }
+        tile.querySelector(".mg-tile-face")?.remove();
+        tile.append(side);
+        const acts = Boolean(face2.act) && !arranging;
+        tile.toggleAttribute("data-acts", acts);
+        for (const [name, value] of Object.entries({ role: "button", tabindex: "0", "aria-label": `${face2.says}. ${face2.label}: ${face2.big} ${face2.line}` })) {
+          if (acts) tile.setAttribute(name, value);
+          else tile.removeAttribute(name);
+        }
+      }
+    };
+    const add = (id) => {
+      const node = el("div", "mg-spot");
+      const tile = el("div", "mg-tile");
+      tile.dataset.mgGlass = "tile";
+      tile.addEventListener("click", () => !arranging && faces[id]().act?.());
+      tile.addEventListener("keydown", (event) => {
+        if (arranging || event.target !== tile || event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        faces[id]().act?.();
+      });
+      const remove = button(`Remove ${NAMES[id].toLowerCase()}`, icon("M6 12h12"), "round", () => setPreference(KEYS[id], false));
+      remove.classList.add("mg-tile-remove");
+      node.append(tile, remove);
+      layer2.append(node);
+      tiles2.set(id, node);
+      stops.push(draggable(node, id));
+    };
+    const tray = el("div", "mg-tray");
+    tray.dataset.mgGlass = "panel";
+    const drawTray = () => {
+      const off = IDS.filter((id) => !preference(KEYS[id]));
+      tray.querySelector(".mg-tray-face")?.remove();
+      const face2 = el("div", "mg-tray-face");
+      face2.append(
+        el("span", "", off.length ? "Drag to move" : "Drag to move. Every widget is on."),
+        ...off.map((id) => button(NAMES[id], icon(GLYPHS.plus), "plain", () => setPreference(KEYS[id], true))),
+        button(
+          preference("widgetsPlaying") ? "Hide while playing" : "Show while playing",
+          icon(preference("widgetsPlaying") ? GLYPHS.hide : GLYPHS.eye),
+          "plain",
+          () => setPreference("widgetsPlaying", !preference("widgetsPlaying"))
+        ),
+        button("Reset", null, "plain", () => {
+          places = {};
+          localStorage.removeItem(PLACES);
+          placeAll();
+        }),
+        button("Done", null, "primary", () => arrange(false))
+      );
+      tray.append(face2);
+    };
+    const escape = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      arrange(false);
+    };
+    const arrange = (on2) => {
+      arranging = on2;
+      container.toggleAttribute("data-mg-arranging", on2);
+      for (const [id, node] of tiles2) {
+        if (on2) {
+          node.tabIndex = 0;
+          node.setAttribute("aria-label", `${NAMES[id]}. Move it with the arrow keys.`);
+          node.setAttribute("role", "group");
+        } else ["tabindex", "aria-label", "role"].forEach((name) => node.removeAttribute(name));
+      }
+      if (on2) {
+        drawTray();
+        layer2.append(tray);
+        window.addEventListener("keydown", escape, true);
+      } else {
+        tray.remove();
+        window.removeEventListener("keydown", escape, true);
+      }
+      draw();
+      scene.moved();
+    };
+    const sync = () => {
+      if (!container.isConnected) return;
+      for (const id of IDS) {
+        const on2 = preference("playerWidgets") && Boolean(preference(KEYS[id]));
+        if (on2 && !tiles2.has(id)) add(id);
+        else if (!on2 && tiles2.has(id)) {
+          tiles2.get(id)?.remove();
+          tiles2.delete(id);
+        }
+      }
+      if (tiles2.has("weather")) readSky();
+      draw();
+      placeAll();
+      if (arranging) arrange(true);
+    };
+    onPreference((key2) => (key2.startsWith("widget") || key2 === "playerWidgets") && sync());
+    container.append(layer2);
+    for (const type of ["mousedown", "click", "dblclick"]) layer2.addEventListener(type, (event) => event.stopPropagation());
+    const resized = new ResizeObserver(placeAll);
+    resized.observe(container);
+    sync();
+    return {
+      arrange: () => arrange(!arranging),
+      tick() {
+        draw();
+        const left = rest();
+        if (sleepAt && Date.now() >= sleepAt || sleepEnd && left !== null && left < 1500) {
+          sleepAt = 0;
+          sleepEnd = false;
+          sleepFor = -1;
+          scene.pause();
+        }
+      },
+      stop() {
+        window.removeEventListener("keydown", escape, true);
+        resized.disconnect();
+        stops.forEach((stop) => stop());
+        layer2.remove();
+      }
+    };
+  }
+
+  // src/plugins/glass-layout/player.ts
+  var TICK_MS = 250;
+  var STEP_S = 10;
+  var PAUSE_MS = 900;
+  var UNDO_MS = 6e3;
+  var ARRIVE_MS = 4e3;
+  var PART_OF = [
+    [/^(play|pause)$/, "play"],
+    [/^next$/, "next"],
+    [/^volume/, "volume"],
+    [/^network$/, "stats"],
+    [/^speed$/, "speed"],
+    [/^cast$/, "cast"],
+    [/^subtitles$/, "subtitles"],
+    [/^audio-tracks$/, "audio"],
+    [/^episodes$/, "episodes"],
+    [/^video-scale/, "scale"],
+    [/^pip/, "pip"],
+    [/^more-horizontal$/, "options"]
+  ];
+  var NAMES2 = {
+    play: "Play or pause",
+    next: "Next episode",
+    volume: "Sound on or off",
+    stats: "Statistics",
+    speed: "Playback speed",
+    cast: "Play on another device",
+    subtitles: "Subtitles",
+    audio: "Audio",
+    episodes: "Episodes",
+    scale: "Picture size",
+    pip: "Picture in picture",
+    options: "More options"
+  };
+  var KEYS2 = { play: "Space", next: "\u21E7N", volume: "M", subtitles: "S", audio: "A", episodes: "I" };
+  var LOOKS = {
+    next: GLYPHS.skip,
+    subtitles: GLYPHS.captions,
+    audio: GLYPHS.audio,
+    episodes: GLYPHS.episodes,
+    speed: GLYPHS.speed,
+    cast: GLYPHS.cast,
+    pip: GLYPHS.pip
+  };
+  var MENU_GLYPHS = { scale: GLYPHS.scale, cast: GLYPHS.cast, pip: GLYPHS.pip, stats: GLYPHS.stats, options: GLYPHS.settings };
+  function iconOf(node) {
+    const key2 = Object.keys(node).find((k) => k.startsWith("__reactProps$"));
+    const children = key2 ? node[key2]?.children : void 0;
+    const found2 = [children].flat(3).find((c) => typeof c?.props?.name === "string");
+    return found2?.props?.name ?? "";
+  }
+  function levelOf(slider) {
+    const thumb = slider.querySelector(byClass("thumb"));
+    const numbers = (thumb?.style.marginLeft.match(/[\d.]+/g) ?? ["0"]).map(Number);
+    return Math.min(1, Math.max(0, numbers.reduce((a, b) => a * b, 1) / 100));
+  }
+  function mist(t) {
+    const canvas = el("canvas", "mg-pause-mist");
+    const image = new Image();
+    image.onload = () => {
+      const tiny = el("canvas", "");
+      [tiny.width, tiny.height] = [12, 7];
+      tiny.getContext("2d")?.drawImage(image, 0, 0, 12, 7);
+      [canvas.width, canvas.height] = [192, 108];
+      const pen = canvas.getContext("2d");
+      if (!pen) return;
+      pen.imageSmoothingQuality = "high";
+      pen.drawImage(tiny, 0, 0, 192, 108);
+      pen.globalAlpha = 0.5;
+      pen.fillRect(0, 0, 192, 108);
+      pen.globalCompositeOperation = "destination-out";
+      for (let y = 0; y < 108; y++) {
+        const down = Math.min(1, Math.max(0, (y / 108 - 0.34) / 0.34));
+        pen.globalAlpha = 1 - down * down * (3 - 2 * down);
+        pen.fillRect(0, y, 192, 1);
+      }
+    };
+    const url = small(artOf(t));
+    if (url) image.src = url;
+    return canvas;
+  }
+  var code = (v) => v?.season != null && v.episode != null ? `S${v.season} E${v.episode}` : "";
+  var film3 = () => document.querySelector(`#stremio-shell-bridge-video, ${byClass("player-container")} video`);
+  function mountPlayer(container) {
+    const stops = [];
+    let controls2 = null;
+    let state;
+    let meta;
+    let episode;
+    let video = "";
+    let segments = [];
+    let skipped = /* @__PURE__ */ new Set();
+    const part = (name2) => controls2?.querySelector(`[data-mg-part="${name2}"]`) ?? null;
+    const usable = (name2) => {
+      const node = part(name2);
+      return node && !node.classList.contains("disabled") ? node : null;
+    };
+    const seek = (to) => {
+      const f = film3();
+      if (f && Number.isFinite(f.duration)) f.currentTime = Math.max(0, Math.min(to, f.duration - 1));
+    };
+    const step = (by) => {
+      const f = film3();
+      if (!f) return;
+      const to = Math.max(0, Math.min(f.currentTime + by, f.duration || 0));
+      flash.skip(by, to, f.duration || 0);
+      seek(to);
+    };
+    const now = el("div", "mg-now");
+    const text = el("div", "mg-now-text");
+    now.append(text);
+    const behind = button(`Back ${STEP_S} seconds`, icon(GLYPHS.behind), "round", () => step(-STEP_S));
+    const ahead = button(`Ahead ${STEP_S} seconds`, icon(GLYPHS.ahead), "round", () => step(STEP_S));
+    for (const b of [behind, ahead]) b.append(el("span", "mg-ten", String(STEP_S)));
+    behind.dataset.mgPart = "behind";
+    ahead.dataset.mgPart = "ahead";
+    const more = button("More", icon(GLYPHS.more), "round", () => {
+      const through = ["scale", "cast", "pip", "stats", "options"].flatMap((name2) => {
+        const node = usable(name2);
+        if (!node || node.getClientRects().length) return [];
+        return [{ label: NAMES2[name2], glyph: MENU_GLYPHS[name2], run: () => node.click() }];
+      });
+      const on2 = preference("playerWidgets");
+      const sources = sourcesHash();
+      openMenu(more, [
+        ...sources ? [{ label: "Change source", glyph: GLYPHS.sources, run: () => void (location.hash = sources) }] : [],
+        ...through,
+        ...on2 ? [{ label: "Edit widgets", glyph: GLYPHS.edit, run: () => widgets.arrange() }] : [],
+        { label: on2 ? "Hide widgets" : "Show widgets", glyph: GLYPHS.widgets, run: () => setPreference("playerWidgets", !on2) }
+      ]);
+    });
+    more.dataset.mgPart = "more";
+    more.setAttribute("aria-haspopup", "menu");
+    const sourcesHash = () => {
+      const path = state?.selected?.streamRequest?.path;
+      return path && meta ? `#/detail/${path.type}/${encodeURIComponent(meta.id)}/${encodeURIComponent(path.id)}` : "";
+    };
+    const fill = el("span", "mg-level-fill");
+    const percent = el("span", "mg-level-value");
+    const wear = (node, glyph) => {
+      if (!node || !glyph || node.dataset.mgLook === glyph) return;
+      node.dataset.mgLook = glyph;
+      node.querySelector(":scope > .mg-look")?.remove();
+      const look2 = icon(glyph);
+      look2.classList.add("mg-look");
+      node.append(look2);
+    };
+    const dress = () => {
+      const f = film3();
+      wear(part("play"), f?.paused === false ? GLYPHS.pause : GLYPHS.play);
+      for (const [name2, glyph] of Object.entries(LOOKS)) wear(part(name2), glyph);
+      const level = part("level");
+      if (!level) return;
+      const at = levelOf(level);
+      wear(part("volume"), at === 0 || f?.muted ? GLYPHS.mute : at < 0.5 ? GLYPHS.soft : GLYPHS.sound);
+      if (fill.parentElement !== level) level.append(fill, percent);
+      const words = String(Math.round(at * (level.querySelector(byClass("audio-boost")) ? 200 : 100)));
+      if (level.dataset.mgLevel === at.toFixed(3) && percent.textContent === words) return;
+      level.dataset.mgLevel = at.toFixed(3);
+      fill.style.setProperty("--mg-level", at.toFixed(3));
+      percent.textContent = words;
+    };
+    for (const type of ["play", "pause", "volumechange"]) {
+      container.addEventListener(type, dress, true);
+      stops.push(() => container.removeEventListener(type, dress, true));
+    }
+    const name = (bar4) => {
+      for (const node of bar4.querySelectorAll(byClass("control-bar-button"))) {
+        const found2 = PART_OF.find(([pattern]) => pattern.test(iconOf(node)))?.[1];
+        if (!found2 || found2 === "level") continue;
+        node.dataset.mgPart = found2;
+        node.dataset.mgTip = NAMES2[found2];
+        node.setAttribute("aria-label", NAMES2[found2]);
+        node.removeAttribute("title");
+        if (KEYS2[found2]) node.dataset.mgKeys = KEYS2[found2];
+      }
+      const level = bar4.querySelector(byClass("volume-slider"));
+      if (level) level.dataset.mgPart = "level";
+      dress();
+    };
+    const start = () => seek(0);
+    const flash = createFlash(() => picture2.place());
+    container.append(flash.node);
+    stops.push(flash.stop);
+    const chips = el("div", "mg-chips");
+    const capsules = ["tools", "words"].map((name2) => {
+      const node = el("div", "mg-capsule");
+      node.dataset.for = name2;
+      node.dataset.mgGlass = "capsule";
+      return node;
+    });
+    const showing = () => !screen3 && (!container.className.includes("overlayHidden") || "mgArranging" in container.dataset || container.querySelector("[data-mg-open]") !== null || offer.hasAttribute("data-on") || flash.node.hasAttribute("data-on"));
+    const fit2 = () => {
+      const groups = { tools: ["pip", "cast"], words: ["subtitles", "audio", "speed", "more"] };
+      for (const capsule of capsules) {
+        const nodes = groups[capsule.dataset.for].map((name2) => {
+          const node = name2 === "more" ? more : part(name2);
+          node?.toggleAttribute("data-mg-off", capsule.dataset.for === "tools" && !usable(name2));
+          return node;
+        });
+        const there = nodes.filter((n) => n !== null && !n.hasAttribute("data-mg-off"));
+        there.forEach((n, i) => n.style.setProperty("--mg-at", String(i)));
+        capsule.hidden = there.length === 0;
+        for (const n of [capsule, ...there]) n.style.setProperty("--mg-count", String(there.length));
+      }
+    };
+    const picture2 = mountFilm(container, film3, showing);
+    const widgets = mountWidgets({
+      container,
+      film: film3,
+      now: () => ({ meta, next: state?.nextVideo ?? void 0 }),
+      playNext: () => usable("next")?.click(),
+      pause: () => {
+        if (!film3()?.paused) part("play")?.click();
+      },
+      moved: () => picture2.place()
+    });
+    stops.push(picture2.stop, widgets.stop);
+    const glass = (node, kind) => {
+      if (!(node instanceof HTMLElement)) return;
+      if ((node.dataset.mgGlass ?? null) === kind) return;
+      if (kind) node.dataset.mgGlass = kind;
+      else delete node.dataset.mgGlass;
+    };
+    const lay = () => {
+      container.toggleAttribute("data-mg-tiles-wait", !preference("widgetsPlaying"));
+      glass(part("level"), "level");
+      for (const node of [behind, ahead, part("play")]) glass(node, "orb");
+      for (const node of container.querySelectorAll(`${byClass("nav-bar-layer")} ${byClass("player-button")}, ${byClass("nav-bar-layer")} ${byClass("back-button-container")}`)) glass(node, "orb");
+      fit2();
+      const has = `${Boolean(usable("episodes"))} ${Boolean(usable("next"))}`;
+      if (chips.dataset.has !== has) {
+        chips.dataset.has = has;
+        chips.replaceChildren(
+          ...[
+            button("From the start", icon(GLYPHS.behind), "plain", start),
+            usable("episodes") && button("Episodes", icon(GLYPHS.episodes), "plain", () => usable("episodes")?.click()),
+            usable("next") && button("Next episode", icon(GLYPHS.skip, true), "plain", () => usable("next")?.click())
+          ].filter((n) => n instanceof HTMLElement)
+        );
+        for (const chip of chips.children) glass(chip, "orb");
+      }
+      picture2.place();
+    };
+    const marks = el("div", "mg-marks");
+    const drawMarks = () => {
+      const length = film3()?.duration ?? 0;
+      const slider = controls2?.querySelector(`${byClass("seek-bar-container")} ${byClass("slider-container")}`);
+      if (!slider || !(length > 0) || preference("skipIntro") === "off") return marks.remove();
+      const key3 = `${length}|${segments.map((s) => [s.kind, s.from, s.to])}`;
+      if (marks.parentElement !== slider) slider.append(marks);
+      if (marks.dataset.key === key3) return;
+      marks.dataset.key = key3;
+      marks.replaceChildren(
+        ...segments.filter((s) => s.from < length).map((s) => {
+          const mark2 = el("span", "mg-mark");
+          mark2.dataset.kind = s.kind;
+          mark2.style.left = `${s.from / length * 100}%`;
+          mark2.style.width = `${(Math.min(s.to, length) - s.from) / length * 100}%`;
+          mark2.append(el("span", "mg-mark-name", SEGMENT_NAMES[s.kind]));
+          return mark2;
+        })
+      );
+    };
+    const offer = el("div", "mg-skip");
+    let offered = null;
+    let undone = 0;
+    let left = 0;
+    const forget = () => {
+      if (!undone) return;
+      clearTimeout(undone);
+      undone = 0;
+      showOffer(null);
+    };
+    const showOffer = (segment, label2 = "", run = () => {
+    }) => {
+      if (offered === segment) return;
+      offered = segment;
+      offer.toggleAttribute("data-on", Boolean(segment));
+      offer.inert = !segment;
+      if (!segment) return;
+      const act = button(label2, icon(GLYPHS.skip, true), "plain", () => {
+        run();
+        showOffer(null);
+      });
+      act.dataset.mgGlass = "orb";
+      offer.replaceChildren(act);
+    };
+    const checkSegments = (time) => {
+      const how = preference("skipIntro");
+      if (undone && offered && time >= offered.from && time - offered.to < UNDO_MS / 500 && (time >= offered.to - 2 || Date.now() - left < ARRIVE_MS)) return;
+      forget();
+      const own = container.querySelector(byClass("intro-outro-popup"));
+      const at = how === "off" || own ? void 0 : segments.find((s) => time >= s.from && time < s.to - 1);
+      if (!at) return showOffer(null);
+      const what = SEGMENT_NAMES[at.kind];
+      if (at.kind !== "outro" && how === "auto" && !skipped.has(at)) {
+        skipped.add(at);
+        left = Date.now();
+        seek(at.to);
+        showOffer(at, `Skipped the ${what} \xB7 Undo`, () => seek(at.from));
+        undone = window.setTimeout(forget, UNDO_MS);
+        return;
+      }
+      const next = at.kind === "outro" ? usable("next") : null;
+      showOffer(at, next ? "Next episode" : `Skip ${what}`, () => next ? next.click() : seek(at.to));
+    };
+    let screen3 = null;
+    let dismissed = false;
+    const resume = () => {
+      closeScreen();
+      if (film3()?.paused) part("play")?.click();
+    };
+    const closeScreen = () => {
+      const old = screen3;
+      if (!old) return;
+      screen3 = null;
+      delete container.dataset.mgPaused;
+      old.dataset.closing = "";
+      setTimeout(() => old.remove(), 420);
+    };
+    const openScreen = () => {
+      const f = film3();
+      if (screen3 || !f || !meta) return;
+      const node = el("div", "mg-pause");
+      node.setAttribute("role", "region");
+      node.setAttribute("aria-label", "Paused");
+      node.dataset.mgSide = "above";
+      const art2 = artwork(meta, "mg-pause-art", "full");
+      const glow = createGlow();
+      glow.node.className = "mg-pause-glow";
+      glow.light(art2.querySelector("img")?.src ?? null);
+      const face2 = el("div", "mg-pause-face");
+      const pill = el("div", "mg-pause-pill");
+      const heading = episode ? el("h1", "mg-pause-title", episode.title) : logo(meta, "h1", "mg-pause-title");
+      pill.append(icon(GLYPHS.shows), el("span", "", episode ? [meta.name, code(episode)].filter(Boolean).join(" \xB7 ") : "Paused"));
+      const row = el("div", "mg-pause-controls");
+      const control = (label2, glyph, run, filled = false) => {
+        const b = button(label2, icon(glyph, filled), "round", run);
+        b.dataset.mgGlass = "orb";
+        if (glyph === GLYPHS.behind || glyph === GLYPHS.ahead) b.append(el("span", "mg-ten", String(STEP_S)));
+        return b;
+      };
+      const through = (which, glyph) => {
+        const target = usable(which);
+        if (!target || which === "level") return null;
+        return control(NAMES2[which], glyph, () => {
+          if (which !== "volume") {
+            dismissed = true;
+            closeScreen();
+          }
+          target.click();
+        });
+      };
+      const side = (...nodes) => {
+        const group2 = el("div", "mg-pause-side");
+        group2.append(...nodes.filter((n) => n !== null));
+        return group2;
+      };
+      const play3 = control("Play", GLYPHS.play, resume, true);
+      play3.classList.add("mg-pause-play");
+      play3.dataset.mgKeys = "Space";
+      row.append(
+        side(through("episodes", GLYPHS.episodes), through("subtitles", GLYPHS.captions)),
+        side(control(`Back ${STEP_S} seconds`, GLYPHS.behind, () => step(-STEP_S)), play3, control(`Ahead ${STEP_S} seconds`, GLYPHS.ahead, () => step(STEP_S))),
+        side(through("next", GLYPHS.skip), through("volume", GLYPHS.sound))
+      );
+      const note = el("p", "mg-pause-note");
+      const line2 = el("div", "mg-pause-line");
+      face2.append(pill, heading, row, line2, note);
+      const look2 = button("Show the picture", icon(GLYPHS.picture), "round", () => {
+        dismissed = true;
+        closeScreen();
+      });
+      look2.classList.add("mg-pause-look");
+      look2.dataset.mgGlass = "orb";
+      look2.dataset.mgSide = "below";
+      node.append(glow.node, art2, mist(meta), face2, look2);
+      node.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!(event.target instanceof Element && event.target.closest("button"))) resume();
+      });
+      container.append(node);
+      container.dataset.mgPaused = "";
+      screen3 = node;
+      drawRest();
+    };
+    const drawRest = () => {
+      const f = film3();
+      const note = screen3?.querySelector(".mg-pause-note");
+      const line2 = screen3?.querySelector(".mg-pause-line");
+      if (!f || !note || !line2 || !(f.duration > 0)) return;
+      const rest = Math.max(0, f.duration - f.currentTime);
+      const ends = new Date(Date.now() + rest * 1e3 / (f.playbackRate || 1)).toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" });
+      const words = `${minutes(rest * 1e3)} left`;
+      if (note.firstChild?.textContent !== words) note.replaceChildren(el("strong", "", words), el("span", "", `Ends at ${ends} if you go on now.`));
+      line2.style.setProperty("--mg-progress", `${f.currentTime / f.duration * 100}%`);
+    };
+    let jump = { long: STEP_S, short: 3 };
+    void playerJumps().then((found2) => jump = found2, () => {
+    });
+    let rate = 1;
+    const key2 = (event) => {
+      const f = film3();
+      if (event.metaKey || event.ctrlKey || event.altKey || !f || !(f.duration > 0) || busy()) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]")) return;
+      const by = event.shiftKey ? jump.short : jump.long;
+      if (event.key === "ArrowLeft") flash.skip(-by, f.currentTime - by, f.duration);
+      else if (event.key === "ArrowRight") flash.skip(by, f.currentTime + by, f.duration);
+      else if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key.toLowerCase() === "m") {
+        setTimeout(() => {
+          dress();
+          const level = part("level");
+          if (level) flash.volume(levelOf(level), percent.textContent ?? "", film3()?.muted ?? false);
+        }, 60);
+      }
+    };
+    window.addEventListener("keydown", key2, true);
+    const paced = () => {
+      const now2 = film3()?.playbackRate ?? 1;
+      if (now2 === rate) return;
+      rate = now2;
+      flash.speed(now2);
+    };
+    container.addEventListener("ratechange", paced, true);
+    stops.push(
+      () => window.removeEventListener("keydown", key2, true),
+      () => container.removeEventListener("ratechange", paced, true)
+    );
+    const busy = () => "mgArranging" in container.dataset || Boolean(
+      container.querySelector(`${byClass("menu-layer")}:not(${byClass("next-video-popup-container")}), ${byClass("side-drawer")}:not(${byClass("side-drawer-button")}):not(${byClass("side-drawer-button-layer")})`) || document.querySelector(".mg-menu, .mg-palette, .mg-intro")
+    );
+    const read3 = async () => {
+      state = await playing().catch(() => void 0);
+      const item = state?.metaItem;
+      meta = item?.type === "Ready" ? item.content : void 0;
+      const id = state?.selected?.streamRequest?.path.id ?? "";
+      episode = meta?.type === "series" ? meta.videos?.find((v) => v.id === id) : void 0;
+      const key3 = JSON.stringify([meta?.id, id]);
+      if (now.dataset.key !== key3) {
+        now.dataset.key = key3;
+        const title = meta?.name ?? state?.title ?? "";
+        text.replaceChildren(el("strong", "", title), el("span", "", episode ? [code(episode), episode.title].filter(Boolean).join(" \xB7 ") : meta?.releaseInfo ?? ""));
+      }
+      if (meta) splash?.tell(meta, episode);
+      if (id === video) return;
+      video = id;
+      segments = [];
+      skipped = /* @__PURE__ */ new Set();
+      dismissed = false;
+      closeScreen();
+      try {
+        const found2 = await segmentsOf(id);
+        if (video === id) segments = found2;
+      } catch (error) {
+        StremioEnhancedAPI.logger.warn(`No skip times: ${error}`);
+      }
+    };
+    stops.push(onState(["player"], () => void read3()));
+    void read3();
+    let splash = null;
+    let last = -1;
+    let moved = false;
+    let pausedFor = 0;
+    const tick = () => {
+      const f = film3();
+      const waiting = !(f && f.duration > 0);
+      container.toggleAttribute("data-mg-waiting", waiting);
+      const failed = container.querySelector(`:scope > ${byClass("error-layer")}`) !== null;
+      if (waiting && !failed && !splash) {
+        splash = openSplash(container);
+        if (meta) splash.tell(meta, episode);
+      }
+      splash?.tick();
+      if (splash && (failed || !waiting && !container.querySelector(`:scope > ${byClass("buffering-layer")}`))) {
+        splash.leave(failed);
+        splash = null;
+      }
+      if (!f || !(f.duration > 0)) return;
+      container.toggleAttribute("data-mg-still", f.paused);
+      dress();
+      const time = f.currentTime;
+      if (!f.paused && time !== last && last >= 0) moved = true;
+      checkSegments(time);
+      drawMarks();
+      widgets.tick();
+      const resting = f.paused && moved && !busy() && !f.ended && f.duration - time > 1;
+      pausedFor = resting ? pausedFor + TICK_MS : 0;
+      if (!f.paused) dismissed = false;
+      if (!resting) closeScreen();
+      else if (!dismissed && preference("pauseScreen") && pausedFor >= PAUSE_MS) openScreen();
+      if (screen3) drawRest();
+      last = time;
+    };
+    const timer = window.setInterval(tick, TICK_MS);
+    onPreference(() => {
+      if (!container.isConnected) return;
+      drawMarks();
+      lay();
+    });
+    tick();
+    stops.push(watch(`${byClass("player-container")} > ${byClass("menu-layer")}`, (menu) => glass(menu, "panel")));
+    stops.push(watch(`${byClass("player-container")} > ${byClass("side-drawer-layer")}`, (drawer) => glass(drawer, "panel")));
+    container.append(offer);
+    offer.inert = true;
+    stops.push(
+      watch(`${byClass("player-container")} ${byClass("control-bar-container")}`, (bar4) => {
+        controls2 = bar4;
+        bar4.dataset.mgSide = "above";
+        name(bar4);
+        bar4.append(...capsules, now, behind, ahead, more, chips);
+        lay();
+        const changes = new MutationObserver((records) => {
+          if (records.every((r) => [...r.addedNodes, ...r.removedNodes].every((n) => !(n instanceof HTMLElement) || n.matches("canvas, [class^='mg-']")))) return;
+          name(bar4);
+          lay();
+        });
+        changes.observe(bar4, { childList: true, subtree: true });
+        const levels = new MutationObserver(dress);
+        const level = part("level");
+        if (level) levels.observe(level, { subtree: true, attributes: true, attributeFilter: ["style"] });
+        return () => {
+          changes.disconnect();
+          levels.disconnect();
+          [...capsules, now, behind, ahead, more, chips].forEach((n) => n.remove());
+          if (controls2 === bar4) controls2 = null;
+        };
+      })
+    );
+    return () => {
+      clearInterval(timer);
+      clearTimeout(undone);
+      stops.forEach((stop) => stop());
+      splash?.leave(true);
+      [offer, marks, screen3].forEach((n) => n?.remove());
+    };
+  }
+  var mountPlayers = () => watch(`${byClass("player-container")}:has(${byClass("control-bar-container")})`, mountPlayer);
+
+  // src/plugins/glass-layout/player.css
+  var player_default = `/* The player: its controls over the picture, what a key just did, the loading
  * screen, Stremio's menus and drawer, widgets and the pause screen. Every value
  * comes from the Refract design system. */
 
@@ -3758,7 +8402,215 @@ html:not([class*="active-slider-within-"]) [class*="overlayHidden-"]:not([data-m
         animation: none;
     }
 }
-`;var vd=420,hd=8,We=null;function kn(e,t){We?.(!0);let a=document.activeElement,o=n("div","mg-peek-veil"),r=n("div","mg-peek");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-label",e.name);let s=n("img","mg-peek-art");s.alt="",s.addEventListener("error",()=>s.remove());let i=ve(e);i&&(s.src=i);let d=n("div","mg-peek-body");d.append(n("h2","mg-peek-title",e.name),n("p","mg-peek-facts",$e(e)),n("p","mg-peek-text",e.description??""),Kt(e,"list",()=>We?.(!0))),r.append(s,d),o.append(r),document.body.append(o);let c=t.getBoundingClientRect(),m=r.getBoundingClientRect();r.style.setProperty("--mg-from-x",`${c.x+c.width/2-m.x-m.width/2}px`),r.style.setProperty("--mg-from-y",`${c.y+c.height/2-m.y-m.height/2}px`),r.style.setProperty("--mg-from-scale",String(Math.min(c.width/m.width,1))),o.dataset.open="";let p=h=>{if(h.key==="Escape"||h.key===" "&&!h.target.closest(".mg-peek button"))We?.();else if(h.key==="Tab"){let g=[...r.querySelectorAll("button")],v=g.indexOf(document.activeElement);g[(v+(h.shiftKey?g.length-1:1))%g.length]?.focus()}else return h.stopPropagation();h.preventDefault(),h.stopPropagation()};window.addEventListener("keydown",p,!0),o.addEventListener("click",h=>{h.target===o&&We?.()}),r.querySelector("button")?.focus({preventScroll:!0}),We=(h=!1)=>{if(We=null,window.removeEventListener("keydown",p,!0),a instanceof HTMLElement&&a.isConnected&&a.focus({preventScroll:!0}),h)return o.remove();delete o.dataset.open,o.dataset.closing="",r.addEventListener("animationend",()=>o.remove(),{once:!0}),r.getAnimations().length===0&&o.remove()}}function xn(){let e=0,t={x:0,y:0},a=()=>clearTimeout(e),o=c=>{a();let m=c.button===0&&c.target instanceof Element&&!c.target.closest("button")?c.target.closest(rt):null,p=m&&Et(m);!m||!p||(t={x:c.clientX,y:c.clientY},e=window.setTimeout(()=>{let h=v=>{v.preventDefault(),v.stopImmediatePropagation()};window.addEventListener("click",h,!0);let g=()=>{window.removeEventListener("pointerup",g,!0),window.removeEventListener("pointercancel",g,!0),setTimeout(()=>window.removeEventListener("click",h,!0))};window.addEventListener("pointerup",g,!0),window.addEventListener("pointercancel",g,!0),kn(p,m)},vd))},r=c=>{Math.hypot(c.clientX-t.x,c.clientY-t.y)>hd&&a()},s=c=>{c.target instanceof Element&&c.target.closest(rt)&&c.preventDefault()},i=c=>{if(c.key!==" "||c.repeat||We||!(c.target instanceof Element))return;let m=c.target.closest(rt),p=m&&Et(m);!m||!p||(c.preventDefault(),c.stopPropagation(),kn(p,m))},d=()=>We?.(!0);return document.addEventListener("pointerdown",o,!0),document.addEventListener("pointermove",r,{capture:!0,passive:!0}),document.addEventListener("pointerup",a,!0),document.addEventListener("pointercancel",a,!0),document.addEventListener("dragstart",s,!0),window.addEventListener("keydown",i,!0),window.addEventListener("hashchange",d),()=>{a(),d(),document.removeEventListener("pointerdown",o,!0),document.removeEventListener("pointermove",r,{capture:!0}),document.removeEventListener("pointerup",a,!0),document.removeEventListener("pointercancel",a,!0),document.removeEventListener("dragstart",s,!0),window.removeEventListener("keydown",i,!0),window.removeEventListener("hashchange",d)}}var fd=260,En=document.documentElement,ro=!1;function Mn(){ro||(ro=!0,En.dataset.mgLeaving="",setTimeout(()=>{location.hash=Qt(),setTimeout(()=>{ro=!1,delete En.dataset.mgLeaving},120)},fd))}function bd(e){let t=n("section","mg-choices"),a=n("div","mg-choices-card");for(let o of Ae.filter(r=>r.group===e)){let r=n("div","mg-choice-row"),s=n("div","mg-choice-text");s.append(n("span","",o.label),n("p","",o.description));let i=ee(o.key);if(o.options)r.classList.add("mg-choice-shown"),r.append(s,ua(o,i,d=>be(o.key,d)));else{let d=Cr(o.key,i),c=m=>{d.toggleAttribute("data-on",m),be(o.key,m)};r.append(d,s,Vt(o.label,i,c))}a.append(r)}return t.append(n("h2","mg-choices-title",e),a),t}function wd(){let e=n("div","mg-choices-all"),t=()=>e.replaceChildren(...["Appearance","Titles","Player","Player widgets"].map(bd),a),a=K("Show the introduction",A(u.keyboard),"plain",()=>Ct());return t(),e}function Sn(){let e=[pe(`${F("settings-container")} > ${F("nav-content-container")}`,a=>{let o=n("div","mg-settings-head");return o.append(n("h1","","Settings"),K("Close",A(u.close),"round",Mn)),a.prepend(o),()=>o.remove()}),pe(`${F("settings-container")} ${F("page-container")}`,a=>{let o=wd(),r=()=>{let i=[...document.querySelectorAll(`${F("settings-container")} ${F("group")} > ${F("item")}`)],d=document.querySelector(`${F("settings-content")} > ${F("menu")}`);o.hidden=d?i.findIndex(c=>c.matches(F("selected")))!==0:!location.hash.startsWith("#/settings/interface")};a.prepend(o),r();let s=new MutationObserver(r);return s.observe(a,{childList:!0,subtree:!0}),window.addEventListener("hashchange",r),()=>{s.disconnect(),window.removeEventListener("hashchange",r),o.remove()}})],t=a=>{a.key!=="Escape"||Pe()!=="settings"||document.querySelector(".mg-menu, .mg-palette, .mg-intro")||document.querySelector(F("menu-container"))||document.querySelector(F("modal-dialog-container"))||(a.preventDefault(),a.stopPropagation(),Mn())};return window.addEventListener("keydown",t,!0),()=>{window.removeEventListener("keydown",t,!0),e.forEach(a=>a())}}var Ln=`/* Titles and settings, as sheets over the page. Every value comes from the
+`;
+
+  // src/plugins/glass-layout/quick-look.ts
+  var HOLD_MS2 = 420;
+  var SLOP_PX = 8;
+  var close = null;
+  function open2(t, from) {
+    close?.(true);
+    const returnFocus = document.activeElement;
+    const veil = el("div", "mg-peek-veil");
+    const panel = el("div", "mg-peek");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", t.name);
+    const art2 = el("img", "mg-peek-art");
+    art2.alt = "";
+    art2.addEventListener("error", () => art2.remove());
+    const url = artOf(t);
+    if (url) art2.src = url;
+    const body = el("div", "mg-peek-body");
+    body.append(el("h2", "mg-peek-title", t.name), el("p", "mg-peek-facts", factsOf(t)), el("p", "mg-peek-text", t.description ?? ""), titleActions(t, "list", () => close?.(true)));
+    panel.append(art2, body);
+    veil.append(panel);
+    document.body.append(veil);
+    const start = from.getBoundingClientRect();
+    const end = panel.getBoundingClientRect();
+    panel.style.setProperty("--mg-from-x", `${start.x + start.width / 2 - end.x - end.width / 2}px`);
+    panel.style.setProperty("--mg-from-y", `${start.y + start.height / 2 - end.y - end.height / 2}px`);
+    panel.style.setProperty("--mg-from-scale", String(Math.min(start.width / end.width, 1)));
+    veil.dataset.open = "";
+    const key2 = (event) => {
+      if (event.key === "Escape" || event.key === " " && !event.target.closest(".mg-peek button")) close?.();
+      else if (event.key === "Tab") {
+        const stops = [...panel.querySelectorAll("button")];
+        const at = stops.indexOf(document.activeElement);
+        stops[(at + (event.shiftKey ? stops.length - 1 : 1)) % stops.length]?.focus();
+      } else return event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", key2, true);
+    veil.addEventListener("click", (event) => {
+      if (event.target === veil) close?.();
+    });
+    panel.querySelector("button")?.focus({ preventScroll: true });
+    close = (instant = false) => {
+      close = null;
+      window.removeEventListener("keydown", key2, true);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+      if (instant) return veil.remove();
+      delete veil.dataset.open;
+      veil.dataset.closing = "";
+      panel.addEventListener("animationend", () => veil.remove(), { once: true });
+      if (panel.getAnimations().length === 0) veil.remove();
+    };
+  }
+  function mountQuickLook() {
+    let timer = 0;
+    let at = { x: 0, y: 0 };
+    const cancel = () => clearTimeout(timer);
+    const down = (event) => {
+      cancel();
+      const item = event.button === 0 && event.target instanceof Element && !event.target.closest("button") ? event.target.closest(TITLE) : null;
+      const t = item && titleOf(item);
+      if (!item || !t) return;
+      at = { x: event.clientX, y: event.clientY };
+      timer = window.setTimeout(() => {
+        const swallow = (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        };
+        window.addEventListener("click", swallow, true);
+        const done = () => {
+          window.removeEventListener("pointerup", done, true);
+          window.removeEventListener("pointercancel", done, true);
+          setTimeout(() => window.removeEventListener("click", swallow, true));
+        };
+        window.addEventListener("pointerup", done, true);
+        window.addEventListener("pointercancel", done, true);
+        open2(t, item);
+      }, HOLD_MS2);
+    };
+    const move2 = (event) => {
+      if (Math.hypot(event.clientX - at.x, event.clientY - at.y) > SLOP_PX) cancel();
+    };
+    const drag = (event) => {
+      if (event.target instanceof Element && event.target.closest(TITLE)) event.preventDefault();
+    };
+    const key2 = (event) => {
+      if (event.key !== " " || event.repeat || close || !(event.target instanceof Element)) return;
+      const item = event.target.closest(TITLE);
+      const t = item && titleOf(item);
+      if (!item || !t) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open2(t, item);
+    };
+    const leave = () => close?.(true);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointermove", move2, { capture: true, passive: true });
+    document.addEventListener("pointerup", cancel, true);
+    document.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("dragstart", drag, true);
+    window.addEventListener("keydown", key2, true);
+    window.addEventListener("hashchange", leave);
+    return () => {
+      cancel();
+      leave();
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointermove", move2, { capture: true });
+      document.removeEventListener("pointerup", cancel, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      document.removeEventListener("dragstart", drag, true);
+      window.removeEventListener("keydown", key2, true);
+      window.removeEventListener("hashchange", leave);
+    };
+  }
+
+  // src/plugins/glass-layout/settings-sheet.ts
+  var LEAVE_MS4 = 260;
+  var root2 = document.documentElement;
+  var leaving = false;
+  function closeSettings() {
+    if (leaving) return;
+    leaving = true;
+    root2.dataset.mgLeaving = "";
+    setTimeout(() => {
+      location.hash = pageBehind();
+      setTimeout(() => {
+        leaving = false;
+        delete root2.dataset.mgLeaving;
+      }, 120);
+    }, LEAVE_MS4);
+  }
+  function group(name) {
+    const node = el("section", "mg-choices");
+    const card2 = el("div", "mg-choices-card");
+    for (const p of PREFERENCES.filter((one) => one.group === name)) {
+      const line2 = el("div", "mg-choice-row");
+      const words = el("div", "mg-choice-text");
+      words.append(el("span", "", p.label), el("p", "", p.description));
+      const now = preference(p.key);
+      if (p.options) {
+        line2.classList.add("mg-choice-shown");
+        line2.append(words, choicePreview(p, now, (value) => setPreference(p.key, value)));
+      } else {
+        const shown = switchPreview(p.key, now);
+        const flip = (on2) => {
+          shown.toggleAttribute("data-on", on2);
+          setPreference(p.key, on2);
+        };
+        line2.append(shown, words, toggle(p.label, now, flip));
+      }
+      card2.append(line2);
+    }
+    node.append(el("h2", "mg-choices-title", name), card2);
+    return node;
+  }
+  function look() {
+    const node = el("div", "mg-choices-all");
+    const draw = () => node.replaceChildren(...["Appearance", "Titles", "Player", "Player widgets"].map(group), again);
+    const again = button("Show the introduction", icon(GLYPHS.keyboard), "plain", () => introduce());
+    draw();
+    return node;
+  }
+  function mountSettingsSheet() {
+    const stops = [
+      watch(`${byClass("settings-container")} > ${byClass("nav-content-container")}`, (sheet) => {
+        const head = el("div", "mg-settings-head");
+        head.append(el("h1", "", "Settings"), button("Close", icon(GLYPHS.close), "round", closeSettings));
+        sheet.prepend(head);
+        return () => head.remove();
+      }),
+      // The first page of settings, Interface, is where these belong.
+      watch(`${byClass("settings-container")} ${byClass("page-container")}`, (pane) => {
+        const own = look();
+        const place = () => {
+          const items = [...document.querySelectorAll(`${byClass("settings-container")} ${byClass("group")} > ${byClass("item")}`)];
+          const wide = document.querySelector(`${byClass("settings-content")} > ${byClass("menu")}`);
+          own.hidden = wide ? items.findIndex((i) => i.matches(byClass("selected"))) !== 0 : !location.hash.startsWith("#/settings/interface");
+        };
+        pane.prepend(own);
+        place();
+        const changes = new MutationObserver(place);
+        changes.observe(pane, { childList: true, subtree: true });
+        window.addEventListener("hashchange", place);
+        return () => {
+          changes.disconnect();
+          window.removeEventListener("hashchange", place);
+          own.remove();
+        };
+      })
+    ];
+    const key2 = (event) => {
+      if (event.key !== "Escape" || routeOf() !== "settings" || document.querySelector(".mg-menu, .mg-palette, .mg-intro")) return;
+      if (document.querySelector(byClass("menu-container")) || document.querySelector(byClass("modal-dialog-container"))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSettings();
+    };
+    window.addEventListener("keydown", key2, true);
+    return () => {
+      window.removeEventListener("keydown", key2, true);
+      stops.forEach((stop) => stop());
+    };
+  }
+
+  // src/plugins/glass-layout/sheets.css
+  var sheets_default = `/* Titles and settings, as sheets over the page. Every value comes from the
    Refract design system (the --ds-* and --mg-* variables). */
 
 /* ---------- The page underneath ----------
@@ -4399,7 +9251,10 @@ html:not([data-mg-plain]) .route-container[data-mg-kind="detail"] {
         animation: mg-fade-out var(--ds-motion-duration-reduced-fade) var(--ds-motion-easing-linear) forwards;
     }
 }
-`;var Tn=`/* The choices in Settings, each shown in a small window. Every value comes
+`;
+
+  // src/plugins/glass-layout/previews.css
+  var previews_default = `/* The choices in Settings, each shown in a small window. Every value comes
    from the Refract design system (the --ds-* and --mg-* variables). */
 .mg-choice-shown {
     flex-direction: column;
@@ -5040,9 +9895,544 @@ html:not([data-mg-plain]) .route-container[data-mg-kind="detail"] {
     border-radius: var(--ds-radius-full);
     background: color-mix(in srgb, var(--ds-color-white) 70%, transparent);
 }
-`;var An=["4K","1080p","720p","SD"],xd=[["Remux",/\bremux\b/i],["BluRay",/\b(blu-?ray|bdrip|brrip)\b/i],["WEB",/\bweb(-?(dl|rip))?\b/i],["Dolby Vision",/\b(dv|dovi|dolby.?vision)\b/i],["HDR10+",/\bhdr10(\+|plus)/i],["HDR",/\bhdr(10)?\b(?!\+)/i],["H.265",/\b(hevc|[xh].?265)\b/i],["H.264",/\b(avc|[xh].?264)\b/i],["AV1",/\bav1\b/i],["Atmos",/\batmos\b/i],["TrueHD",/\btrue-?hd\b/i],["DTS-HD",/\bdts.?(hd|x)\b/i],["7.1",/\b7\.1\b/],["5.1",/\b(5\.1|ddp?5\.1)\b/i],["Cached",/⚡|\[(rd|ad|tb|pm|dl)\+\]/i]];function Pn(e){let t=[e.name,e.title,e.description].filter(Boolean).join(`
-`),a=/\b(2160p?|4k|uhd)\b/i.test(t)?"4K":/\b1080[pi]?\b/i.test(t)?"1080p":/\b720p?\b/i.test(t)?"720p":/\b(480|576|360)p\b|\bsd\b|dvdrip/i.test(t)?"SD":void 0,o=t.match(/(?:👤|👥|🌱|seed(?:er)?s?:?)\s*(\d+)/iu)?.[1];return{quality:a,badges:xd.filter(([,r])=>r.test(t)).map(([r])=>r).filter((r,s,i)=>r!=="HDR"||!i.includes("HDR10+")),size:t.match(/\b(\d+(?:[.,]\d+)?\s?[GM]i?B)\b/i)?.[1],seeders:o===void 0?void 0:Number(o),flags:[...new Set(t.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu)??[])].slice(0,5).join(" "),poor:/\b(cam|hdcam|telesync|hdts|ts|telecine|scr)\b/i.test(t.replace(/\n/g," ")),line:(e.description||e.title||"").split(`
-`).find(r=>r.trim())??""}}function Cn(e){let a=screen.height*devicePixelRatio>=1800?["4K","1080p","720p",void 0,"SD"]:["1080p","4K","720p",void 0,"SD"],o=r=>a.indexOf(r.quality)+(r.poor?20:0)+(r.seeders!==void 0&&r.seeders<3&&!r.badges.includes("Cached")?10:0);return e.reduce((r,s,i)=>o(s)<o(e[r])?i:r,0)}var so="mgPlain";function io(){let[,e,t,a]=location.hash.match(/^#\/detail\/([^/?]+)\/([^/?]+)(?:\/([^/?]+))?/)??[];return e&&t?{type:decodeURIComponent(e),id:decodeURIComponent(t),video:a?decodeURIComponent(a):null}:null}var Ed=e=>e===0?"Specials":`Season ${e}`,Hn=e=>e?new Date(e).toLocaleDateString(void 0,{day:"numeric",month:"short",year:"numeric"}):"",zt=e=>e.season!=null&&e.episode!=null?`S${e.season}E${e.episode}`:"";function no(e){let t=e.released?new Date(e.released):null;if(t?t.getTime()<=Date.now():!e.upcoming)return"";if(!t||Number.isNaN(t.getTime()))return"Coming up";let a=r=>new Date(r.getFullYear(),r.getMonth(),r.getDate()).getTime(),o=Math.round((a(t)-a(new Date))/864e5);return o===0?`Today, ${t.toLocaleTimeString(void 0,{hour:"numeric",minute:"2-digit"})}`:o===1?"Tomorrow":o<7?t.toLocaleDateString(void 0,{weekday:"long"}):Hn(e.released)}function Md(e){let t=[...document.querySelectorAll('.route-container a[href*="#/player/"]')].find(a=>a.getAttribute("href")===e);t?t.click():location.hash=e}var et=null;function Sd(e){let t=document.activeElement,a=n("div","mg-sheet-veil");a.dataset.mgView=ee("titleView");let o=n("div","mg-sheet mg-title-sheet");o.setAttribute("role","dialog"),o.setAttribute("aria-modal","true"),o.tabIndex=-1;let r=n("div","mg-sheet-scroll"),s=n("div","mg-sheet-art mg-loading"),i=n("div","mg-sheet-body"),d=n("section","mg-sheet-list"),c=K("Close",A(u.close),"round",()=>et?.());c.classList.add("mg-sheet-close"),r.append(s,i,d),o.append(r,c),a.append(o),document.body.append(a),o.focus({preventScroll:!0});let m=!1,p=null,h=null,g="",v="",f=null,T="",H,_,M,I=()=>{},L=(l,b)=>{o.setAttribute("aria-label",l.name),s.classList.remove("mg-loading"),s.querySelector(".mg-sheet-picture")||s.replaceChildren(ye(l,"mg-sheet-picture","full"),ge(l,"h1","mg-sheet-logo"));let E=n("div","mg-actions"),N=l.type==="series"?R(l,b.libraryItem?.state?.video_id):void 0,$=M?.deepLinks?.player,W=l.videos?.find(J=>J.id===b.libraryItem?.state?.video_id),q=!!M?.progress;$?E.append(K(`Resume${W&&zt(W)?` ${zt(W)}`:""}`,A(u.play,!0),"primary",()=>location.hash=$)):N?E.append(K([q?"Resume":"Play",zt(N)].filter(Boolean).join(" "),A(u.play,!0),"primary",()=>{N.deepLinks?.metaDetailsStreams&&io()?.video!==N.id&&(location.hash=N.deepLinks.metaDetailsStreams),k()})):E.append(K(q?"Resume":"Play",A(u.play,!0),"primary",()=>k())),E.append(Mt(l));let B=K("More",A(u.more),"round",()=>Fe(B,P(l)));B.setAttribute("aria-haspopup","menu"),E.append(B);let oe=l.videos?.find(J=>J.season!==0&&no(J)),ae=$e({...l,links:l.links?.filter(J=>J.category!=="imdb")}),te=Be(l,"Cast").slice(0,4);i.replaceChildren(E,n("p","mg-sheet-facts",ae),H??=da(l)),oe&&i.append(n("p","mg-sheet-next",`Next episode: ${[zt(oe),no(oe)].filter(Boolean).join(" \xB7 ")}`)),i.append(n("p","mg-sheet-story",l.description??"")),ee("people")?i.append(_??=gr(l,J=>f=ur(o,J))):te.length&&i.append(n("p","mg-sheet-cast",`With ${te.join(", ")}`))},k=()=>{let l=r.scrollTop,b=d.getBoundingClientRect().top-r.getBoundingClientRect().top;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return void(r.scrollTop=l+b);let E=performance.now(),N=$=>{let W=Math.min(1,Math.max(0,$-E)/500);r.scrollTop=l+b*(1-(1-W)**4),W<1&&requestAnimationFrame(N)};requestAnimationFrame(N)},P=l=>{let b=l.trailerStreams?.[0]?.deepLinks?.player,E=l.links?.find(N=>N.category==="share")?.url;return[...b?[{label:"Watch the trailer",glyph:u.play,run:()=>void(location.hash=b)}]:[],{label:l.watched?"Mark as not watched":"Mark as watched",glyph:u.check,run:()=>void at("MetaDetails",{action:"MarkAsWatched",args:!l.watched},"meta_details")},...E?[{label:"Copy link",glyph:u.out,run:()=>void navigator.clipboard.writeText(E)}]:[],{label:"Stremio's own page",glyph:u.info,run:()=>{document.documentElement.dataset[so]="",et?.(!1)}}]},R=(l,b)=>{let E=(l.videos??[]).filter($=>!$.upcoming),N=E.filter($=>$.season!==0);return N.find($=>$.id===b&&!$.watched)??N.find($=>$.progress)??N.find($=>!$.watched)??N[0]??E[0]??l.videos?.[0]},j=(l,b,E,N)=>{let $=n("div","mg-list-head");E&&$.append(K("All episodes",A(u.back),"round",()=>location.hash=E));let W=n("div","mg-list-words");return W.append(n("h2","",l)),N&&W.append(n("p","",N)),$.append(W),b&&$.append(b),$},D=l=>{let b=l.videos??[],E=[...new Set(b.map(q=>q.season??0))].sort((q,B)=>(q||1/0)-(B||1/0));h??=R(l)?.season??E[0]??null;let N=E.length>1?za("Season",E.map(q=>({value:String(q),label:Ed(q)})),String(h),q=>{h=Number(q),W()}):void 0,$=n("div","mg-episodes"),W=()=>{let q=E.length>1?b.filter(B=>(B.season??0)===h):b;$.replaceChildren(...q.map(B=>{let oe=n("a","mg-episode");B.deepLinks?.metaDetailsStreams&&(oe.href=B.deepLinks.metaDetailsStreams);let ae=n("div","mg-episode-still"),te=Se(B.thumbnail,"");if(te.loading="lazy",ae.append(te),B.progress){let ne=n("span","mg-progress");ne.style.setProperty("--mg-progress",`${B.progress}%`),ae.append(ne)}else if(B.watched){let ne=n("span","mg-episode-seen");ne.title="Watched",ne.append(A(u.check)),ae.append(ne)}let J=n("div","mg-episode-text"),re=no(B);return re&&(oe.dataset.coming="",ae.append(n("span","mg-episode-when",re))),J.append(n("h3","",B.episode!=null?`${B.episode}. ${B.title}`:B.title),n("p","",B.overview||(re?"Not out yet by its date. Sources can be there sooner.":Hn(B.released)))),oe.append(ae,J),oe}))};W(),d.replaceChildren(j("Episodes",N),$)},Y=(l,b,E)=>{let N=l.videos?.find(V=>V.id===E),$=b.streams.filter(V=>V.content?.type==="Ready"&&V.content.content?.length),W=b.streams.some(V=>!V.content||V.content.type==="Loading"),q=[...new Set($.map(V=>V.addon.manifest.name))];q.includes(g)||(g="");let B=q.length>1?za("Source",[{value:"",label:"All sources"},...q.map(V=>({value:V,label:V}))],g,V=>{g=V,Y(l,b,E)}):void 0,oe=N&&l.type==="series"?[zt(N),N.title].filter(Boolean).join(" \xB7 "):"Sources",ae=l.type==="series"&&(l.videos?.length??0)>1?l.deepLinks?.metaDetailsVideos??void 0:void 0,te=n("div","mg-sources"),J=$.filter(V=>!g||V.addon.manifest.name===g).flatMap(V=>(V.content?.content??[]).map(de=>({stream:de,from:V.addon.manifest.name,facts:Pn(de)}))),re=An.filter(V=>J.some(de=>de.facts.quality===V));v&&!re.includes(v)&&(v="");let ne=J.filter(V=>!v||V.facts.quality===v),he=ne.filter(V=>V.stream.deepLinks?.player&&!V.stream.deepLinks.externalPlayer?.web),Ie=he.length>1&&he.some(V=>V.facts.quality)?he[Cn(he.map(V=>V.facts))]:null,ke=({stream:V,from:de,facts:se},xe=!1)=>{let ie=V.deepLinks?.externalPlayer?.web,ze=V.deepLinks?.player,fe=n("a","mg-source");fe.toggleAttribute("data-best",xe);let Oe=n("div","mg-source-text");if(se.quality){let Ne=n("div","mg-source-badges");Ne.append(...se.badges.map(y=>n("span","",y))),se.flags&&Ne.append(n("span","mg-source-flags",se.flags)),Oe.append(Ne,n("p","",[de,se.line].filter(Boolean).join(" \xB7 "))),Oe.title=V.description||V.title||"",fe.append(n("strong","mg-source-quality",se.quality),Oe);let wt=n("div","mg-source-end");se.size&&wt.append(n("span","",se.size)),se.seeders!==void 0&&wt.append(n("span","",`${se.seeders} ${se.seeders===1?"seeder":"seeders"}`)),fe.append(wt)}else Oe.append(n("h3","",V.name||de),n("p","",V.description||V.title||"")),fe.append(Oe);return fe.append(A(ie?u.out:u.play,!ie)),ie?(fe.href=ie,fe.target="_blank",fe.rel="noreferrer"):ze&&(fe.href=ze,fe.addEventListener("click",Ne=>{Ne.preventDefault(),Md(ze)})),fe};if(re.length>1){let V=n("div","mg-segments");V.setAttribute("role","group"),V.setAttribute("aria-label","Quality"),V.append(...["",...re].map(de=>{let se=n("button","mg-segment",de||"All");return se.type="button",se.classList.toggle("selected",de===v),se.setAttribute("aria-pressed",String(de===v)),se.addEventListener("click",()=>{v=de,Y(l,b,E),d.querySelector(".mg-segment.selected")?.focus({preventScroll:!0})}),se})),te.append(V)}if(Ie&&te.append(n("h3","mg-source-heading","Best match"),ke(Ie,!0),n("h3","mg-source-heading","Other sources")),te.append(...ne.filter(V=>V!==Ie).map(V=>ke(V))),W)te.append(n("p","mg-note","Looking for sources\u2026"));else if($.length===0){let V=n("p","mg-note","None of your add-ons has a source for this. "),de=n("a","","Find more add-ons");de.href="#/addons",V.append(de),te.append(V)}let qe=J.length>1?`${J.length} sources`:"";d.replaceChildren(j(oe,B,ae,qe),te)},G=async()=>{let l=io();if(m||!l)return;let b=await Io().catch(()=>{});if(m||!b||b.selected?.metaPath?.id!==l.id)return;let E=b.metaItem?.content;if(E?.type==="Err"){s.classList.remove("mg-loading"),i.replaceChildren(n("p","mg-note","None of your add-ons knows this title."));return}if(E?.type!=="Ready"||!E.content)return;let N=!p;p=E.content,N&&ee("trailers")&&(I=hr(s,p.type,p.id)),N&&(M=(await it().catch(()=>[])).find(B=>B.id===l.id));let $=JSON.stringify([p.id,p.inLibrary,p.watched,M?.deepLinks?.player]);$!==T&&(T=$,L(p,b)),l.video!==e.video&&(e=l,f?.());let W=l.video??(p.videos?.length?null:p.id),q=JSON.stringify(W?[W,b.streams.map(B=>[B.content?.type,B.content?.type==="Ready"?B.content.content?.length:0])]:[p.id,(p.videos??[]).map(B=>[B.watched,B.progress])]);d.dataset.key!==q&&(d.dataset.key=q,W?Y(p,b,W):D(p))},Q=ot(["meta_details"],()=>void G());G();let w=window.setInterval(()=>void G(),1500),x=l=>{if(!document.querySelector(".mg-menu, .mg-palette, .mg-intro")){if(l.key==="Escape")l.preventDefault(),l.stopPropagation(),o.querySelector(".mg-person-page:not([data-closing])")?f?.():et?.();else if(l.key==="Tab"){let E=[...(o.querySelector(".mg-person-page:not([data-closing])")??o).querySelectorAll("button, a[href]")],N=E.length-1,$=E.indexOf(document.activeElement);(l.shiftKey?$<=0:$===N)&&(l.preventDefault(),E[l.shiftKey?N:0]?.focus())}}};window.addEventListener("keydown",x,!0),a.addEventListener("click",l=>{l.target===a&&et?.()});let z=!1,C=()=>{if(z)return;z=!0,m=!0,Q(),clearInterval(w),I(),Ia(!0),window.removeEventListener("keydown",x,!0),a.dataset.closing="";let l=()=>a.remove();o.addEventListener("animationend",b=>b.target===o&&l()),window.setTimeout(l,600),t instanceof HTMLElement&&t.isConnected&&t.focus({preventScroll:!0})};return et=(l=!0)=>{et=null,C(),l&&(location.hash=Qt())},C}var bt=null;function $n(){let e=Pe()==="detail"?io():null;e||delete document.documentElement.dataset[so];let t=so in document.documentElement.dataset;bt&&(bt.id!==e?.id||t)&&(bt.vanish(),bt=null,et=null),e&&!t&&!bt&&(bt={id:e.id,vanish:Sd(e)})}var Ld=260,Td=matchMedia("(prefers-reduced-motion: reduce)");function Rn(){return pe(F("toasts-container"),e=>{let t=new Map,a=()=>{t.clear();for(let r of e.children){if(!(r instanceof HTMLElement))continue;let s=e.getBoundingClientRect();t.set(r,new DOMRect(s.x+r.offsetLeft-e.scrollLeft,s.y+r.offsetTop-e.scrollTop,r.offsetWidth,r.offsetHeight))}},o=new MutationObserver(r=>{let s=new Map(t);for(let i of r.flatMap(d=>[...d.removedNodes])){let d=i instanceof HTMLElement?s.get(i):void 0;!(i instanceof HTMLElement)||!d||i.isConnected||(i.style.cssText=`position:fixed;left:${d.x}px;top:${d.y}px;width:${d.width+1}px;box-sizing:border-box;margin:0;transition:none`,i.inert=!0,document.body.append(i),i.offsetWidth,i.style.transition="",i.dataset.mgLeaving="",setTimeout(()=>i.remove(),Ld))}if(a(),!Td.matches)for(let[i,d]of t){let c=(s.get(i)?.y??d.y)-d.y;c&&i.animate([{translate:`0 ${c}px`},{translate:"0 0"}],{duration:400,easing:"cubic-bezier(0.23, 1, 0.32, 1)"})}});return o.observe(e,{childList:!0}),a(),()=>o.disconnect()})}var Ad=350,Pd=120,lo=10,xa=8,In="[data-mg-tip]",Cd=e=>e.closest("[data-mg-side]")?.dataset.mgSide??"below";function zn(){let e=n("div","mg-tip");e.setAttribute("aria-hidden","true");let t=null,a=null,o=0,r={x:0,y:0},s=m=>{clearTimeout(o);let p=matchMedia("(prefers-reduced-motion: reduce)").matches,h=e.hasAttribute("data-on"),g=n("span","mg-tip-text",m.dataset.mgTip);m.dataset.mgKeys&&g.append(n("kbd","",m.dataset.mgKeys)),e.isConnected||document.body.append(e),e.append(g);let v=m.getBoundingClientRect(),{offsetWidth:f,offsetHeight:T}=g,H=Cd(m),_=H==="right"?v.right+lo:v.left+v.width/2-f/2,M=H==="right"?v.top+v.height/2-T/2:H==="above"?v.top-lo-T:v.bottom+lo,I={x:Math.round(Math.max(xa,Math.min(_,innerWidth-f-xa))),y:Math.round(Math.max(xa,Math.min(M,innerHeight-T-xa)))};e.toggleAttribute("data-moving",h&&!p),e.style.width=`${f}px`,e.style.height=`${T}px`,e.style.transform=`translate(${I.x}px, ${I.y}px)`,e.dataset.on="";let L=a;if(h&&!p&&L){let k=H==="right"?I.y>=r.y:I.x>=r.x,P={duration:320,easing:"cubic-bezier(0.32, 0.72, 0, 1)",fill:"both"},R=k?100:-100;g.animate([{transform:`translateY(${R}%)`,opacity:0},{transform:"none",opacity:1}],P),L.animate([{transform:"none",opacity:1},{transform:`translateY(${-R}%)`,opacity:0}],P).finished.then(()=>L.remove(),()=>L.remove())}else L?.remove();a=g,r=I,t=m},i=()=>{clearTimeout(o),t=null,delete e.dataset.on},d=m=>{if(m.pointerType==="touch")return;let p=m.target instanceof Element?m.target.closest(In):null;if(p===t)return clearTimeout(o);clearTimeout(o),p?t?s(p):o=window.setTimeout(()=>p.isConnected&&s(p),Ad):t?o=window.setTimeout(i,Pd):o=0},c=m=>{let p=m.target instanceof Element?m.target.closest(In):null;p?.matches(":focus-visible")&&s(p)};return window.addEventListener("pointerover",d,{passive:!0}),window.addEventListener("focusin",c),window.addEventListener("focusout",i),window.addEventListener("pointerdown",i,{capture:!0,passive:!0}),window.addEventListener("hashchange",i),document.documentElement.addEventListener("pointerleave",i),()=>{window.removeEventListener("pointerover",d),window.removeEventListener("focusin",c),window.removeEventListener("focusout",i),window.removeEventListener("pointerdown",i,!0),window.removeEventListener("hashchange",i),document.documentElement.removeEventListener("pointerleave",i),i(),e.remove()}}var On=`/* What a title is and who is in it: details on hover, ratings, the cast, a
+`;
+
+  // src/plugins/glass-layout/sources.ts
+  var QUALITIES = ["4K", "1080p", "720p", "SD"];
+  var BADGES = [
+    ["Remux", /\bremux\b/i],
+    ["BluRay", /\b(blu-?ray|bdrip|brrip)\b/i],
+    ["WEB", /\bweb(-?(dl|rip))?\b/i],
+    ["Dolby Vision", /\b(dv|dovi|dolby.?vision)\b/i],
+    ["HDR10+", /\bhdr10(\+|plus)/i],
+    ["HDR", /\bhdr(10)?\b(?!\+)/i],
+    ["H.265", /\b(hevc|[xh].?265)\b/i],
+    ["H.264", /\b(avc|[xh].?264)\b/i],
+    ["AV1", /\bav1\b/i],
+    ["Atmos", /\batmos\b/i],
+    ["TrueHD", /\btrue-?hd\b/i],
+    ["DTS-HD", /\bdts.?(hd|x)\b/i],
+    ["7.1", /\b7\.1\b/],
+    ["5.1", /\b(5\.1|ddp?5\.1)\b/i],
+    ["Cached", /⚡|\[(rd|ad|tb|pm|dl)\+\]/i]
+  ];
+  function factsOfSource(s) {
+    const text = [s.name, s.title, s.description].filter(Boolean).join("\n");
+    const quality = /\b(2160p?|4k|uhd)\b/i.test(text) ? "4K" : /\b1080[pi]?\b/i.test(text) ? "1080p" : /\b720p?\b/i.test(text) ? "720p" : /\b(480|576|360)p\b|\bsd\b|dvdrip/i.test(text) ? "SD" : void 0;
+    const seeders = text.match(/(?:👤|👥|🌱|seed(?:er)?s?:?)\s*(\d+)/iu)?.[1];
+    return {
+      quality,
+      badges: BADGES.filter(([, shape]) => shape.test(text)).map(([name]) => name).filter((name, _, all) => name !== "HDR" || !all.includes("HDR10+")),
+      size: text.match(/\b(\d+(?:[.,]\d+)?\s?[GM]i?B)\b/i)?.[1],
+      seeders: seeders === void 0 ? void 0 : Number(seeders),
+      flags: [...new Set(text.match(/[\u{1F1E6}-\u{1F1FF}]{2}/gu) ?? [])].slice(0, 5).join(" "),
+      poor: /\b(cam|hdcam|telesync|hdts|ts|telecine|scr)\b/i.test(text.replace(/\n/g, " ")),
+      line: (s.description || s.title || "").split("\n").find((l) => l.trim()) ?? ""
+    };
+  }
+  function bestOf(all) {
+    const screen4k = screen.height * devicePixelRatio >= 1800;
+    const order = screen4k ? ["4K", "1080p", "720p", void 0, "SD"] : ["1080p", "4K", "720p", void 0, "SD"];
+    const cost = (f) => order.indexOf(f.quality) + (f.poor ? 20 : 0) + (f.seeders !== void 0 && f.seeders < 3 && !f.badges.includes("Cached") ? 10 : 0);
+    return all.reduce((best, f, i) => cost(f) < cost(all[best]) ? i : best, 0);
+  }
+
+  // src/plugins/glass-layout/title-sheet.ts
+  var PLAIN = "mgPlain";
+  function where() {
+    const [, type, id, video] = location.hash.match(/^#\/detail\/([^/?]+)\/([^/?]+)(?:\/([^/?]+))?/) ?? [];
+    return type && id ? { type: decodeURIComponent(type), id: decodeURIComponent(id), video: video ? decodeURIComponent(video) : null } : null;
+  }
+  var seasonName = (season) => season === 0 ? "Specials" : `Season ${season}`;
+  var date = (iso) => iso ? new Date(iso).toLocaleDateString(void 0, { day: "numeric", month: "short", year: "numeric" }) : "";
+  var code2 = (v) => v.season != null && v.episode != null ? `S${v.season}E${v.episode}` : "";
+  function coming(v) {
+    const at = v.released ? new Date(v.released) : null;
+    if (at ? at.getTime() <= Date.now() : !v.upcoming) return "";
+    if (!at || Number.isNaN(at.getTime())) return "Coming up";
+    const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((midnight(at) - midnight(/* @__PURE__ */ new Date())) / 864e5);
+    if (days === 0) return `Today, ${at.toLocaleTimeString(void 0, { hour: "numeric", minute: "2-digit" })}`;
+    if (days === 1) return "Tomorrow";
+    return days < 7 ? at.toLocaleDateString(void 0, { weekday: "long" }) : date(v.released);
+  }
+  function play2(link) {
+    const own = [...document.querySelectorAll('.route-container a[href*="#/player/"]')].find((a) => a.getAttribute("href") === link);
+    if (own) own.click();
+    else location.hash = link;
+  }
+  var close2 = null;
+  function open3(at) {
+    const returnFocus = document.activeElement;
+    const veil = el("div", "mg-sheet-veil");
+    veil.dataset.mgView = preference("titleView");
+    const sheet = el("div", "mg-sheet mg-title-sheet");
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.tabIndex = -1;
+    const scroller = el("div", "mg-sheet-scroll");
+    const head = el("div", "mg-sheet-art mg-loading");
+    const body = el("div", "mg-sheet-body");
+    const list = el("section", "mg-sheet-list");
+    const shut3 = button("Close", icon(GLYPHS.close), "round", () => close2?.());
+    shut3.classList.add("mg-sheet-close");
+    scroller.append(head, body, list);
+    sheet.append(scroller, shut3);
+    veil.append(sheet);
+    document.body.append(veil);
+    sheet.focus({ preventScroll: true });
+    let gone = false;
+    let meta = null;
+    let season = null;
+    let addon = "";
+    let quality = "";
+    let closePerson = null;
+    let drawn = "";
+    let scores;
+    let people;
+    let resume;
+    let stopTrailer = () => {
+    };
+    const showHead = (m, state) => {
+      sheet.setAttribute("aria-label", m.name);
+      head.classList.remove("mg-loading");
+      if (!head.querySelector(".mg-sheet-picture")) head.replaceChildren(artwork(m, "mg-sheet-picture", "full"), logo(m, "h1", "mg-sheet-logo"));
+      const actions = el("div", "mg-actions");
+      const first = m.type === "series" ? nextVideo(m, state.libraryItem?.state?.video_id) : void 0;
+      const link = resume?.deepLinks?.player;
+      const episode = m.videos?.find((v) => v.id === state.libraryItem?.state?.video_id);
+      const started = Boolean(resume?.progress);
+      if (link) {
+        actions.append(button(`Resume${episode && code2(episode) ? ` ${code2(episode)}` : ""}`, icon(GLYPHS.play, true), "primary", () => location.hash = link));
+      } else if (first) {
+        actions.append(
+          button([started ? "Resume" : "Play", code2(first)].filter(Boolean).join(" "), icon(GLYPHS.play, true), "primary", () => {
+            if (first.deepLinks?.metaDetailsStreams && where()?.video !== first.id) location.hash = first.deepLinks.metaDetailsStreams;
+            toList();
+          })
+        );
+      } else {
+        actions.append(button(started ? "Resume" : "Play", icon(GLYPHS.play, true), "primary", () => toList()));
+      }
+      actions.append(listButton(m));
+      const more = button("More", icon(GLYPHS.more), "round", () => openMenu(more, moreItems(m)));
+      more.setAttribute("aria-haspopup", "menu");
+      actions.append(more);
+      const next = m.videos?.find((v) => v.season !== 0 && coming(v));
+      const facts = factsOf({ ...m, links: m.links?.filter((l) => l.category !== "imdb") });
+      const names = linksOf(m, "Cast").slice(0, 4);
+      body.replaceChildren(actions, el("p", "mg-sheet-facts", facts), scores ??= ratings(m));
+      if (next) body.append(el("p", "mg-sheet-next", `Next episode: ${[code2(next), coming(next)].filter(Boolean).join(" \xB7 ")}`));
+      body.append(el("p", "mg-sheet-story", m.description ?? ""));
+      if (preference("people")) body.append(people ??= cast(m, (p) => closePerson = openPerson(sheet, p)));
+      else if (names.length) body.append(el("p", "mg-sheet-cast", `With ${names.join(", ")}`));
+    };
+    const toList = () => {
+      const from = scroller.scrollTop;
+      const by = list.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void (scroller.scrollTop = from + by);
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, Math.max(0, now - start) / 500);
+        scroller.scrollTop = from + by * (1 - (1 - t) ** 4);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const moreItems = (m) => {
+      const trailer = m.trailerStreams?.[0]?.deepLinks?.player;
+      const share = m.links?.find((l) => l.category === "share")?.url;
+      return [
+        ...trailer ? [{ label: "Watch the trailer", glyph: GLYPHS.play, run: () => void (location.hash = trailer) }] : [],
+        {
+          label: m.watched ? "Mark as not watched" : "Mark as watched",
+          glyph: GLYPHS.check,
+          run: () => void dispatch("MetaDetails", { action: "MarkAsWatched", args: !m.watched }, "meta_details")
+        },
+        ...share ? [{ label: "Copy link", glyph: GLYPHS.out, run: () => void navigator.clipboard.writeText(share) }] : [],
+        {
+          label: "Stremio's own page",
+          glyph: GLYPHS.info,
+          run: () => {
+            document.documentElement.dataset[PLAIN] = "";
+            close2?.(false);
+          }
+        }
+      ];
+    };
+    const nextVideo = (m, last) => {
+      const videos = (m.videos ?? []).filter((v) => !v.upcoming);
+      const regular = videos.filter((v) => v.season !== 0);
+      return regular.find((v) => v.id === last && !v.watched) ?? regular.find((v) => v.progress) ?? regular.find((v) => !v.watched) ?? regular[0] ?? videos[0] ?? m.videos?.[0];
+    };
+    const heading = (text, control, back, note) => {
+      const node = el("div", "mg-list-head");
+      if (back) {
+        node.append(button("All episodes", icon(GLYPHS.back), "round", () => location.hash = back));
+      }
+      const words = el("div", "mg-list-words");
+      words.append(el("h2", "", text));
+      if (note) words.append(el("p", "", note));
+      node.append(words);
+      if (control) node.append(control);
+      return node;
+    };
+    const showEpisodes = (m) => {
+      const videos = m.videos ?? [];
+      const seasons = [...new Set(videos.map((v) => v.season ?? 0))].sort((a, b) => (a || Infinity) - (b || Infinity));
+      season ??= nextVideo(m)?.season ?? seasons[0] ?? null;
+      const pick = seasons.length > 1 ? select("Season", seasons.map((s) => ({ value: String(s), label: seasonName(s) })), String(season), (value) => {
+        season = Number(value);
+        showRows();
+      }) : void 0;
+      const rows2 = el("div", "mg-episodes");
+      const showRows = () => {
+        const some = seasons.length > 1 ? videos.filter((v) => (v.season ?? 0) === season) : videos;
+        rows2.replaceChildren(
+          ...some.map((v) => {
+            const row = el("a", "mg-episode");
+            if (v.deepLinks?.metaDetailsStreams) row.href = v.deepLinks.metaDetailsStreams;
+            const still = el("div", "mg-episode-still");
+            const shot = picture(v.thumbnail, "");
+            shot.loading = "lazy";
+            still.append(shot);
+            if (v.progress) {
+              const track2 = el("span", "mg-progress");
+              track2.style.setProperty("--mg-progress", `${v.progress}%`);
+              still.append(track2);
+            } else if (v.watched) {
+              const tick = el("span", "mg-episode-seen");
+              tick.title = "Watched";
+              tick.append(icon(GLYPHS.check));
+              still.append(tick);
+            }
+            const text = el("div", "mg-episode-text");
+            const when = coming(v);
+            if (when) {
+              row.dataset.coming = "";
+              still.append(el("span", "mg-episode-when", when));
+            }
+            text.append(el("h3", "", v.episode != null ? `${v.episode}. ${v.title}` : v.title), el("p", "", v.overview || (when ? "Not out yet by its date. Sources can be there sooner." : date(v.released))));
+            row.append(still, text);
+            return row;
+          })
+        );
+      };
+      showRows();
+      list.replaceChildren(heading("Episodes", pick), rows2);
+    };
+    const showSources = (m, state, video) => {
+      const episode = m.videos?.find((v) => v.id === video);
+      const groups = state.streams.filter((s) => s.content?.type === "Ready" && s.content.content?.length);
+      const waiting = state.streams.some((s) => !s.content || s.content.type === "Loading");
+      const names = [...new Set(groups.map((g) => g.addon.manifest.name))];
+      if (!names.includes(addon)) addon = "";
+      const pick = names.length > 1 ? select("Source", [{ value: "", label: "All sources" }, ...names.map((n) => ({ value: n, label: n }))], addon, (value) => {
+        addon = value;
+        showSources(m, state, video);
+      }) : void 0;
+      const title = episode && m.type === "series" ? [code2(episode), episode.title].filter(Boolean).join(" \xB7 ") : "Sources";
+      const back = m.type === "series" && (m.videos?.length ?? 0) > 1 ? m.deepLinks?.metaDetailsVideos ?? void 0 : void 0;
+      const rows2 = el("div", "mg-sources");
+      const all = groups.filter((g) => !addon || g.addon.manifest.name === addon).flatMap((g) => (g.content?.content ?? []).map((stream) => ({ stream, from: g.addon.manifest.name, facts: factsOfSource(stream) })));
+      const there = QUALITIES.filter((q) => all.some((s) => s.facts.quality === q));
+      if (quality && !there.includes(quality)) quality = "";
+      const chosen2 = all.filter((s) => !quality || s.facts.quality === quality);
+      const playable = chosen2.filter((s) => s.stream.deepLinks?.player && !s.stream.deepLinks.externalPlayer?.web);
+      const best = playable.length > 1 && playable.some((s) => s.facts.quality) ? playable[bestOf(playable.map((s) => s.facts))] : null;
+      const draw = ({ stream, from, facts }, lead = false) => {
+        const web = stream.deepLinks?.externalPlayer?.web;
+        const player = stream.deepLinks?.player;
+        const row = el("a", "mg-source");
+        row.toggleAttribute("data-best", lead);
+        const text = el("div", "mg-source-text");
+        if (facts.quality) {
+          const badges = el("div", "mg-source-badges");
+          badges.append(...facts.badges.map((b) => el("span", "", b)));
+          if (facts.flags) badges.append(el("span", "mg-source-flags", facts.flags));
+          text.append(badges, el("p", "", [from, facts.line].filter(Boolean).join(" \xB7 ")));
+          text.title = stream.description || stream.title || "";
+          row.append(el("strong", "mg-source-quality", facts.quality), text);
+          const end = el("div", "mg-source-end");
+          if (facts.size) end.append(el("span", "", facts.size));
+          if (facts.seeders !== void 0) end.append(el("span", "", `${facts.seeders} ${facts.seeders === 1 ? "seeder" : "seeders"}`));
+          row.append(end);
+        } else {
+          text.append(el("h3", "", stream.name || from), el("p", "", stream.description || stream.title || ""));
+          row.append(text);
+        }
+        row.append(icon(web ? GLYPHS.out : GLYPHS.play, !web));
+        if (web) {
+          row.href = web;
+          row.target = "_blank";
+          row.rel = "noreferrer";
+        } else if (player) {
+          row.href = player;
+          row.addEventListener("click", (event) => {
+            event.preventDefault();
+            play2(player);
+          });
+        }
+        return row;
+      };
+      if (there.length > 1) {
+        const tabs = el("div", "mg-segments");
+        tabs.setAttribute("role", "group");
+        tabs.setAttribute("aria-label", "Quality");
+        tabs.append(
+          ...["", ...there].map((q) => {
+            const tab = el("button", "mg-segment", q || "All");
+            tab.type = "button";
+            tab.classList.toggle("selected", q === quality);
+            tab.setAttribute("aria-pressed", String(q === quality));
+            tab.addEventListener("click", () => {
+              quality = q;
+              showSources(m, state, video);
+              list.querySelector(".mg-segment.selected")?.focus({ preventScroll: true });
+            });
+            return tab;
+          })
+        );
+        rows2.append(tabs);
+      }
+      if (best) rows2.append(el("h3", "mg-source-heading", "Best match"), draw(best, true), el("h3", "mg-source-heading", "Other sources"));
+      rows2.append(...chosen2.filter((s) => s !== best).map((s) => draw(s)));
+      if (waiting) rows2.append(el("p", "mg-note", "Looking for sources\u2026"));
+      else if (groups.length === 0) {
+        const none = el("p", "mg-note", "None of your add-ons has a source for this. ");
+        const link = el("a", "", "Find more add-ons");
+        link.href = "#/addons";
+        none.append(link);
+        rows2.append(none);
+      }
+      const count = all.length > 1 ? `${all.length} sources` : "";
+      list.replaceChildren(heading(title, pick, back, count), rows2);
+    };
+    const show = async () => {
+      const now = where();
+      if (gone || !now) return;
+      const state = await details().catch(() => void 0);
+      if (gone || !state || state.selected?.metaPath?.id !== now.id) return;
+      const content = state.metaItem?.content;
+      if (content?.type === "Err") {
+        head.classList.remove("mg-loading");
+        body.replaceChildren(el("p", "mg-note", "None of your add-ons knows this title."));
+        return;
+      }
+      if (content?.type !== "Ready" || !content.content) return;
+      const first = !meta;
+      meta = content.content;
+      if (first) {
+        if (preference("trailers")) stopTrailer = mountTrailer(head, meta.type, meta.id);
+      }
+      if (first) resume = (await continueWatching().catch(() => [])).find((t) => t.id === now.id);
+      const headKey = JSON.stringify([meta.id, meta.inLibrary, meta.watched, resume?.deepLinks?.player]);
+      if (headKey !== drawn) {
+        drawn = headKey;
+        showHead(meta, state);
+      }
+      if (now.video !== at.video) {
+        at = now;
+        closePerson?.();
+      }
+      const video = now.video ?? (meta.videos?.length ? null : meta.id);
+      const listKey = JSON.stringify(
+        video ? [video, state.streams.map((s) => [s.content?.type, s.content?.type === "Ready" ? s.content.content?.length : 0])] : [meta.id, (meta.videos ?? []).map((v) => [v.watched, v.progress])]
+      );
+      if (list.dataset.key === listKey) return;
+      list.dataset.key = listKey;
+      if (video) showSources(meta, state, video);
+      else showEpisodes(meta);
+    };
+    const stop = onState(["meta_details"], () => void show());
+    void show();
+    const late = window.setInterval(() => void show(), 1500);
+    const key2 = (event) => {
+      if (document.querySelector(".mg-menu, .mg-palette, .mg-intro")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (sheet.querySelector(".mg-person-page:not([data-closing])")) closePerson?.();
+        else close2?.();
+      } else if (event.key === "Tab") {
+        const top = sheet.querySelector(".mg-person-page:not([data-closing])") ?? sheet;
+        const stops = [...top.querySelectorAll("button, a[href]")];
+        const last = stops.length - 1;
+        const spot = stops.indexOf(document.activeElement);
+        if (event.shiftKey ? spot <= 0 : spot === last) {
+          event.preventDefault();
+          stops[event.shiftKey ? last : 0]?.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", key2, true);
+    veil.addEventListener("click", (event) => {
+      if (event.target === veil) close2?.();
+    });
+    let hidden = false;
+    const vanish = () => {
+      if (hidden) return;
+      hidden = true;
+      gone = true;
+      stop();
+      clearInterval(late);
+      stopTrailer();
+      closeMenu(true);
+      window.removeEventListener("keydown", key2, true);
+      veil.dataset.closing = "";
+      const done = () => veil.remove();
+      sheet.addEventListener("animationend", (event) => event.target === sheet && done());
+      window.setTimeout(done, 600);
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+    };
+    close2 = (leave = true) => {
+      close2 = null;
+      vanish();
+      if (leave) location.hash = pageBehind();
+    };
+    return vanish;
+  }
+  var current = null;
+  function updateTitleSheet() {
+    const at = routeOf() === "detail" ? where() : null;
+    if (!at) delete document.documentElement.dataset[PLAIN];
+    const plain2 = PLAIN in document.documentElement.dataset;
+    if (current && (current.id !== at?.id || plain2)) {
+      current.vanish();
+      current = null;
+      close2 = null;
+    }
+    if (at && !plain2 && !current) current = { id: at.id, vanish: open3(at) };
+  }
+
+  // src/plugins/glass-layout/toasts.ts
+  var LEAVE_MS5 = 260;
+  var calm4 = matchMedia("(prefers-reduced-motion: reduce)");
+  function mountToasts() {
+    return watch(byClass("toasts-container"), (box) => {
+      const spots2 = /* @__PURE__ */ new Map();
+      const measure = () => {
+        spots2.clear();
+        for (const node of box.children) {
+          if (!(node instanceof HTMLElement)) continue;
+          const base = box.getBoundingClientRect();
+          spots2.set(node, new DOMRect(base.x + node.offsetLeft - box.scrollLeft, base.y + node.offsetTop - box.scrollTop, node.offsetWidth, node.offsetHeight));
+        }
+      };
+      const changes = new MutationObserver((records) => {
+        const before = new Map(spots2);
+        for (const node of records.flatMap((r) => [...r.removedNodes])) {
+          const spot = node instanceof HTMLElement ? before.get(node) : void 0;
+          if (!(node instanceof HTMLElement) || !spot || node.isConnected) continue;
+          node.style.cssText = `position:fixed;left:${spot.x}px;top:${spot.y}px;width:${spot.width + 1}px;box-sizing:border-box;margin:0;transition:none`;
+          node.inert = true;
+          document.body.append(node);
+          void node.offsetWidth;
+          node.style.transition = "";
+          node.dataset.mgLeaving = "";
+          setTimeout(() => node.remove(), LEAVE_MS5);
+        }
+        measure();
+        if (calm4.matches) return;
+        for (const [node, spot] of spots2) {
+          const by = (before.get(node)?.y ?? spot.y) - spot.y;
+          if (by) node.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        }
+      });
+      changes.observe(box, { childList: true });
+      measure();
+      return () => changes.disconnect();
+    });
+  }
+
+  // src/plugins/glass-layout/tooltip.ts
+  var FIRST_MS = 350;
+  var LINGER_MS = 120;
+  var GAP = 10;
+  var EDGE5 = 8;
+  var TIPPED = "[data-mg-tip]";
+  var sideOf = (target) => target.closest("[data-mg-side]")?.dataset.mgSide ?? "below";
+  function mountTooltips() {
+    const tip = el("div", "mg-tip");
+    tip.setAttribute("aria-hidden", "true");
+    let target = null;
+    let text = null;
+    let timer = 0;
+    let spot = { x: 0, y: 0 };
+    const show = (next) => {
+      clearTimeout(timer);
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const moving = tip.hasAttribute("data-on");
+      const words = el("span", "mg-tip-text", next.dataset.mgTip);
+      if (next.dataset.mgKeys) words.append(el("kbd", "", next.dataset.mgKeys));
+      if (!tip.isConnected) document.body.append(tip);
+      tip.append(words);
+      const box = next.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = words;
+      const side = sideOf(next);
+      const x = side === "right" ? box.right + GAP : box.left + box.width / 2 - width / 2;
+      const y = side === "right" ? box.top + box.height / 2 - height / 2 : side === "above" ? box.top - GAP - height : box.bottom + GAP;
+      const to = { x: Math.round(Math.max(EDGE5, Math.min(x, innerWidth - width - EDGE5))), y: Math.round(Math.max(EDGE5, Math.min(y, innerHeight - height - EDGE5))) };
+      tip.toggleAttribute("data-moving", moving && !still);
+      tip.style.width = `${width}px`;
+      tip.style.height = `${height}px`;
+      tip.style.transform = `translate(${to.x}px, ${to.y}px)`;
+      tip.dataset.on = "";
+      const old = text;
+      if (moving && !still && old) {
+        const down = side === "right" ? to.y >= spot.y : to.x >= spot.x;
+        const roll = { duration: 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "both" };
+        const from = down ? 100 : -100;
+        words.animate([{ transform: `translateY(${from}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], roll);
+        old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-from}%)`, opacity: 0 }], roll).finished.then(
+          () => old.remove(),
+          () => old.remove()
+        );
+      } else old?.remove();
+      text = words;
+      spot = to;
+      target = next;
+    };
+    const hide = () => {
+      clearTimeout(timer);
+      target = null;
+      delete tip.dataset.on;
+    };
+    const over = (event) => {
+      if (event.pointerType === "touch") return;
+      const next = event.target instanceof Element ? event.target.closest(TIPPED) : null;
+      if (next === target) return clearTimeout(timer);
+      clearTimeout(timer);
+      if (!next) {
+        if (target) timer = window.setTimeout(hide, LINGER_MS);
+        else timer = 0;
+      } else if (target) show(next);
+      else timer = window.setTimeout(() => next.isConnected && show(next), FIRST_MS);
+    };
+    const focus = (event) => {
+      const next = event.target instanceof Element ? event.target.closest(TIPPED) : null;
+      if (next?.matches(":focus-visible")) show(next);
+    };
+    window.addEventListener("pointerover", over, { passive: true });
+    window.addEventListener("focusin", focus);
+    window.addEventListener("focusout", hide);
+    window.addEventListener("pointerdown", hide, { capture: true, passive: true });
+    window.addEventListener("hashchange", hide);
+    document.documentElement.addEventListener("pointerleave", hide);
+    return () => {
+      window.removeEventListener("pointerover", over);
+      window.removeEventListener("focusin", focus);
+      window.removeEventListener("focusout", hide);
+      window.removeEventListener("pointerdown", hide, true);
+      window.removeEventListener("hashchange", hide);
+      document.documentElement.removeEventListener("pointerleave", hide);
+      hide();
+      tip.remove();
+    };
+  }
+
+  // src/plugins/glass-layout/titles.css
+  var titles_default = `/* What a title is and who is in it: details on hover, ratings, the cast, a
    person's page and the sources; and toasts. Every value comes from the Refract
    design system (the --ds-* and --mg-* variables). */
 
@@ -5728,446 +11118,228 @@ html:not([data-mg-plain]) .route-container[data-mg-kind="detail"] {
         transition: opacity var(--ds-motion-duration-reduced-fade) var(--ds-motion-easing-linear);
     }
 }
-`;var Dn=`/* TV Mode: larger, and led by the arrow keys. What is in focus is white, and
-   the rest steps back. Every value comes from the Refract design system. */
-
-:root:root[data-mg-tv] {
-    font-size: 125%;
-    --mg-top: calc(var(--ds-space-96) + var(--ds-space-48));
-    --mg-hero-height: 66vh;
-    --mg-card-gap: calc(var(--ds-space-24) + var(--ds-space-4));
-    --mg-card-width: calc((100vw - 2 * var(--mg-gutter) - 3 * var(--mg-card-gap)) / 4);
-    --mg-sheet-width: min(60rem, 57vw);
-    /* What has the focus, on any page. */
-    --mg-tv-focus: var(--ds-color-white);
-    --mg-tv-on-focus: var(--ds-color-neutral-dark-1);
-    --mg-tv-control: color-mix(in srgb, var(--ds-color-neutral-dark-3) 72%, transparent);
-}
-
-/* ---------- Bar ---------- */
-[data-mg-tv] .mg-bar {
-    grid-template-columns: 1fr auto 1fr;
-    z-index: 2;
-}
-
-[data-mg-tv] .mg-name {
-    justify-self: end;
-}
-
-/* Over the fade the bar lays on a page that has moved. */
-[data-mg-tv] .mg-bar > * {
-    position: relative;
-}
-
-.mg-tv-middle,
-.mg-tv-tabs {
-    display: flex;
-    gap: var(--ds-space-4);
-    align-items: center;
-    overflow: visible;
-}
-
-.mg-tv-key,
-[data-mg-tv] .mg-tab {
-    display: flex;
-    gap: var(--ds-space-4);
-    align-items: center;
-    justify-content: center;
-    min-width: calc(var(--ds-space-48) + var(--ds-space-8));
-    height: calc(var(--ds-space-48) + var(--ds-space-8));
-    padding: 0 var(--ds-space-24);
-    border: var(--ds-border-width-default) solid transparent;
-    border-radius: var(--ds-radius-full);
-    background: transparent;
-    color: var(--ds-color-text-primary);
-    font: var(--ds-text-title-sm);
-    cursor: pointer;
-}
-
-.mg-tv-key {
-    padding: 0;
-}
-
-.mg-tv-key svg {
-    width: var(--ds-size-icon-lg);
-    height: var(--ds-size-icon-lg);
-}
-
-.mg-tv-account {
-    justify-self: start;
-    padding-inline: var(--ds-space-12);
-}
-
-.mg-tv-account svg:last-child {
-    width: var(--ds-size-icon-sm);
-    height: var(--ds-size-icon-sm);
-}
-
-[data-mg-tv] .mg-tab span,
-[data-mg-tv] .mg-tab.selected span {
-    color: inherit;
-    font: inherit;
-}
-
-[data-mg-tv] .mg-tab.selected {
-    background: var(--mg-tint-selected);
-    border-color: var(--mg-glass-edge);
-}
-
-[data-mg-tv] [data-searching] .mg-tab.selected:not(:focus) {
-    border-color: transparent;
-    background: transparent;
-}
-
-/* ---------- Focus ---------- */
-[data-mg-tv] :is(.mg-tab, .mg-tv-key, .mg-button, .mg-tv-cap, .mg-tv-word, .mg-tv-forget, .mg-category):focus:focus {
-    border-color: transparent;
-    outline: none;
-    background: var(--mg-tv-focus);
-    box-shadow: var(--ds-elevation-floating);
-    color: var(--mg-tv-on-focus);
-}
-
-[data-mg-tv] .mg-card:focus {
-    outline: calc(var(--ds-border-width-2) + var(--ds-border-width-1)) solid var(--mg-tv-focus);
-    outline-offset: calc(var(--ds-border-width-2) + var(--ds-border-width-1));
-}
-
-/* A white ring is lost on a white page. */
-[data-mg-tv][data-theme="light"] {
-    --mg-tv-ring: var(--ds-color-text-primary);
-}
-
-[data-mg-tv][data-theme="light"] :is(.mg-card):focus {
-    outline-color: var(--mg-tv-ring);
-}
-
-[data-mg-tv][data-theme="light"] :is(.mg-tab, .mg-tv-key, .mg-tv-cap, .mg-tv-word, .mg-tv-forget, .mg-category, .mg-sheet .mg-button):focus:focus {
-    background: var(--ds-color-bg-inverse);
-    color: var(--ds-color-text-inverse);
-}
-
-/* The ring says it; a card that grew as well would push into it. */
-[data-mg-tv] .mg-card:is(:hover, :focus-visible) .mg-card-art {
-    scale: 1;
-    box-shadow: none;
-}
-
-/* A row cuts off what leaves its box: the ring needs some of the room below. */
-[data-mg-tv] .mg-row-cards {
-    margin-bottom: calc(-1 * var(--ds-space-20));
-    scroll-snap-type: none;
-}
-
-[data-mg-tv] .mg-row {
-    margin-top: var(--ds-space-20);
-}
-
-[data-mg-tv] :is(.mg-row-grip, .mg-home-edit) {
-    display: none;
-}
-
-/* ---------- Home ---------- */
-[data-mg-tv] .mg-hero {
-    border-radius: calc(var(--ds-radius-32) + var(--ds-space-8));
-}
-
-[data-mg-tv] .mg-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: var(--ds-border-width-default) solid var(--ds-color-white);
-    border-radius: inherit;
-    opacity: 0.22;
-    pointer-events: none;
-    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
-}
-
-[data-mg-tv][data-mg-tv-at="hero"] .mg-hero::after {
-    opacity: 0.6;
-}
-
-[data-mg-tv] .mg-hero-facts::before {
-    content: attr(data-kind) " \xB7 ";
-}
-
-[data-mg-tv] .mg-hero .mg-button {
-    height: calc(var(--ds-space-64) - var(--ds-space-2));
-    padding-inline: var(--ds-space-24);
-    border-color: var(--mg-glass-edge);
-    background: var(--mg-tv-control);
-    color: var(--ds-color-white);
-}
-
-[data-mg-tv] .mg-rows {
-    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
-}
-
-[data-mg-tv]:is([data-mg-tv-at="hero"], [data-mg-tv-at="bar"]) .mg-rows {
-    opacity: 0.5;
-}
-
-/* ---------- Titles: a sheet in the middle ---------- */
-[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"]) {
-    align-items: center;
-}
-
-[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"])::before {
-    -webkit-backdrop-filter: var(--mg-glass-blur);
-    backdrop-filter: var(--mg-glass-blur);
-}
-
-[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"]) .mg-sheet {
-    height: 84vh;
-    border-radius: var(--ds-radius-32);
-}
-
-/* ---------- Search ---------- */
-.mg-tv-field {
-    display: flex;
-    gap: var(--ds-space-12);
-    align-items: center;
-    width: 24rem;
-    height: calc(var(--ds-space-48) + var(--ds-space-8));
-    margin-right: var(--ds-space-12);
-    padding: 0 var(--ds-space-8) 0 var(--ds-space-20);
-    border-radius: var(--ds-radius-full);
-    background: var(--mg-tint-selected);
-    color: var(--ds-color-text-primary);
-}
-
-.mg-tv-field:focus-within {
-    outline: var(--ds-focus-ring-width) solid var(--ds-color-text-primary);
-    outline-offset: var(--ds-focus-ring-offset);
-}
-
-.mg-tv-field > svg {
-    flex: none;
-    width: var(--ds-size-icon-md);
-    height: var(--ds-size-icon-md);
-}
-
-.mg-tv-field input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: inherit;
-    font: var(--ds-text-body-md);
-}
-
-.mg-tv-field input::placeholder {
-    color: var(--ds-color-text-secondary);
-}
-
-.mg-tv-field .mg-tv-clear {
-    width: var(--ds-space-40);
-    height: var(--ds-space-40);
-    padding: 0;
-    border-color: transparent;
-    background: transparent;
-}
-
-.mg-tv-field .mg-tv-clear[hidden] {
-    display: none;
-}
-
-.mg-tv-search {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: block;
-    padding: var(--mg-top) 0 var(--ds-space-96);
-    overflow: hidden auto;
-    scrollbar-width: none;
-    background: var(--mg-page);
-    color: var(--ds-color-text-primary);
-    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
-}
-
-[data-mg-route="player"] .mg-tv-search {
-    display: none;
-}
-
-.mg-tv-keys {
-    display: grid;
-    gap: var(--ds-space-8);
-    justify-content: center;
-    padding-block: var(--ds-space-16);
-    overflow: visible;
-}
-
-.mg-tv-line {
-    display: flex;
-    gap: var(--ds-space-8);
-    overflow: visible;
-}
-
-.mg-tv-cap {
-    display: grid;
-    place-items: center;
-    width: calc(var(--ds-space-64) + var(--ds-space-8));
-    height: calc(var(--ds-space-48) + var(--ds-space-8));
-    padding: 0;
-    border: 0;
-    border-radius: var(--ds-radius-16);
-    background: var(--mg-tint-hover);
-    color: var(--ds-color-text-primary);
-    font: var(--ds-text-title-md);
-    cursor: pointer;
-}
-
-.mg-tv-wide {
-    flex: 1;
-    width: auto;
-}
-
-.mg-tv-cap svg {
-    width: var(--ds-size-icon-lg);
-    height: var(--ds-size-icon-lg);
-}
-
-.mg-tv-found,
-.mg-tv-recent {
-    overflow: visible;
-}
-
-.mg-tv-recent {
-    margin-top: var(--ds-space-24);
-}
-
-.mg-tv-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ds-space-12);
-    padding: var(--ds-space-16) var(--mg-gutter) 0;
-    overflow: visible;
-}
-
-.mg-tv-chip {
-    display: flex;
-    overflow: visible;
-    border-radius: var(--ds-radius-full);
-    background: var(--mg-tint-hover);
-}
-
-.mg-tv-word,
-.mg-tv-forget {
-    height: var(--ds-space-48);
-    border: 0;
-    border-radius: var(--ds-radius-full);
-    background: transparent;
-    color: var(--ds-color-text-primary);
-    font: var(--ds-text-body-md);
-    cursor: pointer;
-}
-
-.mg-tv-word {
-    padding: 0 var(--ds-space-20);
-}
-
-.mg-tv-forget {
-    display: grid;
-    place-items: center;
-    width: var(--ds-space-48);
-    padding: 0;
-}
-
-.mg-tv-forget svg {
-    width: var(--ds-size-icon-sm);
-    height: var(--ds-size-icon-sm);
-}
-
-.mg-tv-none {
-    display: grid;
-    gap: var(--ds-space-8);
-    justify-items: center;
-    padding-top: var(--ds-space-64);
-    color: var(--ds-color-text-secondary);
-    font: var(--ds-text-body-md);
-    text-align: center;
-}
-
-.mg-tv-none svg {
-    width: var(--ds-space-64);
-    height: var(--ds-space-64);
-    stroke-width: 1;
-}
-
-.mg-tv-none h2 {
-    color: var(--ds-color-text-primary);
-    font: var(--ds-text-title-lg);
-}
-
-/* ---------- Categories (in and out of TV Mode) ---------- */
-.mg-hero .mg-hero-pick {
-    position: absolute;
-    top: var(--ds-space-32);
-    left: var(--ds-space-40);
-    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 72%, transparent);
-}
-
-.mg-categories {
-    position: fixed;
-    inset: 0;
-    z-index: 950;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: var(--ds-space-24);
-    justify-items: center;
-    padding-block: var(--ds-space-32);
-    background: var(--ds-color-surface-glass);
-    -webkit-backdrop-filter: var(--mg-glass-blur);
-    backdrop-filter: var(--mg-glass-blur);
-    color: var(--ds-color-text-primary);
-    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
-}
-
-.mg-categories[data-closing] {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-exit);
-}
-
-.mg-categories-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-4);
-    align-items: center;
-    width: 100%;
-    padding-block: 12vh;
-    overflow: hidden auto;
-    scrollbar-width: none;
-}
-
-.mg-category {
-    display: flex;
-    flex: none;
-    gap: var(--ds-space-12);
-    align-items: center;
-    min-height: calc(var(--ds-space-48) + var(--ds-space-8));
-    padding: 0 var(--ds-space-32);
-    border: 0;
-    border-radius: var(--ds-radius-full);
-    background: transparent;
-    color: var(--ds-color-text-secondary);
-    font: var(--ds-text-title-lg);
-    cursor: pointer;
-}
-
-.mg-category:is(:hover, [aria-current]) {
-    color: var(--ds-color-text-primary);
-}
-
-.mg-category:focus-visible {
-    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
-    outline-offset: var(--ds-focus-ring-offset);
-    color: var(--ds-color-text-primary);
-}
-
-.mg-category svg {
-    width: var(--ds-size-icon-md);
-    height: var(--ds-size-icon-md);
-}
-`;var Rd=220,Id=20,Fn="mg-searches",zd=8,Nn=["ABCDEFGHIJKLM","NOPQRSTUVWXYZ","0123456789"];function co(){try{let e=JSON.parse(localStorage.getItem(Fn)??"[]");return Array.isArray(e)?e.filter(t=>typeof t=="string"):[]}catch{return[]}}var _n=e=>localStorage.setItem(Fn,JSON.stringify(e.slice(0,zd))),Ea=null,jn=()=>Ea?.();function Wn(){let e=document.querySelector(".mg-bar"),t=e?.querySelector(".mg-tv-find");if(Ea||!e||!t)return;let a=n("label","mg-tv-field"),o=n("input","");o.type="text",o.placeholder="Films, shows, anime",o.autocomplete="off",o.spellcheck=!1,o.setAttribute("aria-label","Search titles");let r=K("Clear",A(u.close),"round",()=>T(""));r.classList.replace("mg-round","mg-tv-clear"),a.append(A(u.search),o,r);let s=n("main","mg-tv-search");s.setAttribute("aria-label","Search");let i=n("div","mg-tv-keys");i.setAttribute("role","group"),i.setAttribute("aria-label","Keyboard");let d=(k,P,R)=>{let j=n("button","mg-tv-cap",R?void 0:k);return j.type="button",j.setAttribute("aria-label",k),R&&j.append(A(R)),j.addEventListener("click",P),j};Nn.forEach((k,P)=>{let R=n("div","mg-tv-line");if(R.append(...[...k].map(j=>d(j,()=>T(o.value+j.toLowerCase())))),P===Nn.length-1){let j=d("Space",()=>T(`${o.value} `));j.classList.add("mg-tv-wide"),R.append(j,d("Delete",()=>T(o.value.slice(0,-1)),u.erase))}i.append(R)});let c=n("div","mg-tv-found");s.append(i,c);let m=0,p=new AbortController,h=()=>{let k=co();if(!k.length)return[];let P=n("section","mg-tv-recent");P.append(n("h2","mg-row-title","Recent searches"));let R=n("div","mg-tv-chips");for(let j of k){let D=n("span","mg-tv-chip"),Y=d(j,()=>T(j));Y.className="mg-tv-word";let G=d(`Forget ${j}`,()=>{let Q=D.nextElementSibling??D.previousElementSibling;_n(co().filter(w=>w!==j)),(Q?.querySelector(".mg-tv-word")??i.querySelector("button"))?.focus(),R.children.length===1?P.remove():D.remove()},u.close);G.className="mg-tv-forget",D.append(Y,G),R.append(D)}return P.append(R),[P]},g=async k=>{c.replaceChildren(...h());let P=await Promise.allSettled([wa("movies/Trending",()=>le("movie","top","Trending")),wa("shows/Trending",()=>le("series","top","Trending"))]);k.aborted||P.forEach((R,j)=>{R.status==="fulfilled"&&c.append($t({...R.value,name:j?"Trending shows":"Trending movies",href:null}))})},v=async(k,P)=>{try{let[R,j]=await Promise.all(["movie","series"].map(G=>qt(G,k,P)));if(P.aborted)return;let D=[["Movies",R],["Shows",j]].filter(([,G])=>G.length);if(c.replaceChildren(...D.map(([G,Q])=>$t({key:G,name:G,titles:Q.slice(0,Id)}))),D.length)return;let Y=n("div","mg-tv-none");Y.setAttribute("role","status"),Y.append(A(u.search),n("h2","","No matches"),n("p","",`Nothing found for \u201C${k}\u201D`)),c.replaceChildren(Y)}catch(R){if(P.aborted)return;c.replaceChildren(n("p","mg-tv-none","Search did not answer. Try again in a moment.")),StremioEnhancedAPI.logger.warn(`Search failed: ${R}`)}},f=()=>{clearTimeout(m),p.abort(),p=new AbortController;let{signal:k}=p,P=o.value.trim();if(r.hidden=!o.value,!P)return void g(k);m=window.setTimeout(()=>void v(P,k),Rd)},T=k=>{o.value=k,f()},H=location.hash,_=k=>{let P=Pe();if(k.metaKey||k.ctrlKey||k.altKey||P==="detail"||P==="player"||document.querySelector(".mg-menu, .mg-palette"))return;let R=k.target===o;if(k.key==="Escape")L();else if(R&&k.key==="Enter")c.querySelector(".mg-card")?.focus();else{if(R)return k.stopPropagation();if(k.key==="Backspace")T(o.value.slice(0,-1));else if(k.key.length===1&&(k.key!==" "||!k.target.closest("button, a")))T(o.value+k.key);else return}k.preventDefault(),k.stopPropagation()},M=()=>{let k=Pe();k!=="detail"&&k!=="player"&&location.hash!==H&&L(!1)},I=k=>k.target.closest(".mg-tab")&&L(!1);c.addEventListener("click",k=>{let P=o.value.trim();P&&k.target.closest(".mg-card")&&_n([P,...co().filter(R=>R!==P)])}),o.addEventListener("input",f),window.addEventListener("keydown",_,!0),window.addEventListener("hashchange",M),e.addEventListener("click",I),t.replaceWith(a),e.dataset.searching="",e.after(s),f(),o.focus({preventScroll:!0});let L=(k=!0)=>{Ea=null,clearTimeout(m),p.abort(),window.removeEventListener("keydown",_,!0),window.removeEventListener("hashchange",M),e.removeEventListener("click",I),delete e.dataset.searching,a.replaceWith(t),s.remove(),k&&t.focus({preventScroll:!0})};Ea=L}var Od={controls:or,pages:Jr,sheets:Ln,previews:Tn,palette:Xr,player:yn,introduction:br,titles:On,tv:Dn},mo=null,po=null;function qn(){ko(ee("appearance")),document.documentElement.toggleAttribute("data-mg-no-ambient",!ee("ambient")),ee("quickLook")?mo??=xn():(mo?.(),mo=null),ee("hoverDetails")?po??=fr():(po?.(),po=null)}async function Dd(){await jo();for(let[e,t]of Object.entries(Od))fo(`mg-${e}-style`,t);qn(),je(qn),Ko(()=>{Ft(),_a(),Yr(),$n(),document.documentElement.dataset.mgRoute==="player"&&nr()}),Nr(),ea(jn),ar(()=>ue()?Wn():Ht()),Bo(),Qr(),Sn(),wn(),Rn(),wo(),zn(),Wr()}Dd().catch(e=>StremioEnhancedAPI.logger.error(`Glass Layout failed to start: ${e}`));})();
+`;
+
+  // src/plugins/glass-layout/tv.css
+  var tv_default = '/* TV Mode: larger, and led by the arrow keys. What is in focus is white, and\n   the rest steps back. Every value comes from the Refract design system. */\n\n:root:root[data-mg-tv] {\n    font-size: 125%;\n    --mg-top: calc(var(--ds-space-96) + var(--ds-space-48));\n    --mg-hero-height: 66vh;\n    --mg-card-gap: calc(var(--ds-space-24) + var(--ds-space-4));\n    --mg-card-width: calc((100vw - 2 * var(--mg-gutter) - 3 * var(--mg-card-gap)) / 4);\n    --mg-sheet-width: min(60rem, 57vw);\n    /* What has the focus, on any page. */\n    --mg-tv-focus: var(--ds-color-white);\n    --mg-tv-on-focus: var(--ds-color-neutral-dark-1);\n    --mg-tv-control: color-mix(in srgb, var(--ds-color-neutral-dark-3) 72%, transparent);\n}\n\n/* ---------- Bar ---------- */\n[data-mg-tv] .mg-bar {\n    grid-template-columns: 1fr auto 1fr;\n    z-index: 2;\n}\n\n[data-mg-tv] .mg-name {\n    justify-self: end;\n}\n\n/* Over the fade the bar lays on a page that has moved. */\n[data-mg-tv] .mg-bar > * {\n    position: relative;\n}\n\n.mg-tv-middle,\n.mg-tv-tabs {\n    display: flex;\n    gap: var(--ds-space-4);\n    align-items: center;\n    overflow: visible;\n}\n\n.mg-tv-key,\n[data-mg-tv] .mg-tab {\n    display: flex;\n    gap: var(--ds-space-4);\n    align-items: center;\n    justify-content: center;\n    min-width: calc(var(--ds-space-48) + var(--ds-space-8));\n    height: calc(var(--ds-space-48) + var(--ds-space-8));\n    padding: 0 var(--ds-space-24);\n    border: var(--ds-border-width-default) solid transparent;\n    border-radius: var(--ds-radius-full);\n    background: transparent;\n    color: var(--ds-color-text-primary);\n    font: var(--ds-text-title-sm);\n    cursor: pointer;\n}\n\n.mg-tv-key {\n    padding: 0;\n}\n\n.mg-tv-key svg {\n    width: var(--ds-size-icon-lg);\n    height: var(--ds-size-icon-lg);\n}\n\n.mg-tv-account {\n    justify-self: start;\n    padding-inline: var(--ds-space-12);\n}\n\n.mg-tv-account svg:last-child {\n    width: var(--ds-size-icon-sm);\n    height: var(--ds-size-icon-sm);\n}\n\n[data-mg-tv] .mg-tab span,\n[data-mg-tv] .mg-tab.selected span {\n    color: inherit;\n    font: inherit;\n}\n\n[data-mg-tv] .mg-tab.selected {\n    background: var(--mg-tint-selected);\n    border-color: var(--mg-glass-edge);\n}\n\n[data-mg-tv] [data-searching] .mg-tab.selected:not(:focus) {\n    border-color: transparent;\n    background: transparent;\n}\n\n/* ---------- Focus ---------- */\n[data-mg-tv] :is(.mg-tab, .mg-tv-key, .mg-button, .mg-tv-cap, .mg-tv-word, .mg-tv-forget, .mg-category):focus:focus {\n    border-color: transparent;\n    outline: none;\n    background: var(--mg-tv-focus);\n    box-shadow: var(--ds-elevation-floating);\n    color: var(--mg-tv-on-focus);\n}\n\n[data-mg-tv] .mg-card:focus {\n    outline: calc(var(--ds-border-width-2) + var(--ds-border-width-1)) solid var(--mg-tv-focus);\n    outline-offset: calc(var(--ds-border-width-2) + var(--ds-border-width-1));\n}\n\n/* A white ring is lost on a white page. */\n[data-mg-tv][data-theme="light"] {\n    --mg-tv-ring: var(--ds-color-text-primary);\n}\n\n[data-mg-tv][data-theme="light"] :is(.mg-card):focus {\n    outline-color: var(--mg-tv-ring);\n}\n\n[data-mg-tv][data-theme="light"] :is(.mg-tab, .mg-tv-key, .mg-tv-cap, .mg-tv-word, .mg-tv-forget, .mg-category, .mg-sheet .mg-button):focus:focus {\n    background: var(--ds-color-bg-inverse);\n    color: var(--ds-color-text-inverse);\n}\n\n/* The ring says it; a card that grew as well would push into it. */\n[data-mg-tv] .mg-card:is(:hover, :focus-visible) .mg-card-art {\n    scale: 1;\n    box-shadow: none;\n}\n\n/* A row cuts off what leaves its box: the ring needs some of the room below. */\n[data-mg-tv] .mg-row-cards {\n    margin-bottom: calc(-1 * var(--ds-space-20));\n    scroll-snap-type: none;\n}\n\n[data-mg-tv] .mg-row {\n    margin-top: var(--ds-space-20);\n}\n\n[data-mg-tv] :is(.mg-row-grip, .mg-home-edit) {\n    display: none;\n}\n\n/* ---------- Home ---------- */\n[data-mg-tv] .mg-hero {\n    border-radius: calc(var(--ds-radius-32) + var(--ds-space-8));\n}\n\n[data-mg-tv] .mg-hero::after {\n    content: "";\n    position: absolute;\n    inset: 0;\n    border: var(--ds-border-width-default) solid var(--ds-color-white);\n    border-radius: inherit;\n    opacity: 0.22;\n    pointer-events: none;\n    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);\n}\n\n[data-mg-tv][data-mg-tv-at="hero"] .mg-hero::after {\n    opacity: 0.6;\n}\n\n[data-mg-tv] .mg-hero-facts::before {\n    content: attr(data-kind) " \xB7 ";\n}\n\n[data-mg-tv] .mg-hero .mg-button {\n    height: calc(var(--ds-space-64) - var(--ds-space-2));\n    padding-inline: var(--ds-space-24);\n    border-color: var(--mg-glass-edge);\n    background: var(--mg-tv-control);\n    color: var(--ds-color-white);\n}\n\n[data-mg-tv] .mg-rows {\n    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);\n}\n\n[data-mg-tv]:is([data-mg-tv-at="hero"], [data-mg-tv-at="bar"]) .mg-rows {\n    opacity: 0.5;\n}\n\n/* ---------- Titles: a sheet in the middle ---------- */\n[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"]) {\n    align-items: center;\n}\n\n[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"])::before {\n    -webkit-backdrop-filter: var(--mg-glass-blur);\n    backdrop-filter: var(--mg-glass-blur);\n}\n\n[data-mg-tv] .mg-sheet-veil:not([data-mg-view="full"]) .mg-sheet {\n    height: 84vh;\n    border-radius: var(--ds-radius-32);\n}\n\n/* ---------- Search ---------- */\n.mg-tv-field {\n    display: flex;\n    gap: var(--ds-space-12);\n    align-items: center;\n    width: 24rem;\n    height: calc(var(--ds-space-48) + var(--ds-space-8));\n    margin-right: var(--ds-space-12);\n    padding: 0 var(--ds-space-8) 0 var(--ds-space-20);\n    border-radius: var(--ds-radius-full);\n    background: var(--mg-tint-selected);\n    color: var(--ds-color-text-primary);\n}\n\n.mg-tv-field:focus-within {\n    outline: var(--ds-focus-ring-width) solid var(--ds-color-text-primary);\n    outline-offset: var(--ds-focus-ring-offset);\n}\n\n.mg-tv-field > svg {\n    flex: none;\n    width: var(--ds-size-icon-md);\n    height: var(--ds-size-icon-md);\n}\n\n.mg-tv-field input {\n    flex: 1;\n    min-width: 0;\n    border: 0;\n    outline: none;\n    background: transparent;\n    color: inherit;\n    font: var(--ds-text-body-md);\n}\n\n.mg-tv-field input::placeholder {\n    color: var(--ds-color-text-secondary);\n}\n\n.mg-tv-field .mg-tv-clear {\n    width: var(--ds-space-40);\n    height: var(--ds-space-40);\n    padding: 0;\n    border-color: transparent;\n    background: transparent;\n}\n\n.mg-tv-field .mg-tv-clear[hidden] {\n    display: none;\n}\n\n.mg-tv-search {\n    position: absolute;\n    inset: 0;\n    z-index: 1;\n    display: block;\n    padding: var(--mg-top) 0 var(--ds-space-96);\n    overflow: hidden auto;\n    scrollbar-width: none;\n    background: var(--mg-page);\n    color: var(--ds-color-text-primary);\n    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);\n}\n\n[data-mg-route="player"] .mg-tv-search {\n    display: none;\n}\n\n.mg-tv-keys {\n    display: grid;\n    gap: var(--ds-space-8);\n    justify-content: center;\n    padding-block: var(--ds-space-16);\n    overflow: visible;\n}\n\n.mg-tv-line {\n    display: flex;\n    gap: var(--ds-space-8);\n    overflow: visible;\n}\n\n.mg-tv-cap {\n    display: grid;\n    place-items: center;\n    width: calc(var(--ds-space-64) + var(--ds-space-8));\n    height: calc(var(--ds-space-48) + var(--ds-space-8));\n    padding: 0;\n    border: 0;\n    border-radius: var(--ds-radius-16);\n    background: var(--mg-tint-hover);\n    color: var(--ds-color-text-primary);\n    font: var(--ds-text-title-md);\n    cursor: pointer;\n}\n\n.mg-tv-wide {\n    flex: 1;\n    width: auto;\n}\n\n.mg-tv-cap svg {\n    width: var(--ds-size-icon-lg);\n    height: var(--ds-size-icon-lg);\n}\n\n.mg-tv-found,\n.mg-tv-recent {\n    overflow: visible;\n}\n\n.mg-tv-recent {\n    margin-top: var(--ds-space-24);\n}\n\n.mg-tv-chips {\n    display: flex;\n    flex-wrap: wrap;\n    gap: var(--ds-space-12);\n    padding: var(--ds-space-16) var(--mg-gutter) 0;\n    overflow: visible;\n}\n\n.mg-tv-chip {\n    display: flex;\n    overflow: visible;\n    border-radius: var(--ds-radius-full);\n    background: var(--mg-tint-hover);\n}\n\n.mg-tv-word,\n.mg-tv-forget {\n    height: var(--ds-space-48);\n    border: 0;\n    border-radius: var(--ds-radius-full);\n    background: transparent;\n    color: var(--ds-color-text-primary);\n    font: var(--ds-text-body-md);\n    cursor: pointer;\n}\n\n.mg-tv-word {\n    padding: 0 var(--ds-space-20);\n}\n\n.mg-tv-forget {\n    display: grid;\n    place-items: center;\n    width: var(--ds-space-48);\n    padding: 0;\n}\n\n.mg-tv-forget svg {\n    width: var(--ds-size-icon-sm);\n    height: var(--ds-size-icon-sm);\n}\n\n.mg-tv-none {\n    display: grid;\n    gap: var(--ds-space-8);\n    justify-items: center;\n    padding-top: var(--ds-space-64);\n    color: var(--ds-color-text-secondary);\n    font: var(--ds-text-body-md);\n    text-align: center;\n}\n\n.mg-tv-none svg {\n    width: var(--ds-space-64);\n    height: var(--ds-space-64);\n    stroke-width: 1;\n}\n\n.mg-tv-none h2 {\n    color: var(--ds-color-text-primary);\n    font: var(--ds-text-title-lg);\n}\n\n/* ---------- Categories (in and out of TV Mode) ---------- */\n.mg-hero .mg-hero-pick {\n    position: absolute;\n    top: var(--ds-space-32);\n    left: var(--ds-space-40);\n    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 72%, transparent);\n}\n\n.mg-categories {\n    position: fixed;\n    inset: 0;\n    z-index: 950;\n    display: grid;\n    grid-template-rows: minmax(0, 1fr) auto;\n    gap: var(--ds-space-24);\n    justify-items: center;\n    padding-block: var(--ds-space-32);\n    background: var(--ds-color-surface-glass);\n    -webkit-backdrop-filter: var(--mg-glass-blur);\n    backdrop-filter: var(--mg-glass-blur);\n    color: var(--ds-color-text-primary);\n    animation: mg-fade var(--ds-motion-duration-long) var(--ds-motion-easing-hover);\n}\n\n.mg-categories[data-closing] {\n    opacity: 0;\n    pointer-events: none;\n    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-exit);\n}\n\n.mg-categories-list {\n    display: flex;\n    flex-direction: column;\n    gap: var(--ds-space-4);\n    align-items: center;\n    width: 100%;\n    padding-block: 12vh;\n    overflow: hidden auto;\n    scrollbar-width: none;\n}\n\n.mg-category {\n    display: flex;\n    flex: none;\n    gap: var(--ds-space-12);\n    align-items: center;\n    min-height: calc(var(--ds-space-48) + var(--ds-space-8));\n    padding: 0 var(--ds-space-32);\n    border: 0;\n    border-radius: var(--ds-radius-full);\n    background: transparent;\n    color: var(--ds-color-text-secondary);\n    font: var(--ds-text-title-lg);\n    cursor: pointer;\n}\n\n.mg-category:is(:hover, [aria-current]) {\n    color: var(--ds-color-text-primary);\n}\n\n.mg-category:focus-visible {\n    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);\n    outline-offset: var(--ds-focus-ring-offset);\n    color: var(--ds-color-text-primary);\n}\n\n.mg-category svg {\n    width: var(--ds-size-icon-md);\n    height: var(--ds-size-icon-md);\n}\n';
+
+  // src/plugins/glass-layout/tv-search.ts
+  var DELAY_MS = 220;
+  var FOUND = 20;
+  var RECENT = "mg-searches";
+  var RECENT_COUNT = 8;
+  var KEYS3 = ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "0123456789"];
+  function recent2() {
+    try {
+      const saved2 = JSON.parse(localStorage.getItem(RECENT) ?? "[]");
+      return Array.isArray(saved2) ? saved2.filter((one) => typeof one === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  var keepRecent = (list) => localStorage.setItem(RECENT, JSON.stringify(list.slice(0, RECENT_COUNT)));
+  var shut2 = null;
+  var closeTvSearch = () => shut2?.();
+  function openTvSearch() {
+    const bar4 = document.querySelector(".mg-bar");
+    const find = bar4?.querySelector(".mg-tv-find");
+    if (shut2 || !bar4 || !find) return;
+    const field = el("label", "mg-tv-field");
+    const input = el("input", "");
+    input.type = "text";
+    input.placeholder = "Films, shows, anime";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", "Search titles");
+    const clear = button("Clear", icon(GLYPHS.close), "round", () => write(""));
+    clear.classList.replace("mg-round", "mg-tv-clear");
+    field.append(icon(GLYPHS.search), input, clear);
+    const layer2 = el("main", "mg-tv-search");
+    layer2.setAttribute("aria-label", "Search");
+    const keys = el("div", "mg-tv-keys");
+    keys.setAttribute("role", "group");
+    keys.setAttribute("aria-label", "Keyboard");
+    const cap2 = (label2, press, glyph) => {
+      const node = el("button", "mg-tv-cap", glyph ? void 0 : label2);
+      node.type = "button";
+      node.setAttribute("aria-label", label2);
+      if (glyph) node.append(icon(glyph));
+      node.addEventListener("click", press);
+      return node;
+    };
+    KEYS3.forEach((letters, i) => {
+      const line2 = el("div", "mg-tv-line");
+      line2.append(...[...letters].map((letter) => cap2(letter, () => write(input.value + letter.toLowerCase()))));
+      if (i === KEYS3.length - 1) {
+        const space = cap2("Space", () => write(`${input.value} `));
+        space.classList.add("mg-tv-wide");
+        line2.append(space, cap2("Delete", () => write(input.value.slice(0, -1)), GLYPHS.erase));
+      }
+      keys.append(line2);
+    });
+    const found2 = el("div", "mg-tv-found");
+    layer2.append(keys, found2);
+    let timer = 0;
+    let turn = new AbortController();
+    const showRecent = () => {
+      const words = recent2();
+      if (!words.length) return [];
+      const row = el("section", "mg-tv-recent");
+      row.append(el("h2", "mg-row-title", "Recent searches"));
+      const chips = el("div", "mg-tv-chips");
+      for (const word of words) {
+        const chip = el("span", "mg-tv-chip");
+        const again = cap2(word, () => write(word));
+        again.className = "mg-tv-word";
+        const forget = cap2(
+          `Forget ${word}`,
+          () => {
+            const next = chip.nextElementSibling ?? chip.previousElementSibling;
+            keepRecent(recent2().filter((one) => one !== word));
+            (next?.querySelector(".mg-tv-word") ?? keys.querySelector("button"))?.focus();
+            if (chips.children.length === 1) row.remove();
+            else chip.remove();
+          },
+          GLYPHS.close
+        );
+        forget.className = "mg-tv-forget";
+        chip.append(again, forget);
+        chips.append(chip);
+      }
+      row.append(chips);
+      return [row];
+    };
+    const suggest = async (signal) => {
+      found2.replaceChildren(...showRecent());
+      const rows2 = await Promise.allSettled([
+        once("movies/Trending", () => cinemeta("movie", "top", "Trending")),
+        once("shows/Trending", () => cinemeta("series", "top", "Trending"))
+      ]);
+      if (signal.aborted) return;
+      rows2.forEach((row, i) => {
+        if (row.status === "fulfilled") found2.append(rowOf({ ...row.value, name: i ? "Trending shows" : "Trending movies", href: null }));
+      });
+    };
+    const search = async (query, signal) => {
+      try {
+        const [movies, shows] = await Promise.all(["movie", "series"].map((type) => findTitles(type, query, signal)));
+        if (signal.aborted) return;
+        const rows2 = [["Movies", movies], ["Shows", shows]].filter(([, titles]) => titles.length);
+        found2.replaceChildren(...rows2.map(([name, titles]) => rowOf({ key: name, name, titles: titles.slice(0, FOUND) })));
+        if (rows2.length) return;
+        const none = el("div", "mg-tv-none");
+        none.setAttribute("role", "status");
+        none.append(icon(GLYPHS.search), el("h2", "", "No matches"), el("p", "", `Nothing found for \u201C${query}\u201D`));
+        found2.replaceChildren(none);
+      } catch (error) {
+        if (signal.aborted) return;
+        found2.replaceChildren(el("p", "mg-tv-none", "Search did not answer. Try again in a moment."));
+        StremioEnhancedAPI.logger.warn(`Search failed: ${error}`);
+      }
+    };
+    const changed = () => {
+      clearTimeout(timer);
+      turn.abort();
+      turn = new AbortController();
+      const { signal } = turn;
+      const query = input.value.trim();
+      clear.hidden = !input.value;
+      if (!query) return void suggest(signal);
+      timer = window.setTimeout(() => void search(query, signal), DELAY_MS);
+    };
+    const write = (text) => {
+      input.value = text;
+      changed();
+    };
+    const opened = location.hash;
+    const key2 = (event) => {
+      const route = routeOf();
+      if (event.metaKey || event.ctrlKey || event.altKey || route === "detail" || route === "player") return;
+      if (document.querySelector(".mg-menu, .mg-palette")) return;
+      const typing = event.target === input;
+      if (event.key === "Escape") close3();
+      else if (typing && event.key === "Enter") found2.querySelector(".mg-card")?.focus();
+      else if (typing) return event.stopPropagation();
+      else if (event.key === "Backspace") write(input.value.slice(0, -1));
+      else if (event.key.length === 1 && (event.key !== " " || !event.target.closest("button, a"))) write(input.value + event.key);
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const left = () => {
+      const route = routeOf();
+      if (route !== "detail" && route !== "player" && location.hash !== opened) close3(false);
+    };
+    const tab = (event) => event.target.closest(".mg-tab") && close3(false);
+    found2.addEventListener("click", (event) => {
+      const query = input.value.trim();
+      if (query && event.target.closest(".mg-card")) keepRecent([query, ...recent2().filter((one) => one !== query)]);
+    });
+    input.addEventListener("input", changed);
+    window.addEventListener("keydown", key2, true);
+    window.addEventListener("hashchange", left);
+    bar4.addEventListener("click", tab);
+    find.replaceWith(field);
+    bar4.dataset.searching = "";
+    bar4.after(layer2);
+    changed();
+    input.focus({ preventScroll: true });
+    const close3 = (back = true) => {
+      shut2 = null;
+      clearTimeout(timer);
+      turn.abort();
+      window.removeEventListener("keydown", key2, true);
+      window.removeEventListener("hashchange", left);
+      bar4.removeEventListener("click", tab);
+      delete bar4.dataset.searching;
+      field.replaceWith(find);
+      layer2.remove();
+      if (back) find.focus({ preventScroll: true });
+    };
+    shut2 = close3;
+  }
+
+  // src/plugins/glass-layout/index.ts
+  var STYLES = { controls: controls_default, pages: pages_default, sheets: sheets_default, previews: previews_default, palette: palette_default, player: player_default, introduction: introduction_default, titles: titles_default, tv: tv_default };
+  var quickLook = null;
+  var hoverCards = null;
+  function apply() {
+    setAppearance(preference("appearance"));
+    document.documentElement.toggleAttribute("data-mg-no-ambient", !preference("ambient"));
+    if (preference("quickLook")) quickLook ??= mountQuickLook();
+    else {
+      quickLook?.();
+      quickLook = null;
+    }
+    if (preference("hoverDetails")) hoverCards ??= mountHoverCards();
+    else {
+      hoverCards?.();
+      hoverCards = null;
+    }
+  }
+  async function init() {
+    await loadPreferences();
+    for (const [id, css] of Object.entries(STYLES)) injectStyle(`mg-${id}-style`, css);
+    apply();
+    onPreference(apply);
+    followRoute(() => {
+      updateAppearance();
+      updateBar();
+      updatePage();
+      updateTitleSheet();
+      if (document.documentElement.dataset.mgRoute === "player") clearSnow();
+    });
+    mountPaletteKeys();
+    onTv(closeTvSearch);
+    mountBar(() => isTv() ? openTvSearch() : openPalette());
+    markSheets();
+    mountPages();
+    mountSettingsSheet();
+    mountPlayers();
+    mountToasts();
+    mountArrivals();
+    mountTooltips();
+    introduceOnce();
+  }
+  init().catch((error) => StremioEnhancedAPI.logger.error(`Glass Layout failed to start: ${error}`));
+})();
