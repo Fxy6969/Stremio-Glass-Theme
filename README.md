@@ -1,6 +1,6 @@
 <img src="docs/logo/icon.svg" width="96" alt="">
 
-# Refract (v27, work in progress)
+# Refract v27 (Modern Glass)
 
 [![A drop of glass falling onto the navigation bar and turning it to glass](docs/videos/drop.webp)](docs/videos/launch.mp4)
 
@@ -12,7 +12,7 @@ Watch the [launch video](docs/videos/launch.mp4) or the [short version](docs/vid
 > [!IMPORTANT]
 > - **Work in progress.** Expect bugs and changes.
 > - **You need [Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced).** The regular Stremio app can't load themes or plugins.
-> - **Only tested on macOS**, with [Stremio Enhanced for macOS 5.0.27-enhanced.5.2](https://github.com/REVENGE977/stremio-shell-ng-macos/releases/tag/5.0.27-enhanced.5.2). Windows, Linux and everything else are untested.
+
 >
 > **Testers wanted.** Feedback is welcome, above all from Windows and Linux: [open an issue](https://github.com/Fxy6969/Stremio-Glass-Theme/issues) with your system, your Stremio Enhanced version and what you saw.
 
@@ -128,12 +128,6 @@ src/
 Stremio Web's class names end in a build hash (`nav-tab-button-tW6qT`) that changes between releases,
 so the theme and plugins match the stable part only (`[class*="nav-tab-button-"]`).
 
-## Why it stays fast
-
-Each live glass surface is redrawn whenever the page behind it moves, so only the bar, a title's close button
-and Home's category button have them all the time (`whileUsed` in `motion.ts` lends one to the control in use). The library also kept a hidden box
-scrolling to hold Safari's engine at 120 Hz, which never let the glass sleep; the build of
-Glass Engine removes that.
 
 ## Known limits
 
