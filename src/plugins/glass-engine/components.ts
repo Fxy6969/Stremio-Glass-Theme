@@ -36,7 +36,7 @@ const BUTTONS = [
     any("action-button", "form-button"),
     byClass("close-button-container"),
     // Glass Layout's own
-    ".mg-button:not(.mg-bar *, [data-mg-glass])",
+    ".mg-button:not(.mg-bar *, .mg-sheet-close, .mg-person-back, .mg-hero-pick, [data-mg-glass])",
 ];
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,10 +45,13 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const EXACT_BUTTONS = ["button", "value"];
 
 /** Panels that open over the page. */
-const PANELS = [byClass("modal-dialog-container"), byClass("toast-item-container"), ".mg-peek"];
+const PANELS = [byClass("modal-dialog-container"), byClass("toast-item-container"), ".mg-peek", ".mg-hover", ".mg-home-tray"];
 
 /** Panels carry small text over any artwork, so the page colour is mixed into their glass. */
 const PANEL_TINT = "var(--mg-glass-fill)";
+
+/** Under the text of the player's panels and widgets. */
+const FILM_TINT = "color-mix(in srgb, var(--ds-color-neutral-dark-2) 44%, transparent)";
 
 /** Room around a button for its growth and the pull of a drag, px. */
 const PRESS_ROOM = 20;
@@ -61,7 +64,8 @@ function ownTint(el: HTMLElement): string | null {
 
 /**
  * The player's glass: what Glass Layout marks with data-mg-glass, which changes
- * with its settings. It lies over the film, so it is dark in either mode.
+ * with its settings. Its controls are clear: the film shows through them, and
+ * light gathers at their rims. Panels and widgets carry text, so theirs is frosted and tinted.
  */
 function playerGlass(scene: GlassScene): Cleanup {
     const live = new Map<HTMLElement, Cleanup>();
@@ -78,7 +82,15 @@ function playerGlass(scene: GlassScene): Cleanup {
         for (const el of document.querySelectorAll<HTMLElement>("[data-mg-glass]")) {
             if (live.has(el) || !shown(el)) continue;
             const pressed = el.dataset.mgGlass === "orb" || el.dataset.mgGlass === "tile";
-            const surface = scene.addSurface(el, { appearance: "dark", adaptive: false, specular: true, ...(pressed && { overhang: PRESS_ROOM }) });
+            const surface = scene.addSurface(el, {
+                material: "clear",
+                appearance: "dark",
+                specular: true,
+                // The pause screen has shaded its artwork already.
+                ...(el.closest(".mg-pause") && { adaptive: false }),
+                ...((el.dataset.mgGlass === "panel" || el.dataset.mgGlass === "tile") && { floating: true, tint: FILM_TINT }),
+                ...(pressed && { overhang: PRESS_ROOM }),
+            });
             const release = pressed ? pressable(scene, surface) : el.dataset.mgGlass === "level" ? glassLevel(scene, surface) : () => {};
             live.set(el, () => {
                 release();
@@ -126,13 +138,14 @@ export function mountComponents(scene: GlassScene): Cleanup {
     };
 
     add(".mg-tabs", { labelsInGlass: true }, (s) => tabBar(scene, s, ".mg-tab", 4));
-    add(".mg-bar .mg-round", { overhang: PRESS_ROOM }, (s) => pressable(scene, s));
+    add(":is(.mg-bar .mg-round, .mg-sheet-close, .mg-person-back, .mg-hero-pick)", { overhang: PRESS_ROOM }, (s) => pressable(scene, s));
     add(".mg-menu", { floating: true, tint: PANEL_TINT }, (s) => {
         const stops = [morphing(scene, s, () => reducedMotion.matches), highlighted(scene, s, ".mg-menu-item")];
         return () => stops.forEach((stop) => stop?.());
     });
     add(".mg-palette", { floating: true, tint: PANEL_TINT }, (s) => highlighted(scene, s, null));
     for (const selector of PANELS) add(selector, { floating: true, tint: PANEL_TINT });
+    add(".mg-segments", {}, (s) => highlighted(scene, s, ".mg-segment"));
     add(MENUS, { floating: true }, (s) =>
         highlighted(scene, s, `[role="option"], ${byClass("option-container")}, ${byClass("nav-menu-option-container")}, ${byClass("context-menu-option")}`),
     );

@@ -338,3 +338,175 @@
 @keyframes mg-wait {
     to { opacity: 0.55; }
 }
+
+/* ---------- Editing Home ---------- */
+.mg-row-head {
+    position: relative;
+    overflow: visible;
+}
+
+/* In the gutter, beside the name; there for the mouse that comes near and for the keyboard. */
+.mg-row-grip {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--mg-gutter) - var(--ds-size-target-pointer) - var(--ds-space-4));
+    display: grid;
+    place-items: center;
+    width: var(--ds-size-target-pointer);
+    height: var(--ds-space-32);
+    margin-top: calc(var(--ds-space-32) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ds-radius-8);
+    background: transparent;
+    color: var(--ds-color-text-secondary);
+    opacity: 0;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-row-grip svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-row:hover .mg-row-grip,
+.mg-row-grip:focus-visible,
+[data-editing] .mg-row-grip {
+    opacity: 1;
+}
+
+.mg-row-grip:focus-visible,
+.mg-row-field:focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+.mg-home-edit {
+    margin: var(--ds-space-48) auto 0;
+    display: flex;
+}
+
+/* Said, not shown. */
+.mg-spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.mg-row-none {
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-body-md);
+}
+
+.mg-rows[data-editing] {
+    --mg-card-width: calc(var(--ds-space-96) + var(--ds-space-32));
+    --mg-card-gap: var(--ds-space-8);
+    padding: var(--ds-space-24) var(--mg-gutter) calc(var(--ds-space-96) * 1.5);
+}
+
+[data-editing] > .mg-row {
+    position: relative;
+    margin-top: var(--ds-space-8);
+    padding: var(--ds-space-12) var(--ds-space-16);
+    border-radius: var(--ds-radius-24);
+    background: var(--mg-sheet-fill);
+    content-visibility: visible;
+    transform: translateY(var(--mg-shift, 0px));
+    transition: transform var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
+}
+
+[data-editing] > .mg-row[data-still],
+[data-editing] > .mg-row[data-dragging] {
+    transition: none;
+}
+
+[data-editing] > .mg-row[data-dragging] {
+    z-index: 1;
+    background: var(--ds-color-surface-overlay);
+    box-shadow: var(--ds-elevation-overlay);
+}
+
+[data-editing] .mg-row-head {
+    display: flex;
+    gap: var(--ds-space-8);
+    align-items: center;
+    cursor: grab;
+    touch-action: none;
+}
+
+[data-editing] [data-dragging] :is(.mg-row-head, .mg-row-grip) {
+    cursor: grabbing;
+}
+
+[data-editing] .mg-row-grip {
+    position: static;
+    flex: none;
+    margin: 0;
+}
+
+[data-editing] .mg-row-title {
+    display: none;
+}
+
+.mg-row-tools {
+    display: flex;
+    flex: 1;
+    gap: var(--ds-space-16);
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    overflow: visible;
+}
+
+.mg-row-field {
+    flex: 0 1 calc(var(--ds-space-96) * 4);
+    min-width: 0;
+    height: var(--ds-space-40);
+    padding: 0 var(--ds-space-12);
+    border: 0;
+    border-radius: var(--ds-radius-12);
+    background: transparent;
+    color: var(--ds-color-text-primary);
+    font: var(--ds-text-title-md);
+    cursor: text;
+    transition: background-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-row-field:is(:hover, :focus) {
+    background: var(--mg-tint-hover);
+}
+
+[data-editing] .mg-row-cards {
+    margin: 0;
+    padding: var(--ds-space-8) 0 0 var(--ds-space-32);
+    overflow: hidden;
+}
+
+[data-editing] .mg-card {
+    border-radius: var(--ds-radius-12);
+}
+
+[data-editing] .mg-card-foot {
+    padding: var(--ds-space-8);
+}
+
+[data-editing] .mg-card-left {
+    display: none;
+}
+
+[data-editing] [data-hidden] :is(.mg-row-cards, .mg-row-field) {
+    opacity: 0.4;
+}
+
+.mg-home-tray {
+    position: fixed;
+    bottom: max(var(--ds-space-32), var(--floating-nav-clearance, 0px));
+    z-index: 800;
+    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 82%, transparent);
+    -webkit-backdrop-filter: var(--mg-glass-blur);
+    backdrop-filter: var(--mg-glass-blur);
+}

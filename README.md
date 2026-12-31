@@ -52,11 +52,18 @@ The films on screen are Blender Studio's open movies, © Blender Foundation: [Si
 ## Glass Layout
 
 - **The bar** (Home, Movies, Shows, Anime, search, account) sits along the top with names, or at the bottom or down the side as icons with a tooltip that slides from one to the next. <kbd>⌘1</kbd>–<kbd>⌘4</kbd> switch tabs.
-- **Titles** open as a sheet or fill the window (Settings shows a moving preview of both), and play their trailer, without sound, a few seconds later.
-- **The command bar** (<kbd>⌘K</kbd>, both <kbd>⌘</kbd> keys at once, or <kbd>Ctrl+K</kbd>) finds titles, opens pages and turns settings; <kbd>Tab</kbd> fills in the rest of a word. It also knows *Confetti* and *Let it snow*. A short introduction shows it on the first start.
-- **The player** has a card in the middle with glass widgets around it (clock, ends at, up next, sleep timer, weather): drag them anywhere, and add, remove or hide them while the film plays with the Widgets button on the card. Settings → Player controls → Traditional gives a big play button in the middle and a seek bar along the bottom instead. The pause screen shows the title's artwork and the time left.
+- **Home, your way**: point at a row and drag the grip beside its name. The rows shrink so you can drop it where you want, type a new name or switch one off. *Edit Home* is also at the foot of Home, in the account menu and in the command bar; with the keyboard, the arrows move the row whose grip has the focus.
+- **TV Mode** (account menu or command bar) fills the screen, makes everything larger and is led by the arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd>. Moving along the tabs changes the page, and search has a keyboard on screen. Choose *Leave TV Mode* in the same menu to go back.
+- **Categories** on the featured card of Home, Movies and Shows narrows the page to one, such as Comedy.
+- **Details on hover**: rest the pointer on a card for its story, ratings, Play and My List.
+- **Titles** open as a sheet or fill the window, and play their trailer, without sound. They show the ratings of IMDb, Rotten Tomatoes, Metacritic and TVmaze where there are any, and the cast: pick someone for their life and other work. An episode still to come says when, and can be opened all the same.
+- **Sources** can be narrowed by quality, with what each add-on writes about them sorted into badges, size and seeders, and the best match for the screen first.
+- **The command bar** (<kbd>⌘K</kbd>, both <kbd>⌘</kbd> keys at once, or <kbd>Ctrl+K</kbd>) finds titles, opens pages and turns settings; <kbd>Tab</kbd> fills in the rest of a word. It also knows *Confetti* and *Let it snow*.
+- **The player** has a big play button in the middle and its other controls along the edges. The arrow keys say how far they skipped and how loud it is without bringing the controls up. While a film loads, its logo fills over its artwork; for a torrent that is its real progress. The pause screen shows the title's artwork and the time left.
+- **Widgets** (clock, ends at, up next, sleep timer, weather) are off at first: *Show widgets* in the player's More menu puts them beside the play button, to drag anywhere.
 - **Auto Skip** marks recaps, intros and credits on the player's seek bar, and skips them with a button or by itself. It grew out of [Stremio Auto-Skip](https://github.com/Fxy6969/Stremio-Auto-Skip).
-- **Settings** fills the window with its pages down the side. Light and dark mode, Ambient light and Quick Look (hold a card, or press <kbd>Space</kbd> on it) are there too.
+- **The introduction** comes up on the first start and goes through all this by having you do it: drag a row, hold a card, pick light or dark, skip an intro, move with the arrow keys, open the command bar. Settings → *Show the introduction* plays it again.
+- **Settings** fills the window with its pages down the side. Light and dark mode, Ambient light and Quick Look (hold a card, or press <kbd>Space</kbd> on it) are there too, and a small moving preview shows what each choice does.
 
 ![The command bar over Home](docs/v27-command-bar.jpg)
 
@@ -65,7 +72,8 @@ The films on screen are Blender Studio's open movies, © Blender Foundation: [Si
 ### What it asks other sites for
 
 Besides Stremio's own servers: `api.introdb.app` gets the IMDb number, season and episode you play (Settings → Intros and recaps → Off stops it), and
-`trailerio.plaio.cc` gets the IMDb number of a title you open, to find its trailer, which then plays from the site that hosts it (Settings → Play trailers).
+`trailerio.plaio.cc` gets the IMDb number of a title you open or rest the pointer on, to find its trailer, which then plays from the site that hosts it (Settings → Play trailers).
+`query.wikidata.org`, `www.wikidata.org`, `en.wikipedia.org`, `commons.wikimedia.org` and, for shows, `api.tvmaze.com` get the IMDb number of a title you open or rest the pointer on, or the name of the person you pick, for the cast and ratings (Settings → Cast and ratings stops all of it).
 The weather widget is off at first; once you type a city, `open-meteo.com` gets it.
 
 ## Install
@@ -84,20 +92,30 @@ The files in `dist/` are ready to use. Their source is in `src/`; the build tool
 src/
   core/dom.ts                 shared helpers: one page observer, hash-proof selectors, styles
   core/titles.ts              movies and series: Stremio's state, the saved library, Cinemeta
+  core/people.ts              the cast, their lives and work, and ratings
   core/ui.ts                  buttons and icons the plugins add
   plugins/glass-layout/       the Glass Layout plugin
     preferences.ts            every choice, for the settings and the command bar
     bar.ts, menu.ts           the bar, and menus
     tooltip.ts                the tooltip that slides
     pages.ts, glow.ts         Home, Movies, Shows and Anime, and Ambient light
+    home-layout.ts            the order, names and hiding of Home's rows, edited on Home
+    categories.ts             the list of categories
+    tv.ts, tv-search.ts       TV Mode: the arrow keys and full screen; its search
     title-sheet.ts            a title: episodes, sources, My List
-    trailer.ts                its trailer
+    trailer.ts, sources.ts    its trailer; what add-ons write about a source, as facts
+    people.ts                 its cast and ratings, and a person's page
+    hover-card.ts             details on hover
+    arrive.ts, toasts.ts      pictures fading in; toasts coming and going
     settings-sheet.ts         Stremio's settings, and this plugin's
+    previews.ts, switch.ts    the small windows that show each choice; the on/off switch
     player.ts, skip.ts        the player and pause screen; when intros and recaps are
+    flash.ts, splash.ts       what a key just did; the screen until the film starts
     widgets.ts, weather.ts    the player's widgets
     film.ts                   the film's own frames, under the player's glass
     palette.ts, commands.ts   the command bar, and what it can do
-    introduction.ts           the introduction on the first start
+    introduction.ts           the introduction on the first start; its steps are in
+                              introduction-steps.ts
     effects.ts                confetti and snow
     quick-look.ts             Quick Look
   plugins/glass-engine/       the Glass Engine plugin
@@ -112,8 +130,8 @@ so the theme and plugins match the stable part only (`[class*="nav-tab-button-"]
 
 ## Why it stays fast
 
-Each live glass surface is redrawn whenever the page behind it moves, so only the bar has them all the
-time (`whileUsed` in `motion.ts` lends one to the control in use). The library also kept a hidden box
+Each live glass surface is redrawn whenever the page behind it moves, so only the bar, a title's close button
+and Home's category button have them all the time (`whileUsed` in `motion.ts` lends one to the control in use). The library also kept a hidden box
 scrolling to hold Safari's engine at 120 Hz, which never let the glass sleep; the build of
 Glass Engine removes that.
 
@@ -125,7 +143,7 @@ Glass Engine removes that.
 - **Content stays content.** Posters, episode and stream rows, cards and text inputs on the sign-in page
   are not glass: glass is for the controls above them.
 - **Stremio's Board settings.** Glass Layout draws Home itself, so Stremio's Spotlight options change nothing there.
-- **The player.** Video is drawn by mpv beneath the page, so glass can't refract it directly; the app's still frames of it, one every second or two, stand in under the controls.
+- **The player.** Video is drawn by mpv beneath the page, so glass can't refract it directly. Its controls are see-through and show the film itself, with light at their rims; the frosted panels stand on the app's stills of it, which can be seconds off. They shade it a little, so that their white symbols read on a bright film.
 
 ## Credits
 

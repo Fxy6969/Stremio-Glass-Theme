@@ -72,7 +72,7 @@ export function mountQuickLook(): Cleanup {
 
     const down = (event: PointerEvent) => {
         cancel();
-        const item = event.button === 0 && event.target instanceof Element ? event.target.closest(TITLE) : null;
+        const item = event.button === 0 && event.target instanceof Element && !event.target.closest("button") ? event.target.closest(TITLE) : null;
         const t = item && titleOf(item);
         if (!item || !t) return;
         at = { x: event.clientX, y: event.clientY };

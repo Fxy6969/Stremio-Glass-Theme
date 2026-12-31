@@ -12,9 +12,11 @@ export interface Values {
     quickLook: boolean;
     titleView: "sheet" | "full";
     trailers: boolean;
+    hoverDetails: boolean;
+    people: boolean;
     skipIntro: "button" | "auto" | "off";
     pauseScreen: boolean;
-    playerControls: "widgets" | "traditional";
+    playerWidgets: boolean;
     widgetsPlaying: boolean;
     widgetClock: boolean;
     widgetEnds: boolean;
@@ -76,19 +78,10 @@ export const PREFERENCES: Preference[] = [
             { value: "full", label: "Full screen" },
         ],
     }),
-    define<"trailers">({ key: "trailers", group: "Titles", label: "Play trailers", description: "A few seconds after a title opens, its trailer plays without sound in place of the artwork. Trailerio finds it.", initial: true }),
+    define<"trailers">({ key: "trailers", group: "Titles", label: "Play trailers", description: "When a title opens, its trailer plays without sound in place of the artwork. Trailerio finds it.", initial: true }),
+    define<"hoverDetails">({ key: "hoverDetails", group: "Titles", label: "Details on hover", description: "Rest the pointer on a card to see what the title is about.", initial: true }),
+    define<"people">({ key: "people", group: "Titles", label: "Cast and ratings", description: "Photos and lives of the cast, and more ratings. They come from Wikidata, Wikipedia and TVmaze, which are sent the title's IMDb number or the person's name.", initial: true }),
     define<"quickLook">({ key: "quickLook", group: "Titles", label: "Quick Look", description: "Hold a card, or press Space on it, to preview the title.", initial: true }),
-    define<"playerControls">({
-        key: "playerControls",
-        group: "Player",
-        label: "Player controls",
-        description: "A card in the middle with widgets around it, or the traditional buttons over the picture.",
-        initial: "widgets",
-        options: [
-            { value: "widgets", label: "Card and widgets" },
-            { value: "traditional", label: "Traditional" },
-        ],
-    }),
     define<"skipIntro">({
         key: "skipIntro",
         group: "Player",
@@ -102,6 +95,7 @@ export const PREFERENCES: Preference[] = [
         ],
     }),
     define<"pauseScreen">({ key: "pauseScreen", group: "Player", label: "Pause screen", description: "Pausing brings up the title's artwork and what is left of it.", initial: true }),
+    define<"playerWidgets">({ key: "playerWidgets", group: "Player widgets", label: "Widgets in the player", description: "Small glass tiles over the film. Off, the player shows only its controls.", initial: false }),
     define<"widgetsPlaying">({ key: "widgetsPlaying", group: "Player widgets", label: "Widgets while playing", description: "They come up with the controls. Off, they wait until you pause.", initial: true }),
     define<"widgetClock">({ key: "widgetClock", group: "Player widgets", label: "Clock widget", description: "The day and the time.", initial: true }),
     define<"widgetEnds">({ key: "widgetEnds", group: "Player widgets", label: "Time left widget", description: "When what you are watching ends.", initial: true }),

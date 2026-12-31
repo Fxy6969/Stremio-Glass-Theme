@@ -44,23 +44,34 @@ const LEVEL_TINT: Rgba = [1, 1, 1, 0.16];
 /** The library's springs settle in 0.15-0.3 s; run them a little under real time so they can be seen. */
 const PACE = 0.85;
 
-/** Run `step` each frame while it reports movement, or after `wake`. */
+/**
+ * Run `step` each frame while it reports movement, or after `wake`.
+ *
+ * The glass is drawn in a worker and is on screen a frame after its shapes are
+ * set. `place` moves what the page draws on that glass (a menu's text, a
+ * button's icon), so it waits a frame too: otherwise it runs ahead of the glass
+ * and hangs over its edge.
+ */
 export function animate(
     scene: GlassScene,
     surface: GlassSurfaceHandle,
     layer: string,
-    step: (now: number, dt: number) => { shapes: Shape[]; moving: boolean },
+    step: (now: number, dt: number) => { shapes: Shape[]; moving: boolean; place?: () => void },
 ) {
     let awake = true;
     let last: Shape[] = [];
+    let waiting: (() => void) | undefined;
     const stop = scene.animate(
         (now, dt) => {
+            waiting?.();
+            waiting = undefined;
             if (!awake) return false;
-            const { shapes, moving } = step(now, dt * PACE);
+            const { shapes, moving, place } = step(now, dt * PACE);
+            waiting = place;
             if (!sameShapes(last, shapes)) surface.setShapes(shapes, layer);
             last = shapes;
             awake = moving;
-            return moving;
+            return moving || Boolean(waiting);
         },
         { movesLayout: false },
     );
@@ -144,7 +155,8 @@ export function whileUsed(el: HTMLElement, mount: () => Cleanup | void): Cleanup
     let timer = 0;
     const enter = () => {
         clearTimeout(timer);
-        if (live) return;
+        // In TV Mode what is in use is white, not glass.
+        if (live || "mgTv" in document.documentElement.dataset) return;
         live = true;
         unmount = mount();
     };
@@ -216,8 +228,7 @@ export function pressable(scene: GlassScene, surface: GlassSurfaceHandle, ignore
         machine.size(surface.size.width, surface.size.height);
         const frame = machine.advance(dt);
         const resting = !frame.moving && !machine.pressed && frame.light === 0 && frame.scale === 1;
-        place(resting ? null : frame.body);
-        return { shapes: resting ? [] : pressShapes(frame, surface.radii), moving: frame.moving };
+        return { shapes: resting ? [] : pressShapes(frame, surface.radii), moving: frame.moving, place: () => place(resting ? null : frame.body) };
     });
 
     const start = () => {
@@ -601,7 +612,7 @@ export function glassLevel(scene: GlassScene, surface: GlassSurfaceHandle): Clea
         const { width, height } = surface.size;
         const tall = height - 2 * LEVEL_INSET;
         const rect = { x: LEVEL_INSET, y: LEVEL_INSET, width: Math.max(tall, at.value * width - 2 * LEVEL_INSET), height: tall };
-        return { shapes: [{ role: "lens", rect, radii: uniformRadii(tall / 2), lift: 0.5, magnify: 1, alpha: 1, merge: 0, tint: LEVEL_TINT, light: 0 }], moving };
+        return { shapes: [{ role: "pill", rect, radii: uniformRadii(tall / 2), lift: 0, magnify: 1, alpha: 1, merge: 0, tint: LEVEL_TINT, light: 0 }], moving };
     });
     const changes = new MutationObserver(() => {
         if (el.matches(":active") || prefersReducedMotion.matches) springSet(at, level());

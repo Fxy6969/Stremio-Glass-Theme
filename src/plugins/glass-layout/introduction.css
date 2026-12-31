@@ -6,6 +6,8 @@
     z-index: 2147483200;
     display: grid;
     place-items: center;
+    box-sizing: border-box;
+    padding-bottom: var(--ds-space-80); /* What is at the foot. */
     overflow: hidden;
     outline: none;
     color: var(--ds-color-white);
@@ -25,7 +27,7 @@
     background: radial-gradient(
         closest-side,
         color-mix(in srgb, var(--ds-color-neutral-dark-1) 94%, transparent) 45%,
-        color-mix(in srgb, var(--ds-color-neutral-dark-1) 58%, transparent)
+        color-mix(in srgb, var(--ds-color-neutral-dark-1) 76%, transparent)
     );
     -webkit-backdrop-filter: blur(var(--ds-space-12));
     backdrop-filter: blur(var(--ds-space-12));
@@ -35,7 +37,7 @@
     position: relative;
     display: grid;
     justify-items: center;
-    gap: var(--ds-space-40);
+    gap: var(--ds-space-32);
     width: min(100% - 2 * var(--ds-space-32), calc(var(--ds-space-96) * 7));
     overflow: visible;
     transition:
@@ -113,7 +115,7 @@
     transition: scale var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
 }
 
-.mg-intro-key:last-child .mg-intro-cap {
+.mg-intro-keys > :last-child .mg-intro-cap {
     align-items: end;
 }
 
@@ -176,9 +178,18 @@
     visibility: hidden;
 }
 
-.mg-intro-skip {
+.mg-intro-foot {
     position: absolute;
     bottom: var(--ds-space-32);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--ds-space-24);
+    align-items: center;
+    overflow: visible;
+}
+
+.mg-intro-foot > .mg-button {
+    justify-self: end;
     border-color: transparent;
     background: transparent;
     -webkit-backdrop-filter: none;
@@ -186,8 +197,450 @@
     color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
 }
 
-.mg-intro:has(.mg-intro-demo) .mg-intro-skip {
+.mg-intro-foot > .mg-button:last-child {
+    justify-self: start;
+    color: var(--ds-color-white);
+}
+
+/* During the welcome there is only Skip. */
+.mg-intro-foot:not([data-on]) {
+    display: block;
+}
+
+.mg-intro-foot:not([data-on]) > :not(:first-child) {
     display: none;
+}
+
+.mg-intro-dots {
+    display: flex;
+    gap: var(--ds-space-8);
+    overflow: visible;
+}
+
+.mg-intro-dots > span {
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-white);
+    opacity: 0.32;
+    transition:
+        opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover),
+        scale var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
+}
+
+.mg-intro-dots > span[data-now] {
+    opacity: 1;
+    scale: 1.35;
+}
+
+.mg-intro:has(.mg-intro-demo) .mg-intro-foot {
+    display: none;
+}
+
+/* ---------- The steps ---------- */
+.mg-intro-step {
+    box-sizing: border-box;
+    animation: mg-word var(--ds-motion-duration-reveal) var(--ds-motion-easing-enter) both;
+    animation-delay: var(--ds-motion-duration-toast);
+}
+
+.mg-intro-step ~ .mg-intro-hint {
+    animation: mg-word var(--ds-motion-duration-reveal) var(--ds-motion-easing-enter) both;
+    animation-delay: calc(2 * var(--ds-motion-duration-toast));
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-intro :focus-visible {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-white);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+/* Home's rows. The first one shows how it goes until one is taken. */
+.mg-intro-rows {
+    display: grid;
+    gap: var(--ds-space-8);
+    width: min(100%, calc(var(--ds-space-96) * 6));
+    overflow: visible;
+}
+
+.mg-intro-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--ds-space-8) var(--ds-space-12);
+    align-items: center;
+    padding: var(--ds-space-12) var(--ds-space-16);
+    overflow: hidden;
+    border-radius: var(--ds-radius-20);
+    background: var(--ds-color-neutral-dark-3);
+    font: var(--ds-text-label-lg);
+    text-align: left;
+    cursor: grab;
+    touch-action: none;
+    transform: translateY(var(--mg-shift, 0));
+    transition:
+        transform var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing),
+        scale var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
+}
+
+[data-still] > .mg-intro-row {
+    transition: none;
+}
+
+.mg-intro-row[data-held] {
+    z-index: 1;
+    background: var(--ds-color-neutral-dark-5);
+    box-shadow: var(--ds-elevation-overlay);
+    cursor: grabbing;
+    scale: 1.03;
+    transition: scale var(--ds-motion-spring-spatial-fast-duration) var(--ds-motion-spring-spatial-fast-easing);
+}
+
+.mg-intro-rows:not([data-touched]) > :first-child {
+    z-index: 1;
+    animation: mg-nudge 2.8s var(--ds-motion-easing-standard) 1.4s infinite;
+}
+
+@keyframes mg-nudge {
+    0%, 60%, 100% { translate: 0; }
+    25%, 35% { translate: 0 var(--ds-space-24); scale: 1.03; }
+}
+
+.mg-intro-grip {
+    display: grid;
+    place-items: center;
+    width: var(--ds-space-24);
+    height: var(--ds-space-24);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ds-radius-6);
+    background: none;
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+    cursor: inherit;
+}
+
+.mg-intro-grip svg {
+    width: var(--ds-size-icon-md);
+    height: var(--ds-size-icon-md);
+}
+
+.mg-intro-row-cards {
+    display: grid;
+    grid-column: 2;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--ds-space-8);
+}
+
+.mg-intro-row-cards > .mg-mode-art {
+    aspect-ratio: 16 / 9;
+}
+
+/* A card, held until it opens. */
+.mg-intro-hold {
+    display: grid;
+    place-items: center;
+    width: min(100%, calc(var(--ds-space-96) * 4.5), 62vh);
+    overflow: visible;
+}
+
+.mg-intro-hold > * {
+    grid-area: 1 / 1;
+}
+
+.mg-intro-card {
+    position: relative;
+    width: 74%;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: var(--ds-radius-16);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    touch-action: none;
+    transition:
+        scale var(--ds-motion-duration-long) var(--ds-motion-easing-hover),
+        opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-intro-card > .mg-mode-art {
+    aspect-ratio: 16 / 9;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+/* It asks to be held the way the keys ask to be pressed. */
+.mg-intro-card::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--ds-space-8));
+    border: var(--ds-focus-ring-width) solid var(--mg-action);
+    border-radius: var(--ds-radius-24);
+    opacity: 0;
+    animation: mg-ask 2.4s var(--ds-motion-easing-hover) infinite;
+}
+
+.mg-intro-card[data-held] {
+    scale: 0.94;
+}
+
+.mg-intro-card[data-held]::before {
+    opacity: 1;
+    animation: none;
+}
+
+.mg-intro-logo {
+    position: absolute;
+    bottom: 9%;
+    left: 7%;
+    overflow: visible;
+    font: var(--ds-text-title-md);
+}
+
+.mg-intro-logo img {
+    display: block;
+    max-width: calc(var(--ds-space-96) * 1.25);
+    max-height: var(--ds-space-40);
+}
+
+.mg-intro-peek {
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--ds-radius-24);
+    background: var(--ds-color-neutral-dark-3);
+    box-shadow: var(--ds-elevation-overlay);
+    text-align: left;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.6);
+    transition:
+        opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover),
+        transform var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+.mg-intro-hold[data-open] > .mg-intro-peek {
+    opacity: 1;
+    transform: none;
+}
+
+.mg-intro-hold[data-open] > .mg-intro-card {
+    opacity: 0;
+}
+
+.mg-intro-peek > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.mg-intro-peek-body {
+    display: grid;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-16) var(--ds-space-20) var(--ds-space-20);
+    font: var(--ds-text-label-md);
+}
+
+.mg-intro-peek-body > b {
+    font: var(--ds-text-title-md);
+}
+
+.mg-intro-peek-body > :not(b) {
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+    font: inherit;
+}
+
+.mg-intro-peek-body > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* The two choices from Settings. It is dark here in light mode too. */
+.mg-intro-looks {
+    display: grid;
+    gap: var(--ds-space-20);
+    width: min(100%, 88vh);
+    overflow: visible;
+}
+
+.mg-intro-looks .mg-mode {
+    color: color-mix(in srgb, var(--ds-color-white) 72%, transparent);
+}
+
+.mg-intro-looks .mg-mode[aria-checked="true"] {
+    color: var(--ds-color-white);
+}
+
+.mg-intro-looks .mg-mode:focus-visible {
+    outline: none;
+}
+
+.mg-intro-looks .mg-mode:focus-visible .mg-mode-screen {
+    outline-color: var(--ds-color-white);
+}
+
+/* A film, at its intro. */
+.mg-intro-film,
+.mg-intro-set {
+    position: relative;
+    box-sizing: border-box;
+    width: min(100%, calc(var(--ds-space-96) * 6), 84vh);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--ds-radius-24);
+    background: var(--ds-color-neutral-dark-2);
+    box-shadow: var(--ds-elevation-overlay);
+}
+
+.mg-intro-film > .mg-mode-art {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    transition: transform calc(var(--ds-motion-duration-reveal) * 3) var(--ds-motion-easing-enter);
+}
+
+.mg-intro-film[data-open] > .mg-mode-art {
+    transform: scale(1.12);
+}
+
+.mg-intro-widgets {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: var(--ds-space-12);
+    align-items: center;
+    justify-content: center;
+}
+
+.mg-intro-widget {
+    display: grid;
+    align-content: center;
+    box-sizing: border-box;
+    width: 21%;
+    height: 34%;
+    padding: var(--ds-space-12);
+    border-radius: var(--ds-radius-20);
+    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 78%, transparent);
+    font: var(--ds-text-label-md);
+    text-align: left;
+    animation: mg-word var(--ds-motion-duration-reveal) var(--ds-motion-easing-enter) both;
+    animation-delay: calc(3 * var(--ds-motion-duration-toast));
+}
+
+.mg-intro-widget:last-child {
+    animation-delay: calc(3.5 * var(--ds-motion-duration-toast));
+}
+
+.mg-intro-widget > span {
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-intro-widget > .mg-mode-big {
+    font: var(--ds-text-title-lg);
+}
+
+.mg-intro-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    width: 34%;
+    animation-delay: calc(2 * var(--ds-motion-duration-toast));
+}
+
+.mg-intro-controls svg {
+    width: var(--ds-size-icon-lg);
+    height: var(--ds-size-icon-lg);
+}
+
+.mg-intro-film > .mg-mode-track {
+    position: absolute;
+    inset: auto 5% 7%;
+}
+
+.mg-intro-film > .mg-button {
+    position: absolute;
+    right: 5%;
+    bottom: 13%;
+    border-color: transparent;
+    background: var(--ds-color-white);
+    color: var(--ds-color-neutral-dark-1);
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-intro-film[data-open] > .mg-button {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* The television, and the arrow keys. */
+.mg-intro-tv {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-32);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    overflow: visible;
+}
+
+.mg-intro-set {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--ds-space-16);
+    align-content: center;
+    width: min(100%, calc(var(--ds-space-96) * 4.75), 70vh);
+    padding: var(--ds-space-20);
+}
+
+.mg-intro-set > .mg-mode-art {
+    aspect-ratio: 16 / 9;
+    overflow: visible;
+    border-radius: var(--ds-radius-8);
+}
+
+.mg-intro-set > .mg-mode-art > img {
+    border-radius: inherit;
+}
+
+.mg-intro-set > .mg-mode-art::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--ds-space-6));
+    border: var(--ds-focus-ring-width) solid var(--ds-color-white);
+    border-radius: var(--ds-radius-12);
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-short) var(--ds-motion-easing-hover);
+}
+
+.mg-intro-set > [data-at]::after {
+    opacity: 1;
+}
+
+.mg-intro-pad {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: var(--ds-space-8);
+    overflow: visible;
+}
+
+.mg-intro-pad > :first-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
+.mg-intro-pad .mg-intro-cap {
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-space-48);
+    height: var(--ds-space-48);
+    padding: 0;
+    border-radius: var(--ds-radius-12);
+    cursor: pointer;
 }
 
 /* ---------- The command bar, at work ---------- */
@@ -282,6 +735,11 @@
 @media (prefers-reduced-motion: reduce) {
     .mg-intro-line > *,
     .mg-intro-demo,
+    .mg-intro-step,
+    .mg-intro-step ~ .mg-intro-hint,
+    .mg-intro-widget,
+    .mg-intro-rows > :first-child,
+    .mg-intro-card::before,
     .mg-intro-cap::before,
     .mg-intro-demo-bar::before {
         animation: none;

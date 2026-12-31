@@ -31,10 +31,9 @@ const STACK: Record<Id, Spot> = { clock: [-1, -0.5], ends: [-1, 0.5], next: [1, 
 const ROW_FITS = 1008;
 const TILE = 128;
 const STEP = TILE + 16;
-const CARD = 400;
+/** Play and the two skips, which stand in the middle. */
+const MIDDLE = 400;
 const BELOW = 160;
-/** A window this low is a picture in a corner: the controls keep to its foot. */
-const LOW = 400;
 
 const PLACES = "mg-widgets";
 const EDGE = 16;
@@ -51,22 +50,20 @@ const readPlaces = (): Record<string, Spot> => {
     }
 };
 
-export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arrange(): void; tick(): void; stop: Cleanup } {
+export function mountWidgets(scene: Scene): { arrange(): void; tick(): void; stop: Cleanup } {
     const { container } = scene;
     const layer = el("div", "mg-widgets");
     const tiles = new Map<Id, HTMLElement>();
     const stops: Cleanup[] = [];
     let places = readPlaces();
-    let card: HTMLElement | null = null;
     let arranging = false;
 
     // ---------- Places ----------
     const home = (id: string): Spot => {
-        if (id === "card") return [0, innerHeight < LOW ? innerHeight : 0];
         const spot = (innerWidth >= ROW_FITS ? ROW : STACK)[id as Id];
         if (!spot) return [0, 0];
         const [x, y] = spot;
-        return [x && Math.sign(x) * (CARD / 2 + EDGE + TILE / 2 + (Math.abs(x) - 1) * STEP), y === 1 || y > 1 ? y * BELOW : y * STEP];
+        return [x && Math.sign(x) * (MIDDLE / 2 + EDGE + TILE / 2 + (Math.abs(x) - 1) * STEP), y === 1 || y > 1 ? y * BELOW : y * STEP];
     };
     const put = (node: HTMLElement, id: string, [x, y]: Spot) => {
         const sideways = Math.max(0, container.clientWidth / 2 - node.offsetWidth / 2 - EDGE);
@@ -83,7 +80,6 @@ export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arra
             put(node, id, places[id] ?? home(id));
             node.toggleAttribute("data-free", !places[id]);
         }
-        if (card) put(card, "card", places.card ?? home("card"));
         scene.moved();
     };
     const keep = (id: string, at: Spot) => {
@@ -95,7 +91,7 @@ export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arra
 
     /** Line up with the middle of the window and with the edges and middles of the others. */
     const snapped = (node: HTMLElement, [x, y]: Spot): Spot => {
-        const others = [...tiles.values(), card].filter((n): n is HTMLElement => Boolean(n) && n !== node);
+        const others = [...tiles.values()].filter((n) => n !== node);
         const along = (value: number, half: number, axis: 0 | 1) => {
             const lines = [0];
             for (const o of others) {
@@ -392,7 +388,7 @@ export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arra
     const sync = () => {
         if (!container.isConnected) return;
         for (const id of IDS) {
-            const on = Boolean(preference(KEYS[id]));
+            const on = preference("playerWidgets") && Boolean(preference(KEYS[id]));
             if (on && !tiles.has(id)) add(id);
             else if (!on && tiles.has(id)) {
                 tiles.get(id)?.remove();
@@ -404,7 +400,7 @@ export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arra
         placeAll();
         if (arranging) arrange(true);
     };
-    onPreference((key) => key.startsWith("widget") && sync());
+    onPreference((key) => (key.startsWith("widget") || key === "playerWidgets") && sync());
     container.append(layer);
     // Stremio takes a click for "pause" and two for "full screen".
     // Stremio pauses on a click, and doubles the speed while the button is held: neither is meant for a widget.
@@ -414,11 +410,6 @@ export function mountWidgets(scene: Scene): { card(bar: HTMLElement): void; arra
     sync();
 
     return {
-        card(bar) {
-            card = bar;
-            stops.push(draggable(bar, "card"));
-            placeAll();
-        },
         arrange: () => arrange(!arranging),
         tick() {
             draw();

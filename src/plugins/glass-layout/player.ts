@@ -1,19 +1,23 @@
 /**
- * The player: Stremio's own controls laid out as a glass card among widgets
- * (widgets.ts) or as traditional buttons over the picture, the marks and buttons for intros and recaps, and the pause screen.
+ * The player: Stremio's own controls laid out as glass buttons over the
+ * picture, the marks and buttons for intros and recaps, what a key just did
+ * (flash.ts), the loading screen (splash.ts) and the pause screen. Widgets
+ * (widgets.ts) stand around the middle for those who turn them on.
  *
  * Stremio's buttons and seek bar stay the ones in use, so its menus and the
  * app's frame previews and chapter marks go on working; this only names them
  * (data-mg-part) for the styles to place, and adds what is missing.
  */
 import { byClass, watch, type Cleanup } from "../../core/dom";
-import { artOf, minutes, onState, playing, type Playing, type Title, type Video } from "../../core/titles";
+import { artOf, minutes, onState, playerJumps, playing, type Playing, type Title, type Video } from "../../core/titles";
 import { artwork, button, el, GLYPHS, icon, logo, small } from "../../core/ui";
 import { mountFilm } from "./film";
+import { createFlash } from "./flash";
 import { createGlow } from "./glow";
 import { openMenu, type MenuItem } from "./menu";
 import { onPreference, preference, setPreference } from "./preferences";
 import { segmentsOf, SEGMENT_NAMES, type Segment } from "./skip";
+import { openSplash, type Splash } from "./splash";
 import { mountWidgets } from "./widgets";
 
 const TICK_MS = 250;
@@ -66,6 +70,8 @@ const LOOKS: Partial<Record<Part, string>> = {
     pip: GLYPHS.pip,
 };
 
+const MENU_GLYPHS = { scale: GLYPHS.scale, cast: GLYPHS.cast, pip: GLYPHS.pip, stats: GLYPHS.stats, options: GLYPHS.settings };
+
 interface IconProps {
     props?: { name?: unknown; children?: unknown };
 }
@@ -114,7 +120,6 @@ function mist(t: Title): HTMLCanvasElement {
 }
 
 const code = (v: Video | undefined) => (v?.season != null && v.episode != null ? `S${v.season} E${v.episode}` : "");
-/** The app's stand-in for its own player, or the page's video. */
 /** The app's own film, never a trailer that is still on the page. */
 const film = () => document.querySelector<HTMLVideoElement>(`#stremio-shell-bridge-video, ${byClass("player-container")} video`);
 
@@ -138,43 +143,46 @@ function mountPlayer(container: HTMLElement): Cleanup {
         const f = film();
         if (f && Number.isFinite(f.duration)) f.currentTime = Math.max(0, Math.min(to, f.duration - 1));
     };
-    const step = (by: number) => seek((film()?.currentTime ?? 0) + by);
+    const step = (by: number) => {
+        const f = film();
+        if (!f) return;
+        const to = Math.max(0, Math.min(f.currentTime + by, f.duration || 0));
+        flash.skip(by, to, f.duration || 0);
+        seek(to);
+    };
 
     // ---------- The bar ----------
     const now = el("div", "mg-now");
-    const thumb = el("div", "mg-now-art");
     const text = el("div", "mg-now-text");
-    now.append(thumb, text);
+    now.append(text);
     const behind = button(`Back ${STEP_S} seconds`, icon(GLYPHS.behind), "round", () => step(-STEP_S));
     const ahead = button(`Ahead ${STEP_S} seconds`, icon(GLYPHS.ahead), "round", () => step(STEP_S));
     for (const b of [behind, ahead]) b.append(el("span", "mg-ten", String(STEP_S)));
     behind.dataset.mgPart = "behind";
     ahead.dataset.mgPart = "ahead";
-    const more = button("More", icon(GLYPHS.more), "round", () =>
-        openMenu(
-            more,
-            [
-                ...(traditional() ? ([] as const) : (["audio", "episodes"] as const)),
-                ...(["speed", "scale", "cast", "pip", "stats", "options"] as const),
-            ]
-                .flatMap((name): MenuItem[] => {
-                    const node = usable(name);
-                    return node ? [{ label: NAMES[name], run: () => node.click() }] : [];
-                }),
-        ),
-    );
-    more.dataset.mgPart = "more";
-    more.setAttribute("aria-haspopup", "menu");
-
-    const tiles = button("Widgets", icon(GLYPHS.widgets), "round", () => {
-        const playing = preference("widgetsPlaying");
-        openMenu(tiles, [
-            { label: "Edit widgets", glyph: GLYPHS.widgets, run: () => widgets.arrange() },
-            { label: playing ? "Hide while playing" : "Show while playing", glyph: playing ? GLYPHS.hide : GLYPHS.eye, run: () => setPreference("widgetsPlaying", !playing) },
+    const more = button("More", icon(GLYPHS.more), "round", () => {
+        const through = (["scale", "cast", "pip", "stats", "options"] as const).flatMap((name): MenuItem[] => {
+            const node = usable(name);
+            // What stands in the bar already is not said twice.
+            if (!node || node.getClientRects().length) return [];
+            return [{ label: NAMES[name], glyph: MENU_GLYPHS[name], run: () => node.click() }];
+        });
+        const on = preference("playerWidgets");
+        const sources = sourcesHash();
+        openMenu(more, [
+            ...(sources ? [{ label: "Change source", glyph: GLYPHS.sources, run: () => void (location.hash = sources) }] : []),
+            ...through,
+            ...(on ? [{ label: "Edit widgets", glyph: GLYPHS.edit, run: () => widgets.arrange() }] : []),
+            { label: on ? "Hide widgets" : "Show widgets", glyph: GLYPHS.widgets, run: () => setPreference("playerWidgets", !on) },
         ]);
     });
-    tiles.dataset.mgPart = "widgets";
-    tiles.setAttribute("aria-haspopup", "menu");
+    more.dataset.mgPart = "more";
+    more.setAttribute("aria-haspopup", "menu");
+    /** The title's page, open at the sources of what is playing. */
+    const sourcesHash = () => {
+        const path = state?.selected?.streamRequest?.path;
+        return path && meta ? `#/detail/${path.type}/${encodeURIComponent(meta.id)}/${encodeURIComponent(path.id)}` : "";
+    };
 
     // ---------- Icons and the volume ----------
     const fill = el("span", "mg-level-fill");
@@ -223,9 +231,11 @@ function mountPlayer(container: HTMLElement): Cleanup {
         dress();
     };
 
-    // ---------- The two ways to lay it out ----------
-    const traditional = () => preference("playerControls") === "traditional";
+    // ---------- Laying it out ----------
     const start = () => seek(0);
+    const flash = createFlash(() => picture.place());
+    container.append(flash.node);
+    stops.push(flash.stop);
     const chips = el("div", "mg-chips");
     const capsules = ["tools", "words"].map((name) => {
         const node = el("div", "mg-capsule");
@@ -233,7 +243,22 @@ function mountPlayer(container: HTMLElement): Cleanup {
         node.dataset.mgGlass = "capsule";
         return node;
     });
-    const showing = () => !screen && (!container.className.includes("overlayHidden") || "mgArranging" in container.dataset || container.querySelector("[data-mg-open]") !== null || offer.hasAttribute("data-on"));
+    const showing = () => !screen && (!container.className.includes("overlayHidden") || "mgArranging" in container.dataset || container.querySelector("[data-mg-open]") !== null || offer.hasAttribute("data-on") || flash.node.hasAttribute("data-on"));
+    /** Each capsule is as wide as the buttons there are for it. */
+    const fit = () => {
+        const groups = { tools: ["pip", "cast"], words: ["subtitles", "audio", "speed", "more"] } as const;
+        for (const capsule of capsules) {
+            const nodes = groups[capsule.dataset.for as keyof typeof groups].map((name) => {
+                const node = name === "more" ? more : part(name);
+                node?.toggleAttribute("data-mg-off", capsule.dataset.for === "tools" && !usable(name as Part));
+                return node;
+            });
+            const there = nodes.filter((n): n is HTMLElement => n !== null && !n.hasAttribute("data-mg-off"));
+            there.forEach((n, i) => n.style.setProperty("--mg-at", String(i)));
+            capsule.hidden = there.length === 0;
+            for (const n of [capsule, ...there]) n.style.setProperty("--mg-count", String(there.length));
+        }
+    };
     const picture = mountFilm(container, film, showing);
     const widgets = mountWidgets({
         container,
@@ -254,13 +279,11 @@ function mountPlayer(container: HTMLElement): Cleanup {
         else delete node.dataset.mgGlass;
     };
     const lay = () => {
-        const old = traditional();
-        container.dataset.mgControls = old ? "traditional" : "widgets";
         container.toggleAttribute("data-mg-tiles-wait", !preference("widgetsPlaying"));
         glass(part("level"), "level");
-        glass(controls, old ? null : "card");
-        for (const node of [behind, ahead, part("play")]) glass(node, old ? "orb" : null);
+        for (const node of [behind, ahead, part("play")]) glass(node, "orb");
         for (const node of container.querySelectorAll(`${byClass("nav-bar-layer")} ${byClass("player-button")}, ${byClass("nav-bar-layer")} ${byClass("back-button-container")}`)) glass(node, "orb");
+        fit();
         const has = `${Boolean(usable("episodes"))} ${Boolean(usable("next"))}`;
         if (chips.dataset.has !== has) {
             chips.dataset.has = has;
@@ -443,6 +466,46 @@ function mountPlayer(container: HTMLElement): Cleanup {
         line.style.setProperty("--mg-progress", `${(f.currentTime / f.duration) * 100}%`);
     };
 
+    // ---------- What the keys do ----------
+    let jump = { long: STEP_S, short: 3 };
+    void playerJumps().then((found) => (jump = found), () => {});
+    let rate = 1;
+    const key = (event: KeyboardEvent) => {
+        const f = film();
+        if (event.metaKey || event.ctrlKey || event.altKey || !f || !(f.duration > 0) || busy()) return;
+        if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]")) return;
+        // Stremio moves the film and the volume; this says so.
+        const by = event.shiftKey ? jump.short : jump.long;
+        if (event.key === "ArrowLeft") flash.skip(-by, f.currentTime - by, f.duration);
+        else if (event.key === "ArrowRight") flash.skip(by, f.currentTime + by, f.duration);
+        else if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key.toLowerCase() === "m") {
+            setTimeout(() => {
+                dress();
+                const level = part("level");
+                if (level) flash.volume(levelOf(level), percent.textContent ?? "", film()?.muted ?? false);
+            }, 60);
+        }
+    };
+    window.addEventListener("keydown", key, true);
+    const paced = () => {
+        const now = film()?.playbackRate ?? 1;
+        if (now === rate) return;
+        rate = now;
+        flash.speed(now);
+    };
+    container.addEventListener("ratechange", paced, true);
+    stops.push(
+        () => window.removeEventListener("keydown", key, true),
+        () => container.removeEventListener("ratechange", paced, true),
+    );
+    /** A menu, the drawer or something of ours has the keys. */
+    const busy = () =>
+        "mgArranging" in container.dataset ||
+        Boolean(
+            container.querySelector(`${byClass("menu-layer")}:not(${byClass("next-video-popup-container")}), ${byClass("side-drawer")}:not(${byClass("side-drawer-button")}):not(${byClass("side-drawer-button-layer")})`) ||
+                document.querySelector(".mg-menu, .mg-palette, .mg-intro"),
+        );
+
     // ---------- What is playing ----------
     const read = async () => {
         state = await playing().catch(() => undefined);
@@ -455,8 +518,8 @@ function mountPlayer(container: HTMLElement): Cleanup {
             now.dataset.key = key;
             const title = meta?.name ?? state?.title ?? "";
             text.replaceChildren(el("strong", "", title), el("span", "", episode ? [code(episode), episode.title].filter(Boolean).join(" · ") : (meta?.releaseInfo ?? "")));
-            thumb.replaceChildren(...(meta ? [artwork(meta, "", "card")] : []));
         }
+        if (meta) splash?.tell(meta, episode);
         if (id === video) return;
         video = id;
         segments = [];
@@ -474,13 +537,25 @@ function mountPlayer(container: HTMLElement): Cleanup {
     void read();
 
     // ---------- Keeping up ----------
+    let splash: Splash | null = null;
     let last = -1;
     let moved = false;
     let pausedFor = 0;
     const tick = () => {
         const f = film();
-        // Until there is a film, Stremio shows its artwork and there is nothing to control.
-        container.toggleAttribute("data-mg-waiting", !(f && f.duration > 0));
+        // Until there is a film there is nothing to control.
+        const waiting = !(f && f.duration > 0);
+        container.toggleAttribute("data-mg-waiting", waiting);
+        const failed = container.querySelector(`:scope > ${byClass("error-layer")}`) !== null;
+        if (waiting && !failed && !splash) {
+            splash = openSplash(container);
+            if (meta) splash.tell(meta, episode);
+        }
+        splash?.tick();
+        if (splash && (failed || (!waiting && !container.querySelector(`:scope > ${byClass("buffering-layer")}`)))) {
+            splash.leave(failed);
+            splash = null;
+        }
         if (!f || !(f.duration > 0)) return;
         container.toggleAttribute("data-mg-still", f.paused);
         dress();
@@ -489,8 +564,7 @@ function mountPlayer(container: HTMLElement): Cleanup {
         checkSegments(time);
         drawMarks();
         widgets.tick();
-        const busy = "mgArranging" in container.dataset || Boolean(container.querySelector(`${byClass("menu-layer")}, ${byClass("side-drawer")}:not(${byClass("side-drawer-button")}):not(${byClass("side-drawer-button-layer")})`) || document.querySelector(".mg-menu, .mg-palette, .mg-intro"));
-        const resting = f.paused && moved && !busy && !f.ended && f.duration - time > 1;
+        const resting = f.paused && moved && !busy() && !f.ended && f.duration - time > 1;
         pausedFor = resting ? pausedFor + TICK_MS : 0;
         if (!f.paused) dismissed = false;
         if (!resting) closeScreen();
@@ -505,8 +579,9 @@ function mountPlayer(container: HTMLElement): Cleanup {
         lay();
     });
 
-    container.toggleAttribute("data-mg-waiting", !((film()?.duration ?? 0) > 0));
+    tick();
     stops.push(watch(`${byClass("player-container")} > ${byClass("menu-layer")}`, (menu) => glass(menu, "panel")));
+    stops.push(watch(`${byClass("player-container")} > ${byClass("side-drawer-layer")}`, (drawer) => glass(drawer, "panel")));
     container.append(offer);
     offer.inert = true;
     stops.push(
@@ -514,8 +589,7 @@ function mountPlayer(container: HTMLElement): Cleanup {
             controls = bar;
             bar.dataset.mgSide = "above";
             name(bar);
-            bar.append(...capsules, now, behind, ahead, tiles, more, chips);
-            widgets.card(bar);
+            bar.append(...capsules, now, behind, ahead, more, chips);
             lay();
             const changes = new MutationObserver((records) => {
                 // The glass and this draw in here too, and the time ticks: only Stremio's own parts count.
@@ -531,7 +605,7 @@ function mountPlayer(container: HTMLElement): Cleanup {
             return () => {
                 changes.disconnect();
                 levels.disconnect();
-                [...capsules, now, behind, ahead, tiles, more, chips].forEach((n) => n.remove());
+                [...capsules, now, behind, ahead, more, chips].forEach((n) => n.remove());
                 if (controls === bar) controls = null;
             };
         }),
@@ -540,6 +614,7 @@ function mountPlayer(container: HTMLElement): Cleanup {
         clearInterval(timer);
         clearTimeout(undone);
         stops.forEach((stop) => stop());
+        splash?.leave(true);
         [offer, marks, screen].forEach((n) => n?.remove());
     };
 }

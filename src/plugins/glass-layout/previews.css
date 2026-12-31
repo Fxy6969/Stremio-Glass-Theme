@@ -1,0 +1,641 @@
+/* The choices in Settings, each shown in a small window. Every value comes
+   from the Refract design system (the --ds-* and --mg-* variables). */
+.mg-choice-shown {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-space-16);
+    padding-bottom: var(--ds-space-20);
+}
+
+.mg-modes {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--ds-space-20);
+    overflow: visible;
+}
+
+.mg-mode {
+    display: grid;
+    gap: var(--ds-space-12);
+    justify-items: center;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: var(--ds-radius-24);
+    background: none;
+    color: var(--ds-color-text-secondary);
+    cursor: pointer;
+}
+
+.mg-mode:focus-visible {
+    outline: none;
+}
+
+.mg-mode-screen {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--ds-radius-16);
+    background: var(--mg-page);
+    outline: var(--ds-border-width-default) solid var(--ds-color-border-default);
+    transition: outline-color var(--ds-motion-duration-medium) var(--ds-motion-easing-hover);
+}
+
+.mg-mode[aria-checked="true"] .mg-mode-screen {
+    outline: var(--ds-focus-ring-width) solid var(--mg-action);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+.mg-mode:focus-visible .mg-mode-screen {
+    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
+    outline-offset: var(--ds-focus-ring-offset);
+}
+
+.mg-mode-name {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-6);
+    overflow: visible;
+    font: var(--ds-text-label-md);
+}
+
+.mg-mode-name svg {
+    width: var(--ds-size-icon-sm);
+    height: var(--ds-size-icon-sm);
+    font: inherit;
+}
+
+.mg-mode:not([aria-checked="true"]) .mg-mode-name svg {
+    display: none;
+}
+
+.mg-mode[aria-checked="true"] {
+    color: var(--ds-color-text-primary);
+}
+
+.mg-mode-art {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--ds-radius-6);
+    background: var(--mg-placeholder);
+}
+
+.mg-mode-art > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.mg-mode-home {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 5%;
+    padding: 4%;
+}
+
+.mg-mode-home::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mg-scrim);
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+}
+
+.mg-mode-hero {
+    border-radius: var(--ds-radius-8);
+}
+
+.mg-mode-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3%;
+}
+
+.mg-mode-cards > .mg-mode-art {
+    aspect-ratio: 16 / 9;
+}
+
+/* The same rise, at the same speed, as the real thing. */
+.mg-mode-title {
+    position: absolute;
+    inset: 7% 17% 0;
+    display: grid;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-content: start;
+    gap: 4%;
+    padding: 2%;
+    border-radius: var(--ds-radius-12) var(--ds-radius-12) 0 0;
+    background: var(--mg-sheet-fill);
+    transform: translateY(105%);
+    transition: transform var(--ds-motion-duration-drawer) var(--ds-motion-easing-drawer);
+}
+
+.mg-modes[data-open] .mg-mode-title {
+    transform: none;
+}
+
+.mg-modes[data-open] .mg-mode-home::after {
+    opacity: 1;
+}
+
+.mg-mode-title > .mg-mode-art {
+    aspect-ratio: 16 / 8;
+}
+
+.mg-mode-title > .mg-mode-art::after {
+    content: "";
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-neutral-dark-1) 65%, transparent));
+}
+
+.mg-mode-logo {
+    position: absolute;
+    left: 5%;
+    bottom: 8%;
+    z-index: 1;
+    width: 34%;
+    color: var(--ds-color-white);
+    font: var(--ds-text-label-sm);
+    text-align: left;
+}
+
+.mg-mode-logo img {
+    display: block;
+    max-width: 100%;
+    max-height: var(--ds-space-32);
+    object-fit: contain;
+    object-position: 0 100%;
+}
+
+.mg-mode-play,
+.mg-mode-line {
+    position: relative;
+    display: block;
+    margin-left: 5%;
+    border-radius: var(--ds-radius-full);
+}
+
+.mg-mode-play {
+    width: 18%;
+    height: var(--ds-space-8);
+    background: var(--mg-action);
+}
+
+.mg-mode-line {
+    width: 62%;
+    height: var(--ds-space-4);
+    background: var(--mg-tint-selected);
+}
+
+.mg-mode-line + .mg-mode-line {
+    width: 44%;
+}
+
+.mg-mode-title[data-view="full"] {
+    inset: 0;
+    padding: 0;
+    border-radius: 0;
+    background: var(--mg-page);
+}
+
+.mg-mode-title[data-view="full"] > .mg-mode-art {
+    margin-bottom: -4%;
+    aspect-ratio: 16 / 7.4;
+    border-radius: 0;
+}
+
+.mg-mode-title[data-view="full"] > .mg-mode-art::after {
+    inset: 20% 0 0;
+    background: linear-gradient(transparent, var(--mg-page));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-mode-title,
+    .mg-mode-home::after {
+        transition: none;
+    }
+}
+
+
+/* ---------- Beside a switch ---------- */
+.mg-shown {
+    flex: none;
+    width: calc(var(--ds-space-96) * 1.75);
+    overflow: visible;
+}
+
+.mg-choice-row > .mg-choice-text {
+    flex: 1;
+}
+
+.mg-shown .mg-mode-screen {
+    border-radius: var(--ds-radius-12);
+}
+
+/* Off, the window shows how it is without: nothing opens. */
+.mg-shown:not([data-on]) .mg-mode-screen {
+    opacity: 0.7;
+}
+
+/* ---------- Light, dark, or half of each ---------- */
+.mg-mode-look {
+    position: absolute;
+    inset: 0;
+    background: var(--ds-color-neutral-dark-1);
+    color: var(--ds-color-white);
+}
+
+.mg-mode-look[data-look="light"] {
+    background: var(--ds-color-white);
+    color: var(--ds-color-neutral-dark-1);
+}
+
+.mg-mode-look + .mg-mode-look {
+    clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+}
+
+.mg-mode-look .mg-mode-home,
+.mg-mode-screen > .mg-mode-home:has(+ .mg-mode-bar[data-side="top"]) {
+    padding-top: 15%;
+}
+
+.mg-mode-screen > .mg-mode-home:has(+ .mg-mode-bar[data-side="side"]) {
+    padding-left: 14%;
+}
+
+.mg-mode-bar {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-neutral-dark-5);
+}
+
+/* Outside "Mode", the small bar follows the app's own light or dark. */
+.mg-mode-screen > .mg-mode-bar {
+    background: color-mix(in srgb, var(--ds-color-text-primary) 18%, var(--ds-color-surface-overlay));
+}
+
+.mg-mode-look[data-look="light"] .mg-mode-bar {
+    background: var(--ds-color-neutral-light-4);
+}
+
+.mg-mode-bar > span {
+    width: var(--ds-space-12);
+    height: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-neutral-dark-9);
+}
+
+.mg-mode-bar > span:first-child {
+    background: var(--mg-action);
+}
+
+.mg-mode-bar[data-side="top"] {
+    top: 5%;
+    left: 4%;
+}
+
+.mg-mode-bar[data-side="bottom"] {
+    bottom: 5%;
+    left: 50%;
+    translate: -50% 0;
+}
+
+.mg-mode-bar[data-side="side"] {
+    top: 50%;
+    left: 3%;
+    flex-direction: column;
+    translate: 0 -50%;
+}
+
+.mg-mode-bar:not([data-side="top"]) > span {
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+}
+
+/* ---------- Home ---------- */
+.mg-mode-screen .mg-glow {
+    inset: 0;
+    display: block;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+.mg-shown[data-on][data-open] .mg-glow {
+    opacity: 1;
+}
+
+[data-shows="ambient"] .mg-mode-home {
+    padding: 9% 9% 5%;
+}
+
+.mg-mode-second {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-reveal) var(--ds-motion-easing-hover);
+}
+
+.mg-shown[data-on][data-open] .mg-mode-second {
+    opacity: 1;
+}
+
+.mg-mode-dots {
+    position: absolute;
+    right: var(--ds-space-6);
+    bottom: var(--ds-space-6);
+    display: flex;
+    gap: var(--ds-space-4);
+}
+
+.mg-mode-dots > span {
+    width: var(--ds-space-4);
+    height: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-white);
+    opacity: 0.45;
+}
+
+.mg-shown:not([data-on][data-open]) .mg-mode-dots > :first-child,
+.mg-shown[data-on][data-open] .mg-mode-dots > :last-child {
+    opacity: 1;
+}
+
+.mg-mode-peek {
+    position: absolute;
+    inset: 12% 24%;
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-8);
+    border-radius: var(--ds-radius-8);
+    background: var(--ds-color-surface-overlay);
+    opacity: 0;
+    transform: translate(-12%, 34%) scale(0.4);
+    transition:
+        opacity var(--ds-motion-duration-medium) var(--ds-motion-easing-hover),
+        transform var(--ds-motion-spring-spatial-default-duration) var(--ds-motion-spring-spatial-default-easing);
+}
+
+.mg-shown[data-on][data-open] .mg-mode-peek {
+    opacity: 1;
+    transform: none;
+}
+
+/* Only what opens over Home dims it. */
+.mg-shown .mg-mode-home::after,
+.mg-mode-screen > .mg-mode-home:last-child::after,
+.mg-mode-look .mg-mode-home::after,
+.mg-mode-home:has(+ .mg-mode-bar)::after {
+    content: none;
+}
+
+/* ---------- The player ---------- */
+.mg-mode-film {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--ds-color-white);
+}
+
+.mg-mode-film > .mg-mode-art {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+}
+
+.mg-mode-film svg {
+    width: var(--ds-space-12);
+    height: var(--ds-space-12);
+}
+
+.mg-mode-track {
+    position: relative;
+    display: block;
+    height: var(--ds-space-4);
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) 35%, transparent);
+}
+
+.mg-mode-film > .mg-mode-track {
+    position: absolute;
+    inset: auto 7% 9%;
+}
+
+/* What has played: a full line, held back to where the film is. */
+.mg-mode-track {
+    overflow: hidden;
+}
+
+.mg-mode-head {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--ds-color-white);
+    transform: translateX(-66%);
+    transition: transform var(--ds-motion-duration-drawer) var(--ds-motion-easing-drawer);
+}
+
+.mg-mode-card,
+.mg-mode-tile,
+.mg-mode-widget {
+    position: absolute;
+    border-radius: var(--ds-radius-8);
+    background: color-mix(in srgb, var(--ds-color-neutral-dark-3) 72%, transparent);
+}
+
+.mg-mode-card {
+    inset: 34% 31%;
+    display: grid;
+    gap: var(--ds-space-4);
+    align-content: center;
+    padding: var(--ds-space-4) var(--ds-space-8);
+}
+
+.mg-mode-keys {
+    display: flex;
+    justify-content: space-between;
+}
+
+.mg-mode-tile {
+    top: 34%;
+    width: 12%;
+    height: 32%;
+}
+
+.mg-mode-one { left: 3%; }
+.mg-mode-two { left: 17%; }
+.mg-mode-three { right: 17%; }
+.mg-mode-four { right: 3%; }
+
+[data-shows="widgetsPlaying"] .mg-mode-tile {
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+[data-shows="widgetsPlaying"][data-on][data-open] .mg-mode-tile {
+    opacity: 1;
+}
+
+.mg-mode-foot {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    gap: var(--ds-space-8);
+    align-items: center;
+    padding: var(--ds-space-24) var(--ds-space-12) var(--ds-space-12);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-neutral-dark-1) 78%, transparent));
+}
+
+.mg-mode-foot > .mg-mode-track {
+    flex: 1;
+}
+
+/* The intro is the yellow stretch; the button takes the film past it. */
+.mg-mode-track[data-skip]:not([data-skip="off"])::before {
+    content: "";
+    position: absolute;
+    inset: 0 60% 0 12%;
+    z-index: 1;
+    background: var(--ds-color-bg-warning-bold);
+}
+
+.mg-mode-track[data-skip] .mg-mode-head {
+    transform: translateX(-88%);
+}
+
+[data-open] .mg-mode-track[data-skip="button"] .mg-mode-head {
+    transform: translateX(-80%);
+}
+
+[data-open] .mg-mode-track[data-skip="auto"] .mg-mode-head {
+    transform: translateX(-58%);
+}
+
+.mg-mode-skip {
+    position: absolute;
+    right: 7%;
+    bottom: 20%;
+    padding: var(--ds-space-4) var(--ds-space-8);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-color-white);
+    color: var(--ds-color-neutral-dark-1);
+    font: var(--ds-text-label-sm);
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+[data-open] .mg-mode-skip {
+    opacity: 1;
+}
+
+/* A trailer: the picture comes alive. */
+.mg-mode-trailer > .mg-mode-art {
+    transition: transform calc(var(--ds-motion-duration-reveal) * 5) var(--ds-motion-easing-linear);
+}
+
+.mg-mode-trailer > :not(.mg-mode-art) {
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-shown[data-on][data-open] .mg-mode-trailer > .mg-mode-art {
+    transform: scale(1.18) translateX(-4%);
+}
+
+.mg-shown[data-on][data-open] .mg-mode-trailer > :not(.mg-mode-art) {
+    opacity: 1;
+}
+
+.mg-mode-corner {
+    position: absolute;
+    top: 9%;
+    right: 7%;
+}
+
+.mg-mode-paused {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    gap: var(--ds-space-6);
+    align-content: end;
+    padding: 9% 7%;
+    background: var(--ds-color-overlay-scrim);
+    opacity: 0;
+    transition: opacity var(--ds-motion-duration-toast) var(--ds-motion-easing-hover);
+}
+
+.mg-shown[data-on][data-open] .mg-mode-paused {
+    opacity: 1;
+}
+
+.mg-mode-paused .mg-mode-logo {
+    position: static;
+}
+
+.mg-mode-paused .mg-mode-line {
+    margin: 0;
+    background: color-mix(in srgb, var(--ds-color-white) 55%, transparent);
+}
+
+.mg-mode-widget {
+    inset: 12% 24%;
+    display: grid;
+    align-content: center;
+    padding: var(--ds-space-8);
+    overflow: hidden;
+    font: var(--ds-text-label-sm);
+    transition: opacity var(--ds-motion-duration-long) var(--ds-motion-easing-hover);
+}
+
+.mg-mode-widget > span {
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mg-mode-widget > .mg-mode-big {
+    font: var(--ds-text-title-lg);
+}
+
+.mg-shown:not([data-on]) .mg-mode-widget {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mg-mode-screen * {
+        transition: none;
+    }
+}
+
+/* ---------- Faces ---------- */
+.mg-mode-people {
+    position: absolute;
+    inset: auto 0 14%;
+    display: flex;
+    gap: var(--ds-space-8);
+    justify-content: center;
+}
+
+.mg-mode-people > * {
+    width: 14%;
+    aspect-ratio: 1;
+    border-radius: var(--ds-radius-full);
+    background: color-mix(in srgb, var(--ds-color-white) 70%, transparent);
+}

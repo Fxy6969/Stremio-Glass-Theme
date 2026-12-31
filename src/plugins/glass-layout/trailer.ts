@@ -7,11 +7,12 @@
  */
 import { button, el, GLYPHS, icon } from "../../core/ui";
 import type { Cleanup } from "../../core/dom";
+import { preference } from "./preferences";
 
-const WAIT_MS = 2000;
 /** Trailers open with a rating card or in the dark. */
 const SKIP_S = 6;
 const GIVE_UP_MS = 12000;
+const HEDGE_MS = 1200;
 const SOURCE = "https://trailerio.plaio.cc/meta";
 
 interface Found {
@@ -22,8 +23,20 @@ interface Found {
 /** Studio masters are many times the size of the same film made for the web, and small ones look it. */
 const rank = (t: Found) => (/\/mezzanine\//.test(t.trailers ?? "") ? 1 : 0) + (/\b(SD|240p|360p|480p)\b/.test(t.provider ?? "") ? 2 : 0) + (/4K/.test(t.provider ?? "") ? 1 : 0);
 
-async function trailersOf(type: string, id: string): Promise<string[]> {
-    if (!/^tt\d+$/.test(id)) return [];
+const found = new Map<string, Promise<string[]>>();
+/** Asked for when a card is looked at, so that it is here when the title opens. */
+export function findTrailers(type: string, id: string): Promise<string[]> {
+    if (!preference("trailers") || !/^tt\d+$/.test(id)) return Promise.resolve([]);
+    let urls = found.get(id);
+    if (!urls) {
+        urls = ask(type, id);
+        found.set(id, urls);
+        urls.catch(() => found.delete(id));
+    }
+    return urls;
+}
+
+async function ask(type: string, id: string): Promise<string[]> {
     const answer = await fetch(`${SOURCE}/${type === "movie" ? "movie" : "series"}/${id}.json`, { credentials: "omit", referrerPolicy: "no-referrer" });
     if (!answer.ok) return [];
     const links = ((await answer.json()) as { meta?: { links?: Found[] } }).meta?.links ?? [];
@@ -33,13 +46,38 @@ async function trailersOf(type: string, id: string): Promise<string[]> {
         .map((t) => t.trailers!);
 }
 
-export function mountTrailer(box: HTMLElement, type: string, id: string): Cleanup {
-    let stop: Cleanup = () => {};
-    let gone = false;
+interface Try {
+    drop(slowly: boolean): void;
+}
 
-    const play = (urls: string[]) => {
-        const [url, ...others] = urls;
-        if (gone || !url) return;
+/**
+ * Play the first address that gets going. One that has not after a moment gets
+ * company from the next, and whichever plays first stays.
+ */
+export function mountTrailer(box: HTMLElement, type: string, id: string): Cleanup {
+    let gone = false;
+    let shown: Try | null = null;
+    let timer = 0;
+    let rest: string[] = [];
+    const tries = new Set<Try>();
+    const seen = new IntersectionObserver(([entry]) => {
+        const film = shown && box.querySelector<HTMLVideoElement>(".mg-trailer video");
+        if (!film) return;
+        // Off screen it rests.
+        if (entry.isIntersecting) void film.play().catch(() => {});
+        else film.pause();
+    }, { threshold: 0.25 });
+    seen.observe(box);
+
+    const next = () => {
+        clearTimeout(timer);
+        const url = rest.shift();
+        if (gone || shown || !url) return;
+        start(url);
+        timer = window.setTimeout(next, HEDGE_MS);
+    };
+
+    const start = (url: string) => {
         const holder = el("div", "mg-trailer");
         const film = el("video", "");
         film.muted = true;
@@ -56,57 +94,61 @@ export function mountTrailer(box: HTMLElement, type: string, id: string): Cleanu
         });
         sound.classList.add("mg-trailer-sound");
         holder.append(film);
-        let shown = false;
-        const next = () => {
-            stop();
-            if (!shown) play(others);
+        const one: Try = {
+            drop(slowly) {
+                clearTimeout(limit);
+                tries.delete(one);
+                const end = () => {
+                    film.pause();
+                    film.removeAttribute("src");
+                    film.load();
+                    holder.remove();
+                };
+                if (shown === one) {
+                    delete box.dataset.mgTrailer;
+                    sound.remove();
+                }
+                if (slowly) setTimeout(end, 700);
+                else end();
+            },
         };
-        const timer = window.setTimeout(next, GIVE_UP_MS);
-        film.addEventListener("error", next);
-        film.addEventListener("ended", next);
+        const over = () => {
+            const was = shown === one;
+            one.drop(was);
+            if (!was && tries.size === 0) next();
+        };
+        const limit = window.setTimeout(over, GIVE_UP_MS);
+        film.addEventListener("error", over);
+        film.addEventListener("ended", over);
+        // Lists of parts do not read the time in the address.
         film.addEventListener("loadedmetadata", () => {
-            if (film.duration > 40) film.currentTime = SKIP_S;
+            if (film.duration > 40 && film.currentTime < SKIP_S) film.currentTime = SKIP_S;
         });
         film.addEventListener("timeupdate", () => {
             if (shown || film.seeking || film.paused || film.currentTime === 0) return;
-            shown = true;
+            shown = one;
+            clearTimeout(limit);
             clearTimeout(timer);
+            for (const other of [...tries]) if (other !== one) other.drop(false);
             box.dataset.mgTrailer = "";
             box.append(sound);
         });
-        // Off screen it rests.
-        const seen = new IntersectionObserver(([entry]) => {
-            if (!shown) return;
-            if (entry.isIntersecting) void film.play().catch(() => {});
-            else film.pause();
-        }, { threshold: 0.25 });
-        seen.observe(box);
+        tries.add(one);
         const picture = box.querySelector(".mg-sheet-picture");
         if (picture) picture.after(holder);
         else box.prepend(holder);
-        film.src = url;
-
-        stop = () => {
-            stop = () => {};
-            clearTimeout(timer);
-            seen.disconnect();
-            delete box.dataset.mgTrailer;
-            sound.remove();
-            const end = () => {
-                film.pause();
-                film.removeAttribute("src");
-                film.load();
-                holder.remove();
-            };
-            if (shown && !gone) setTimeout(end, 700);
-            else end();
-        };
+        // The time is part of the address, so that the opening is never fetched.
+        film.src = `${url}#t=${SKIP_S}`;
     };
-    const found = trailersOf(type, id).catch(() => []);
-    const start = window.setTimeout(() => void found.then(play), WAIT_MS);
+
+    void findTrailers(type, id).then((urls) => {
+        rest = [...urls];
+        next();
+    }, () => {});
     return () => {
         gone = true;
-        clearTimeout(start);
-        stop();
+        clearTimeout(timer);
+        seen.disconnect();
+        for (const one of [...tries]) one.drop(false);
     };
 }

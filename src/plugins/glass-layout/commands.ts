@@ -2,9 +2,11 @@
 import { continueWatching, detailsOf } from "../../core/titles";
 import { GLYPHS } from "../../core/ui";
 import { confetti, isSnowing, snow } from "./effects";
+import { editHome } from "./home-layout";
 import { introduce } from "./introduction";
 import { PREFERENCES, preference, turnPreference, type Key } from "./preferences";
 import { TABS } from "./route";
+import { isTv, setTv } from "./tv";
 
 export interface Command {
     section: string;
@@ -56,7 +58,9 @@ const GLYPH_OF: Record<Key, string> = {
     trailers: GLYPHS.movies,
     skipIntro: GLYPHS.skip,
     pauseScreen: GLYPHS.pause,
-    playerControls: GLYPHS.addons,
+    playerWidgets: GLYPHS.widgets,
+    hoverDetails: GLYPHS.info,
+    people: GLYPHS.account,
     widgetsPlaying: GLYPHS.widgets,
     widgetClock: GLYPHS.calendar,
     widgetEnds: GLYPHS.pause,
@@ -71,7 +75,9 @@ const WORDS: Partial<Record<Key, string>> = {
     trailers: "video autoplay preview",
     skipIntro: "auto skip intro recap credits",
     ambient: "glow colours",
-    playerControls: "video player widgets traditional layout",
+    playerWidgets: "video player widgets clock sleep timer weather",
+    people: "actors cast ratings imdb rotten tomatoes metacritic",
+    hoverDetails: "card hover preview",
 };
 
 let recent: Command[] = [];
@@ -90,6 +96,11 @@ export const recentCommands = () => recent;
 
 export function commands(): Command[] {
     return [
+        {
+            section: "Do", title: isTv() ? "Leave TV Mode" : "TV Mode", glyph: GLYPHS.tv, words: "television full screen couch remote big", verb: isTv() ? "Leave" : "Start",
+            run: () => setTv(!isTv()),
+        },
+        ...(isTv() ? [] : [{ section: "Do", title: "Edit Home", glyph: GLYPHS.edit, words: "layout rows order customize rearrange hide rename", verb: "Edit", run: editHome }]),
         ...PREFERENCES.map((p) => {
             const now = preference(p.key);
             return {

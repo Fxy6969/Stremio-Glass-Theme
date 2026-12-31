@@ -4,30 +4,14 @@
  * turns settings, and knows a trick or two. The rest of a word it is sure of
  * stands ready behind what is typed; Tab takes it.
  */
+import { findTitles } from "../../core/titles";
 import { el, GLYPHS, icon } from "../../core/ui";
 import { commands, fit, recentCommands, refreshRecent, type Command } from "./commands";
 import { confetti, snow } from "./effects";
 import { mountShimmer, SUGGESTIONS } from "./suggestions";
 
-interface Meta {
-    id: string;
-    type: string;
-    name: string;
-    poster?: string;
-    releaseInfo?: string;
-    imdbRating?: string;
-}
-
-const CINEMETA = "https://v3-cinemeta.strem.io/catalog";
 const SEARCH_DELAY_MS = 180;
 const TITLES_PER_TYPE = 4;
-
-async function searchType(type: "movie" | "series", query: string, signal: AbortSignal): Promise<Meta[]> {
-    const response = await fetch(`${CINEMETA}/${type}/top/search=${encodeURIComponent(query)}.json`, { signal });
-    if (!response.ok) return [];
-    const body: { metas?: Meta[] } = await response.json();
-    return (body.metas ?? []).slice(0, TITLES_PER_TYPE);
-}
 
 const go = (hash: string) => () => {
     location.hash = hash;
@@ -224,9 +208,9 @@ export function openPalette(): void {
         searchTimer = window.setTimeout(async () => {
             const abort = (searchAbort = new AbortController());
             try {
-                const [movies, series] = await Promise.all([searchType("movie", query, abort.signal), searchType("series", query, abort.signal)]);
+                const [movies, series] = await Promise.all((["movie", "series"] as const).map((type) => findTitles(type, query, abort.signal)));
                 if (abort.signal.aborted) return;
-                titles = [...movies, ...series].map((m) => ({
+                titles = [...movies.slice(0, TITLES_PER_TYPE), ...series.slice(0, TITLES_PER_TYPE)].map((m) => ({
                     section: "Titles",
                     title: m.name,
                     subtitle: [m.type === "series" ? "Show" : "Movie", m.releaseInfo, m.imdbRating && `IMDb ${m.imdbRating}`].filter(Boolean).join(" · "),

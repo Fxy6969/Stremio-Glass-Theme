@@ -6,9 +6,11 @@
  */
 import { type Cleanup } from "../../core/dom";
 import {
-    artOf, continueWatching, details, dispatch, factsOf, linksOf, onState, type Details, type Stream, type Title, type Video,
+    continueWatching, details, dispatch, factsOf, linksOf, onState, type Details, type Stream, type Title, type Video,
 } from "../../core/titles";
 import { artwork, button, el, GLYPHS, icon, listButton, logo, picture } from "../../core/ui";
+import { cast, openPerson, ratings } from "./people";
+import { bestOf, factsOfSource, QUALITIES, type Facts, type Quality } from "./sources";
 import { closeMenu, openMenu, select, type MenuItem } from "./menu";
 import { preference } from "./preferences";
 import { pageBehind, routeOf } from "./route";
@@ -34,6 +36,18 @@ const seasonName = (season: number) => (season === 0 ? "Specials" : `Season ${se
 const date = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
 const code = (v: Video) => (v.season != null && v.episode != null ? `S${v.season}E${v.episode}` : "");
+
+/** When an episode comes, for one that has not: "Tomorrow", "Friday", "14 Mar 2027", or that it will. */
+function coming(v: Video): string {
+    const at = v.released ? new Date(v.released) : null;
+    if (at ? at.getTime() <= Date.now() : !v.upcoming) return "";
+    if (!at || Number.isNaN(at.getTime())) return "Coming up";
+    const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((midnight(at) - midnight(new Date())) / 86_400_000);
+    if (days === 0) return `Today, ${at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+    if (days === 1) return "Tomorrow";
+    return days < 7 ? at.toLocaleDateString(undefined, { weekday: "long" }) : date(v.released);
+}
 
 /** Stremio's own link does more than move: it remembers the source and can start an outside player. */
 function play(link: string): void {
@@ -69,7 +83,11 @@ function open(at: Where): Cleanup {
     let meta: Meta | null = null;
     let season: number | null = null;
     let addon = "";
+    let quality: Quality | "" = "";
+    let closePerson: Cleanup | null = null;
     let drawn = "";
+    let scores: HTMLElement | undefined;
+    let people: HTMLElement | undefined;
     let resume: Title | undefined;
     let stopTrailer: Cleanup = () => {};
 
@@ -101,9 +119,14 @@ function open(at: Where): Cleanup {
         more.setAttribute("aria-haspopup", "menu");
         actions.append(more);
 
-        const cast = linksOf(m, "Cast").slice(0, 4);
-        body.replaceChildren(actions, el("p", "mg-sheet-facts", factsOf(m)), el("p", "mg-sheet-story", m.description ?? ""));
-        if (cast.length) body.append(el("p", "mg-sheet-cast", `With ${cast.join(", ")}`));
+        const next = m.videos?.find((v) => v.season !== 0 && coming(v));
+        const facts = factsOf({ ...m, links: m.links?.filter((l) => l.category !== "imdb") });
+        const names = linksOf(m, "Cast").slice(0, 4);
+        body.replaceChildren(actions, el("p", "mg-sheet-facts", facts), (scores ??= ratings(m)));
+        if (next) body.append(el("p", "mg-sheet-next", `Next episode: ${[code(next), coming(next)].filter(Boolean).join(" · ")}`));
+        body.append(el("p", "mg-sheet-story", m.description ?? ""));
+        if (preference("people")) body.append((people ??= cast(m, (p) => (closePerson = openPerson(sheet, p)))));
+        else if (names.length) body.append(el("p", "mg-sheet-cast", `With ${names.join(", ")}`));
     };
 
     /** By hand: the app drops the browser's own smooth scrolling. */
@@ -146,15 +169,18 @@ function open(at: Where): Cleanup {
     const nextVideo = (m: Meta, last?: string | null): Video | undefined => {
         const videos = (m.videos ?? []).filter((v) => !v.upcoming);
         const regular = videos.filter((v) => v.season !== 0);
-        return regular.find((v) => v.id === last && !v.watched) ?? regular.find((v) => v.progress) ?? regular.find((v) => !v.watched) ?? regular[0] ?? videos[0];
+        return regular.find((v) => v.id === last && !v.watched) ?? regular.find((v) => v.progress) ?? regular.find((v) => !v.watched) ?? regular[0] ?? videos[0] ?? m.videos?.[0];
     };
 
-    const heading = (text: string, control?: HTMLElement, back?: string) => {
+    const heading = (text: string, control?: HTMLElement, back?: string, note?: string) => {
         const node = el("div", "mg-list-head");
         if (back) {
             node.append(button("All episodes", icon(GLYPHS.back), "round", () => (location.hash = back)));
         }
-        node.append(el("h2", "", text));
+        const words = el("div", "mg-list-words");
+        words.append(el("h2", "", text));
+        if (note) words.append(el("p", "", note));
+        node.append(words);
         if (control) node.append(control);
         return node;
     };
@@ -192,7 +218,12 @@ function open(at: Where): Cleanup {
                         still.append(tick);
                     }
                     const text = el("div", "mg-episode-text");
-                    text.append(el("h3", "", v.episode != null ? `${v.episode}. ${v.title}` : v.title), el("p", "", v.overview || date(v.released)));
+                    const when = coming(v);
+                    if (when) {
+                        row.dataset.coming = "";
+                        still.append(el("span", "mg-episode-when", when));
+                    }
+                    text.append(el("h3", "", v.episode != null ? `${v.episode}. ${v.title}` : v.title), el("p", "", v.overview || (when ? "Not out yet by its date. Sources can be there sooner." : date(v.released))));
                     row.append(still, text);
                     return row;
                 }),
@@ -218,29 +249,72 @@ function open(at: Where): Cleanup {
         const title = episode && m.type === "series" ? [code(episode), episode.title].filter(Boolean).join(" · ") : "Sources";
         const back = m.type === "series" && (m.videos?.length ?? 0) > 1 ? m.deepLinks?.metaDetailsVideos ?? undefined : undefined;
         const rows = el("div", "mg-sources");
-        for (const { addon: from, content } of groups) {
-            if (addon && from.manifest.name !== addon) continue;
-            for (const s of content?.content ?? []) {
-                const web = s.deepLinks?.externalPlayer?.web;
-                const player = s.deepLinks?.player;
-                const row = el("a", "mg-source");
-                const text = el("div", "mg-source-text");
-                text.append(el("h3", "", s.name || from.manifest.name), el("p", "", s.description || s.title || ""));
-                row.append(text, icon(web ? GLYPHS.out : GLYPHS.play, !web));
-                if (web) {
-                    row.href = web;
-                    row.target = "_blank";
-                    row.rel = "noreferrer";
-                } else if (player) {
-                    row.href = player;
-                    row.addEventListener("click", (event) => {
-                        event.preventDefault();
-                        play(player);
-                    });
-                }
-                rows.append(row);
+        const all = groups
+            .filter((g) => !addon || g.addon.manifest.name === addon)
+            .flatMap((g) => (g.content?.content ?? []).map((stream) => ({ stream, from: g.addon.manifest.name, facts: factsOfSource(stream) })));
+        const there = QUALITIES.filter((q) => all.some((s) => s.facts.quality === q));
+        if (quality && !there.includes(quality)) quality = "";
+        const chosen = all.filter((s) => !quality || s.facts.quality === quality);
+        // One is no choice, and links to other sites are not films to compare.
+        const playable = chosen.filter((s) => s.stream.deepLinks?.player && !s.stream.deepLinks.externalPlayer?.web);
+        const best = playable.length > 1 && playable.some((s) => s.facts.quality) ? playable[bestOf(playable.map((s) => s.facts))] : null;
+        const draw = ({ stream, from, facts }: { stream: Stream; from: string; facts: Facts }, lead = false) => {
+            const web = stream.deepLinks?.externalPlayer?.web;
+            const player = stream.deepLinks?.player;
+            const row = el("a", "mg-source");
+            row.toggleAttribute("data-best", lead);
+            const text = el("div", "mg-source-text");
+            if (facts.quality) {
+                const badges = el("div", "mg-source-badges");
+                badges.append(...facts.badges.map((b) => el("span", "", b)));
+                if (facts.flags) badges.append(el("span", "mg-source-flags", facts.flags));
+                text.append(badges, el("p", "", [from, facts.line].filter(Boolean).join(" · ")));
+                text.title = stream.description || stream.title || "";
+                row.append(el("strong", "mg-source-quality", facts.quality), text);
+                const end = el("div", "mg-source-end");
+                if (facts.size) end.append(el("span", "", facts.size));
+                if (facts.seeders !== undefined) end.append(el("span", "", `${facts.seeders} ${facts.seeders === 1 ? "seeder" : "seeders"}`));
+                row.append(end);
+            } else {
+                text.append(el("h3", "", stream.name || from), el("p", "", stream.description || stream.title || ""));
+                row.append(text);
             }
+            row.append(icon(web ? GLYPHS.out : GLYPHS.play, !web));
+            if (web) {
+                row.href = web;
+                row.target = "_blank";
+                row.rel = "noreferrer";
+            } else if (player) {
+                row.href = player;
+                row.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    play(player);
+                });
+            }
+            return row;
+        };
+        if (there.length > 1) {
+            const tabs = el("div", "mg-segments");
+            tabs.setAttribute("role", "group");
+            tabs.setAttribute("aria-label", "Quality");
+            tabs.append(
+                ...(["", ...there] as const).map((q) => {
+                    const tab = el("button", "mg-segment", q || "All");
+                    tab.type = "button";
+                    tab.classList.toggle("selected", q === quality);
+                    tab.setAttribute("aria-pressed", String(q === quality));
+                    tab.addEventListener("click", () => {
+                        quality = q;
+                        showSources(m, state, video);
+                        list.querySelector<HTMLElement>(".mg-segment.selected")?.focus({ preventScroll: true });
+                    });
+                    return tab;
+                }),
+            );
+            rows.append(tabs);
         }
+        if (best) rows.append(el("h3", "mg-source-heading", "Best match"), draw(best, true), el("h3", "mg-source-heading", "Other sources"));
+        rows.append(...chosen.filter((s) => s !== best).map((s) => draw(s)));
         if (waiting) rows.append(el("p", "mg-note", "Looking for sources…"));
         else if (groups.length === 0) {
             const none = el("p", "mg-note", "None of your add-ons has a source for this. ");
@@ -249,7 +323,8 @@ function open(at: Where): Cleanup {
             none.append(link);
             rows.append(none);
         }
-        list.replaceChildren(heading(title, pick, back), rows);
+        const count = all.length > 1 ? `${all.length} sources` : "";
+        list.replaceChildren(heading(title, pick, back, count), rows);
     };
 
     const show = async () => {
@@ -276,6 +351,10 @@ function open(at: Where): Cleanup {
             showHead(meta, state);
         }
         // A movie has no episodes to pick from; Stremio looks for its sources by itself.
+        if (now.video !== at.video) {
+            at = now;
+            closePerson?.();
+        }
         const video = now.video ?? (meta.videos?.length ? null : meta.id);
         const listKey = JSON.stringify(
             video
@@ -297,9 +376,11 @@ function open(at: Where): Cleanup {
         if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
-            close?.();
+            if (sheet.querySelector(".mg-person-page:not([data-closing])")) closePerson?.();
+            else close?.();
         } else if (event.key === "Tab") {
-            const stops = [...sheet.querySelectorAll<HTMLElement>("button, a[href]")];
+            const top = sheet.querySelector(".mg-person-page:not([data-closing])") ?? sheet;
+            const stops = [...top.querySelectorAll<HTMLElement>("button, a[href]")];
             const last = stops.length - 1;
             const spot = stops.indexOf(document.activeElement as HTMLElement);
             if (event.shiftKey ? spot <= 0 : spot === last) {

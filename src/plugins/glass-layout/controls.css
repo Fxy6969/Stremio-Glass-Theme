@@ -46,6 +46,16 @@ html:is([data-mg-route="player"], [data-mg-route="intro"], [data-mg-plain]) .mg-
     color: var(--ds-color-text-primary);
     font: var(--ds-text-title-lg);
     letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.mg-name small {
+    display: block;
+    color: var(--ds-color-text-secondary);
+    font: var(--ds-text-label-sm);
+    font-weight: var(--ds-font-weight-body, 400);
+    line-height: 1.2;
+    letter-spacing: 0;
 }
 
 .mg-tabs {
@@ -277,7 +287,7 @@ html:is([data-mg-route="player"], [data-mg-route="intro"], [data-mg-plain]) .mg-
     backdrop-filter: none;
 }
 
-:is(.mg-button, .mg-tab, .mg-name, .mg-card, .mg-dot, .mg-menu-item, .mg-episode, .mg-source, .mg-row-title a, .mg-note a, .mg-choices [role="switch"]):focus-visible {
+:is(.mg-button, .mg-tab, .mg-name, .mg-card, .mg-dot, .mg-menu-item, .mg-episode, .mg-source, .mg-row-title a, .mg-note a, .mg-switch):focus-visible {
     outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
     outline-offset: var(--ds-focus-ring-offset);
 }

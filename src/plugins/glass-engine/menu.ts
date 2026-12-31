@@ -37,38 +37,42 @@ export function morphing(scene: GlassScene, surface: GlassSurfaceHandle, still: 
     let opening = true;
     let started = false;
 
-    const draw = (): Shape[] => {
+    const draw = (): { shapes: Shape[]; place: () => void } => {
         const f = morphFrame(morph, { panel, button, seedless: false, listbox, side, radius: RADIUS });
-        const rest = f.grown >= 0.998 && opening;
-        clip.style.clipPath = rest
-            ? ""
-            : `inset(${f.panel.y}px ${panel.width - f.panel.x - f.panel.width}px ${panel.height - f.panel.y - f.panel.height}px ${f.panel.x}px round ${f.corner}px)`;
-        const settled = Math.abs(f.contentScale - 1) < 5e-4 && Math.abs(f.shift.x) < 0.05 && Math.abs(f.shift.y) < 0.05;
-        face.style.transformOrigin = settled ? "" : f.anchorRest;
-        face.style.transform = settled ? "" : `translate(${f.shift.x}px, ${f.shift.y}px) scale(${f.contentScale})`;
-        face.style.opacity = f.contentAlpha >= 0.999 ? "" : String(f.contentAlpha);
+        const place = () => {
+            const rest = f.grown >= 0.998 && opening;
+            clip.style.clipPath = rest
+                ? ""
+                : `inset(${f.panel.y}px ${panel.width - f.panel.x - f.panel.width}px ${panel.height - f.panel.y - f.panel.height}px ${f.panel.x}px round ${f.corner}px)`;
+            const settled = Math.abs(f.contentScale - 1) < 5e-4 && Math.abs(f.shift.x) < 0.05 && Math.abs(f.shift.y) < 0.05;
+            face.style.transformOrigin = settled ? "" : f.anchorRest;
+            face.style.transform = settled ? "" : `translate(${f.shift.x}px, ${f.shift.y}px) scale(${f.contentScale})`;
+            face.style.opacity = f.contentAlpha >= 0.999 ? "" : String(f.contentAlpha);
+        };
         const shapes = [body(f.panel, f.corner, f.merge)];
         if (f.buttonScale > 0.01) shapes.push(body(f.button, Infinity, f.merge));
-        return shapes;
+        return { shapes, place };
     };
 
+    // Folded from the start: the glass is not there yet, and neither is what it carries.
+    draw().place();
     const motion = animate(scene, surface, "morph", (_now, dt) => {
         // Wait for the glass to be on screen before the control leaves it.
-        if (!el.hasAttribute("data-lg-entered")) return { shapes: draw(), moving: true };
+        if (!el.hasAttribute("data-lg-entered")) return { ...draw(), moving: true };
         if (!started) {
             started = true;
             trigger?.setAttribute("data-mg-swollen", "");
             retarget(morph, opening, still());
         }
         const moving = stepMorph(morph, dt);
-        const shapes = draw();
+        const frame = draw();
         const back = !opening && morph.open.value <= 0.006 && Math.abs(1 - morph.trigger.value) < 0.012;
         if (!opening && (back || !moving)) {
             trigger?.removeAttribute("data-mg-swollen");
             el.dispatchEvent(new Event("mg-closed"));
             return { shapes: [], moving: false };
         }
-        return { shapes, moving };
+        return { ...frame, moving };
     });
 
     const closing = new MutationObserver(() => {

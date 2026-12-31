@@ -7,9 +7,12 @@ import { byClass, hasClass, watch, type Cleanup } from "../../core/dom";
 import {
     artOf, bindTitle, boardRows, cinemeta, continueWatching, detailsOf, factsOf, loadBoard, myList, onState, playOf, whenReady, type Row, type Title,
 } from "../../core/titles";
-import { artwork, el, GLYPHS, icon, logo, titleActions } from "../../core/ui";
+import { artwork, button, el, GLYPHS, icon, logo, titleActions } from "../../core/ui";
+import { openCategories } from "./categories";
 import { createGlow } from "./glow";
+import { createHomeLayout, type HomeRow } from "./home-layout";
 import { tabOf, type Tab } from "./route";
+import { isTv } from "./tv";
 
 const SLIDES = 7;
 const SLIDE_MS = 9000;
@@ -39,19 +42,23 @@ function card(t: Title, resume = false): HTMLAnchorElement {
     return node;
 }
 
-function rowOf(row: Row, resume = false): HTMLElement {
+export function rowOf(row: Row, resume = false): HTMLElement {
     const node = el("section", "mg-row");
     node.dataset.key = row.key;
+    const head = el("div", "mg-row-head");
     const heading = el("h2", "mg-row-title");
+    const name = el("span", "mg-row-name", row.name);
     if (row.href) {
-        const link = el("a", "", row.name);
+        const link = el("a", "");
         link.href = row.href;
-        link.append(icon(GLYPHS.next));
+        link.append(name, icon(GLYPHS.next));
         heading.append(link);
-    } else heading.textContent = row.name;
+    } else heading.append(name);
+    head.append(heading);
     const list = el("div", "mg-row-cards");
     list.append(...row.titles.slice(0, PER_ROW).map((t) => card(t, resume)));
-    node.append(heading, list);
+    if (row.titles.length === 0) list.append(el("p", "mg-row-none", "Nothing here yet"));
+    node.append(head, list);
     return node;
 }
 
@@ -103,8 +110,13 @@ function createHero(): Hero {
         image?.addEventListener("error", arrive, { once: true });
         art.append(next);
         const text = el("div", "mg-hero-text");
-        text.append(logo(t, "h1", "mg-hero-logo"), el("p", "mg-hero-facts", factsOf(t)), el("p", "mg-hero-story", t.description ?? ""), titleActions(t, "details"));
+        const facts = el("p", "mg-hero-facts", factsOf(t));
+        facts.dataset.kind = t.type === "movie" ? "Movie" : "Show";
+        text.append(logo(t, "h1", "mg-hero-logo"), facts, el("p", "mg-hero-story", t.description ?? ""), titleActions(t, "details"));
+        // In TV Mode it moves on under the focus, which stays on the same button.
+        const held = [...lead.querySelectorAll("button")].indexOf(document.activeElement as HTMLButtonElement);
         lead.replaceChildren(text);
+        text.querySelectorAll("button")[held]?.focus({ preventScroll: true });
         [...dots.children].forEach((dot, i) => dot.setAttribute("aria-pressed", String(i === index)));
         if (preference("ambient")) glow.light(artOf(t));
     };
@@ -113,7 +125,7 @@ function createHero(): Hero {
     const timer = window.setInterval(() => {
         const box = node.getBoundingClientRect();
         if (!preference("rotateFeatured") || touched || calm.matches || document.hidden || !node.offsetParent || box.bottom < box.height / 2) return;
-        if (location.hash.startsWith("#/detail") || location.hash.startsWith("#/settings") || node.matches(":hover, :focus-within")) return;
+        if (location.hash.startsWith("#/detail") || location.hash.startsWith("#/settings") || node.matches(isTv() ? ":hover" : ":hover, :focus-within")) return;
         go((current + 1) % titles.length);
     }, SLIDE_MS);
 
@@ -171,8 +183,31 @@ const ROWS: Record<Exclude<Tab, "home">, Array<[string, Load]>> = {
     ],
 };
 
+const CATEGORIES: Partial<Record<Tab, string[]>> = Object.fromEntries(
+    ["home", "movies", "shows"].map((tab) => [
+        tab,
+        ["Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "History", "Horror", "Mystery", "Romance", "Sci-Fi", "Thriller", "War", "Western"],
+    ]),
+);
+/** One category's rows. */
+const genreRows = (tab: Tab, genre: string): Array<[string, Load]> => {
+    if (tab === "home") {
+        return [
+            [`${genre} movies`, () => cinemeta("movie", "top", `${genre} movies`, genre)],
+            [`${genre} shows`, () => cinemeta("series", "top", `${genre} shows`, genre)],
+            [`Featured ${genre} movies`, () => cinemeta("movie", "imdbRating", `Featured ${genre} movies`, genre)],
+            [`Featured ${genre} shows`, () => cinemeta("series", "imdbRating", `Featured ${genre} shows`, genre)],
+        ];
+    }
+    const type = tab === "movies" ? "movie" : "series";
+    return [
+        [`Trending in ${genre}`, () => cinemeta(type, "top", `Trending in ${genre}`, genre)],
+        [`Featured in ${genre}`, () => cinemeta(type, "imdbRating", `Featured in ${genre}`, genre)],
+    ];
+};
+
 const loaded = new Map<string, Promise<Row>>();
-function once(key: string, load: Load): Promise<Row> {
+export function once(key: string, load: Load): Promise<Row> {
     let row = loaded.get(key);
     if (!row) {
         row = load();
@@ -182,7 +217,7 @@ function once(key: string, load: Load): Promise<Row> {
     return row;
 }
 
-function catalogPage(tab: Exclude<Tab, "home">, hero: Hero, rows: HTMLElement): Cleanup {
+function catalogPage(tab: Tab, genre: string, hero: Hero, rows: HTMLElement): Cleanup {
     const pending = new Map<Element, () => void>();
     const near = new IntersectionObserver(
         (entries) =>
@@ -193,7 +228,7 @@ function catalogPage(tab: Exclude<Tab, "home">, hero: Hero, rows: HTMLElement): 
             }),
         { rootMargin: "600px" },
     );
-    ROWS[tab].forEach(([name, load], index) => {
+    (genre || tab === "home" ? genreRows(tab, genre) : ROWS[tab]).forEach(([name, load], index) => {
         const place = placeholder(name);
         rows.append(place);
         pending.set(place, async () => {
@@ -214,44 +249,44 @@ function catalogPage(tab: Exclude<Tab, "home">, hero: Hero, rows: HTMLElement): 
 }
 
 function homePage(hero: Hero, rows: HTMLElement): Cleanup {
-    const mine = el("div", "");
-    const catalogs = el("div", "");
-    catalogs.append(placeholder("Trending movies"), placeholder("Trending shows"));
-    rows.append(mine, catalogs);
-    let personal = "";
+    const layout = createHomeLayout(rows);
+    const waiting = [placeholder("Trending movies"), placeholder("Trending shows")];
+    const more = [placeholder("Loading")];
+    layout.show([], waiting);
     let gone = false;
 
-    const showMine = async () => {
-        const watching = await continueWatching().catch(() => []);
+    const show = async () => {
+        const [watching, board] = await Promise.all([continueWatching().catch(() => []), boardRows().catch(() => null)]);
         if (gone) return;
         const list = myList(PER_ROW);
-        const next = JSON.stringify([watching.map((t) => [t.id, t.progress, t.left]), list.map((t) => t.id)]);
-        if (next === personal) return;
-        personal = next;
-        mine.replaceChildren(
-            ...(watching.length ? [rowOf({ key: "watching", name: "Continue watching", titles: watching }, true)] : []),
-            ...(list.length ? [rowOf({ key: "list", name: "My list", href: "#/library", titles: list })] : []),
+        const own = (row: Row, sign: unknown, resume = false): HomeRow => ({
+            key: row.key, name: row.name, empty: row.titles.length === 0, sign: JSON.stringify(sign), build: () => rowOf(row, resume),
+        });
+        const seen = new Map<string, number>();
+        const catalogs = (board?.rows ?? []).map((row) => {
+            // Two add-ons may share a name and a catalog.
+            const count = (seen.get(row.key) ?? 0) + 1;
+            seen.set(row.key, count);
+            return own(count > 1 ? { ...row, key: `${row.key}/${count}` } : row, "");
+        });
+        layout.show(
+            [
+                own({ key: "watching", name: "Continue watching", titles: watching }, watching.map((t) => [t.id, t.progress, t.left]), true),
+                own({ key: "list", name: "My list", href: "#/library", titles: list }, list.map((t) => t.id)),
+                ...catalogs,
+            ],
+            board && !board.loading ? [] : catalogs.length ? more : waiting,
         );
-    };
-    const showCatalogs = async () => {
-        const board = await boardRows().catch(() => null);
-        if (gone || !board || board.rows.length === 0) return;
-        // Only what is new: rebuilding a row would throw away how far it was scrolled.
-        const known = new Map([...catalogs.children].map((n) => [(n as HTMLElement).dataset.key, n]));
-        catalogs.replaceChildren(
-            ...board.rows.map((row) => known.get(row.key) ?? rowOf(row)),
-            ...(board.loading ? [placeholder("Loading")] : []),
-        );
+        if (!board) return;
         const [movies, shows] = ["movie", "series"].map((type) => withArt(board.rows.find((r) => r.type === type)?.titles ?? []));
-        if (movies.length && shows.length) hero.show(shows.flatMap((show, i) => (movies[i] ? [movies[i], show] : [show])).slice(0, SLIDES));
+        if (movies.length && shows.length) hero.show(shows.flatMap((one, i) => (movies[i] ? [movies[i], one] : [one])).slice(0, SLIDES));
         else if (!board.loading) hero.show([...movies, ...shows]);
     };
-    let frame = 0;
+    let timer = 0;
     const later = () => {
-        frame ||= window.setTimeout(() => {
-            frame = 0;
-            void showMine();
-            void showCatalogs();
+        timer ||= window.setTimeout(() => {
+            timer = 0;
+            void show();
         }, 120);
     };
     const stops = [
@@ -263,7 +298,8 @@ function homePage(hero: Hero, rows: HTMLElement): Cleanup {
     ];
     return () => {
         gone = true;
-        clearTimeout(frame);
+        clearTimeout(timer);
+        layout.stop();
         stops.forEach((stop) => stop());
     };
 }
@@ -278,17 +314,36 @@ export function mountPages(): Cleanup {
         const node = el("main", "mg-page");
         board.prepend(node);
         let shown: Tab | null = null;
+        let genre = "";
         let stop: Cleanup = () => {};
         const show = () => {
             const tab = tabOf() ?? shown ?? "home";
             if (tab === shown) return;
             shown = tab;
+            genre = "";
+            build(tab);
+        };
+        const build = (tab: Tab) => {
             stop();
             const hero = createHero();
+            const names = CATEGORIES[tab];
+            if (names) {
+                const pick = button(genre || "Categories", null, "plain", () =>
+                    openCategories(names, genre, (name) => {
+                        genre = name;
+                        build(tab);
+                        node.querySelector<HTMLElement>(".mg-hero-pick")?.focus({ preventScroll: true });
+                    }),
+                );
+                pick.classList.add("mg-hero-pick");
+                pick.append(icon(GLYPHS.down));
+                pick.setAttribute("aria-haspopup", "dialog");
+                hero.node.append(pick);
+            }
             const rows = el("div", "mg-rows");
             node.replaceChildren(hero.glow, hero.node, rows);
             board.scrollTop = 0;
-            const leave = tab === "home" ? homePage(hero, rows) : catalogPage(tab, hero, rows);
+            const leave = tab === "home" && !genre ? homePage(hero, rows) : catalogPage(tab, genre, hero, rows);
             stop = () => {
                 hero.stop();
                 leave();

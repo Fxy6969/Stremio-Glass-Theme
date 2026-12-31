@@ -139,7 +139,7 @@ export function whenReady(ready: () => void): Cleanup {
 const METAHUB = "https://images.metahub.space";
 const isImdb = (id: string) => /^tt\d+$/.test(id);
 
-export const TITLE = `:is(.mg-card, ${byClass("meta-item-container")})`;
+export const TITLE = `:is(.mg-card, .mg-poster, .mg-hover, ${byClass("meta-item-container")})`;
 
 const bound = new WeakMap<Element, Title>();
 /** Remember which title one of our own cards shows. */
@@ -204,6 +204,14 @@ interface CinemetaTitle extends Title {
     imdbRating?: string;
 }
 
+/** Titles by name, best match first. */
+export async function findTitles(type: "movie" | "series", query: string, signal: AbortSignal): Promise<CinemetaTitle[]> {
+    const response = await fetch(`${CINEMETA}/catalog/${type}/top/search=${encodeURIComponent(query)}.json`, { signal });
+    if (!response.ok) return [];
+    const body: { metas?: CinemetaTitle[] } = await response.json();
+    return body.metas ?? [];
+}
+
 /** One Cinemeta catalog, such as ("movie", "top", "Action"). */
 export async function cinemeta(type: "movie" | "series", id: "top" | "year" | "imdbRating", name: string, genre?: string): Promise<Row> {
     const extra = genre ? `/genre=${encodeURIComponent(genre)}` : "";
@@ -222,6 +230,20 @@ export async function cinemeta(type: "movie" | "series", id: "top" | "year" | "i
             ],
         })),
     };
+}
+
+const whole = new Map<string, Promise<Title>>();
+/** A saved title is only a name and a poster: Cinemeta, which Stremio ships with, has the rest. */
+export function fullTitle(t: Title): Promise<Title> {
+    if (t.description || !isImdb(t.id) || !/^(movie|series)$/.test(t.type)) return Promise.resolve(t);
+    const key = `${t.type}/${t.id}`;
+    let rest = whole.get(key);
+    if (!rest) {
+        rest = fetch(`${CINEMETA}/meta/${key}.json`).then(async (r) => ((await r.json()) as { meta: Title }).meta);
+        whole.set(key, rest);
+        rest.catch(() => whole.delete(key));
+    }
+    return rest.then((more) => ({ ...more, ...t, description: more.description, links: more.links, runtime: more.runtime, releaseInfo: more.releaseInfo, background: more.background, logo: more.logo }), () => t);
 }
 
 interface SavedItem {
@@ -299,6 +321,13 @@ export interface Playing {
 export const playing = async () => (await core()?.getState("player")) as Playing | undefined;
 
 export const details = async () => (await core()?.getState("meta_details")) as Details | undefined;
+
+/** How far the arrow keys skip in the player, in seconds: alone, and with Shift. */
+export async function playerJumps(): Promise<{ long: number; short: number }> {
+    const ctx = (await core()?.getState("ctx")) as { profile?: { settings?: { seekTimeDuration?: number; seekShortTimeDuration?: number } } } | undefined;
+    const { seekTimeDuration = 10000, seekShortTimeDuration = 3000 } = ctx?.profile?.settings ?? {};
+    return { long: seekTimeDuration / 1000, short: seekShortTimeDuration / 1000 };
+}
 
 /** Whether an account is signed in. */
 export async function signedIn(): Promise<boolean> {
